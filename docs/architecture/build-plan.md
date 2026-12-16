@@ -1,5 +1,7 @@
 # Build decision · Prove a meaningful opening
 
+**Playable experiment.** The [monthly panel review](monthly-review.md) records a four-month checkpoint with two optional months. The [local rehearsal](../../foundation/play/README.md) uses a $9,000 trial opening with accelerated construction. The longer-term steps below remain the reference plan.
+
 **Map experiment.** The [12×12 starting grid](land.md) replaces the 5×5 edge layout for the new walkthrough. Retain the original opening as a comparison. A street order can cover several cells. Its fixture price applies to the whole order.
 
 [Architecture](README.md) · [Simulation](simulation.md) · [Economy](economy.md) · [Player experience](player.md)

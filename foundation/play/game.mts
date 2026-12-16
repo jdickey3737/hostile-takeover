@@ -1,0 +1,257 @@
+import { roadOpening, building } from '../test/neighborhood.mts'
+import { scaleLayout } from '../core/scale.mts'
+import { openRound,apply,nextOpening } from '../core/round.mts'
+import type { Opening } from '../core/round.mts'
+import { treasuryReport } from '../core/report.mts'
+import { regionalRoutes } from '../core/region.mts'
+import { temporaryRoute } from '../core/challenge.mts'
+import { develop } from '../core/neighborhood.mts'
+import type { Project } from '../core/neighborhood.mts'
+import type { Move } from '../core/housing.mts'
+import type { Purchase,Shift } from '../core/households.mts'
+import type { Transfer } from '../core/ledger.mts'
+import { activityView } from '../core/activity.mts'
+import { workPlan } from './construction.mts'
+import type { Order,Work } from './construction.mts'
+
+export const names=['Elm Heights','Millbrook','Northgate','Fairview']
+const ids=['A','B','C','D']
+export const months=6
+const layout=scaleLayout()
+
+function hash(value:unknown){
+  const s=JSON.stringify(value)
+  let h=2166136261
+  for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619)
+  return (h>>>0).toString(16)
+}
+function roll(seed:number,...keys:unknown[]){
+  let n=parseInt(hash([seed,...keys]),16)
+  n=Math.imul(n^(n>>>16),0x45d9f3b)
+  return (n>>>0)/4294967296
+}
+type Trip={id:string;from:string;to:string}
+type TownState={lease?:number;work:Work[];tenant:string;tax:number;guarantee:boolean;trips:Trip[]}
+export type Game={opening:Opening;towns:TownState[];history:Summary[];finished:boolean;lastMove:Record<string,number>}
+type Summary={month:number;residents:number;cash:number;net:number;property:number;tax:number;sales:number;operations:number;projects:number;other:number;news:string[];visits:number;orders:string[]}
+export function startGame(seed:number):Game{
+  const opening=roadOpening()
+  opening.seed=seed
+  opening.rules='six-month-playtest-1'
+  Object.assign(opening.balances,{buyer:5000000,employers:50000000,shops:0})
+  for(const s of opening.seats)opening.balances[s.account]=900000
+  for(const h of opening.households!){
+    opening.balances[h.account]=150000
+    h.size=Number(h.id.slice(-1))<2?3:4
+  }
+  return {opening,towns:ids.map(()=>({work:[],tenant:'',tax:9,guarantee:false,trips:[]})),history:[],finished:false,lastMove:{}}
+}
+export function options(g:Game,i=0):Order[]{
+  const seat=g.opening.seats[i],map=seat.neighborhood!,t=g.towns[i],m=g.opening.turn
+  const offered:Order[]=[]
+  function add(id:string,name:string,detail:string,cost:number,duration:number,project?:Project){
+    const original=seat.offers.find(o=>o.id===id)
+    if(t.work.some(w=>w.id===id))return
+    offered.push({id,actions:1,recipient:'contractor',liability:0,...original,price:cost*100,
+      months:duration,name,detail,project:project??original?.project})
+  }
+  const has=(id:string)=>map.buildings.some(b=>b.id===id)||t.work.some(w=>w.id===id)
+  if(m===1)add('guarantee','Bid for the grocer','Opens in month 2 if chosen. Hold $1,650 for three deliveries. Lose the bid and still pay penalties.',600,1)
+  if(m>=2&&!t.tenant&&!t.lease)add('coop','Lease to a co-op','A smaller local shop. Up to four jobs when it opens.',900,2)
+  if(!has('duplex')&&!has('infill')){
+    add('infill','Build three homes','Three homes for up to four people each. Existing access. $85 monthly upkeep.',1300,2,
+      building('infill',layout.infill.entrance,{lots:layout.infill.lots,type:'homes',homes:3,placesPerHome:4,upkeep:8500}))
+    if(!has('park'))add('duplex','Build four duplexes','Eight homes for up to three each. Needs East Street. $200 monthly upkeep.',1800,3)
+  }
+  if(!map.roads!.some(r=>r.from===layout.extension.from))add('street','Extend East Street','Connects the duplex site and park to town.',700,1)
+  if(!has('duplex')&&!has('park'))add('park','Create a park','Attract families and outings. Needs East Street. $170 monthly upkeep.',1900,2,
+    building('park',layout.park.entrance,{lots:layout.park.lots,upkeep:17000}))
+  if(!map.roads!.some(r=>r.from===layout.connector.from))add('connect','Build access road','Uses four cells. A separate ramp opens travel.',700,1)
+  if(!map.ramp&&!t.work.some(w=>w.project.kind==='ramp')){
+    for(const side of ['west','east'])add('ramp-'+side,'Open '+side+' ramp','Two-way travel. Requires the access road.',650,2)
+  }
+  if(m===3)add('cool','Open cooling center','Heat wave only. Pay even if no one visits.',1200,1)
+  if(i===0&&m<=2&&!g.opening.challenges?.length&&!g.history.some(h=>h.orders.includes('challenge-C')))
+    add('challenge-C','Challenge Northgate','Fund three months of access. Requires an open ramp. A tie loses the fee.',6000,1)
+  return offered
+}
+export function draft(g:Game,orders:string[],i=0){
+  if(g.finished)throw Error('This rehearsal is complete.')
+  const seat=g.opening.seats[i],town=g.towns[i],m=g.opening.turn,map=seat.neighborhood!
+  if(orders.length>3)throw Error('All three actions are planned.')
+  const opts=options(g,i)
+  const chosen=orders.map(id=>{
+    const o=opts.find(a=>a.id===id)
+    if(!o||orders.indexOf(id)!==orders.lastIndexOf(id))throw Error('Order unavailable.')
+    if(m+o.months-1>months)throw Error('Would finish after month six.')
+    return o
+  })
+  if(chosen.filter(o=>o.project?.kind==='ramp').length>1)throw Error('Choose one ramp.')
+  if(orders.some(id=>id.startsWith('ramp-'))&&!orders.includes('connect')&&!map.roads!.some(r=>r.from===layout.connector.from))throw Error('Plan the access road first.')
+  if(orders.includes('infill')&&orders.includes('duplex')||orders.includes('park')&&orders.includes('duplex'))throw Error('These sites overlap. Remove the other housing or park order first.')
+  const co=chosen.find(o=>o.id==='coop')
+  const work=workPlan(map,m,town.work,chosen)
+  if(orders.includes('challenge-C')&&!work.live.regionalAccess)throw Error('Open a ramp first.')
+  const cost=chosen.reduce((n,o)=>n+o.price,0),reserve=chosen.reduce((n,o)=>n+o.liability,0)
+  const held=g.opening.holds?.filter(h=>h.account===seat.account).reduce((n,h)=>n+h.amount,0)??0
+  const people=g.opening.households!.filter(h=>h.home.seat===seat.id).reduce((n,h)=>n+h.size,0)
+  const base=80500+people*900
+  const bills=base+work.live.upkeep
+  const free=g.opening.balances[seat.account]-cost-reserve-held-bills
+  if(free<0&&chosen.length)throw Error('Keep enough cash for bills and guarantees.')
+  return {...work,chosen,cost,reserve,held,base,bills,free,co}
+}
+
+function rival(g:Game,i:number){
+  const m=g.opening.turn
+  const preferences=i===1?[
+    ['guarantee','connect','ramp-east'],['coop','infill'],['street','cool'],['park']
+  ]:i===2?[['infill'],['coop'],['cool'],['street','park']]:
+    [['connect','ramp-west','infill'],['coop','street'],['park']]
+  const orders:string[]=[]
+  for(const id of preferences[m-1]??[]){
+    try{draft(g,[...orders,id],i);orders.push(id)}catch{ /* skip unavailable or unaffordable projects */ }
+  }
+  return orders
+}
+
+export function closeMonth(input:Game,orders:string[],tax:number):Game{
+  if(input.finished||![6,9,12].includes(tax))throw Error('Invalid month or tax')
+  const g=structuredClone(input),o=g.opening,m=o.turn,people=o.households!
+  const plans=ids.map((_,i)=>draft(g,i?rival(g,i):orders,i))
+  const news:string[]=[]
+  const month=structuredClone(o)
+  const workIds:string[][]=[]
+  for(const [i,s] of month.seats.entries()){
+    const p=plans[i],t=g.towns[i]
+    t.tax=i?[9,9,6,9][i]:tax
+    if(p.co)t.lease=m+1
+    if(t.lease===m){t.tenant='Co-op';delete t.lease}
+    if(p.chosen.some(q=>q.id==='guarantee'))t.guarantee=true
+    t.work=p.pending
+    t.trips=[]
+    // Completed projects have already been funded. Submit those alongside
+    // paid starts, counting only the starts against this month's actions.
+    const completion=p.finished.filter(w=>w.started<m).map(w=>({
+      id:'finish-'+w.id,actions:1,price:0,liability:0,recipient:'contractor',project:w.project
+    }))
+    s.actions+=completion.length
+    s.offers=[...p.chosen.map(q=>({...q,project:q.months===1?q.project:undefined})),...completion]
+    workIds.push(s.offers.map(q=>q.id))
+    if(i===0){
+      for(const w of p.pending)news.push(w.id+' is being built. Due month '+w.due+'.')
+      for(const w of p.finished)news.push(w.id+' finished this month.')
+      for(const site of p.live.sites.filter(a=>!a.connected))news.push(site.id+' is idle. Extend East Street for access.')
+      if(t.lease)news.push('Co-op lease signed. Trading starts next month.')
+    }
+  }
+  let state=openRound(month,hash)
+  for(const [i,seat] of ids.entries()){
+    state=apply(state,{kind:'save',seat,revision:0,orders:workIds[i]},hash)
+    state=apply(state,{kind:'lock',seat,revision:1,hash:state.plans[i].hash},hash)
+  }
+  state=apply(state,{kind:'cutoff'},hash)
+  const projects=plans.map(p=>p.live)
+  const challenge=plans[0].chosen.find(q=>q.challenge)?.challenge??o.challenges?.[0]
+  const travel=challenge?temporaryRoute(o.region!,state.plans,challenge):state.plans
+  const route=regionalRoutes(o.region!,travel)
+  const has=(i:number,id:string)=>projects[i].sites.some(s=>s.id===id&&s.connected)
+  const cooled=(i:number)=>plans[i].chosen.some(q=>q.id==='cool')
+  const transfers:Transfer[]=[],shifts:Shift[]=[],purchases:Purchase[]=[],moves:Move[]=[]
+  const due:{id:string;amount:number;recipient:string;charge:number}[]=[]
+  const locals=ids.map(id=>people.filter(h=>h.home.seat===id))
+  let property=0,visits=0
+  const sales=[0,0,0,0]
+  const treasury=(i:number)=>o.seats[i].account
+  const active=(i:number)=>!!g.towns[i].tenant && has(i,'market')
+  const trip=(i:number,from:string,to:string)=>g.towns[i].trips.push({id:'trip'+g.towns[i].trips.length,from,to})
+  const choose=(values:number[],id:string)=>values.map((v,i)=>v+roll(o.seed,m,id,i)*4).reduce(
+    (best,v,i,a)=>v>a[best]?i:best,0)
+  for(const [i,families] of locals.entries()){
+    transfers.push({id:'base'+i,from:treasury(i),to:'maintenance',amount:plans[i].base})
+    for(const [j,h] of families.entries()){
+      if(h.home.building!=='duplex'){
+        transfers.push({id:'property'+h.id,from:h.account,to:treasury(i),amount:9000})
+        if(!i)property+=9000
+      }
+      const destinations=ids.map((dest,k)=>route(ids[i],dest)&&active(k)?
+        4+(k===i?1.6:0)+(g.towns[k].tenant==='Grocer'?1:0)+(has(k,'park')?1:0):-100)
+      const k=choose([...destinations,2.3],h.id+'shop')
+      if(k<4){
+        purchases.push({id:h.id,buyer:h.account,seller:'shops',destination:treasury(k),site:'market',price:2500,tax:200})
+        sales[k]++
+        if(k===0&&i!==0)visits++
+        if(k!==i)trip(i,h.home.building,'outside')
+        trip(k,k===i?h.home.building:'outside','market')
+      }else trip(i,h.home.building,'hall')
+      if(!i&&j===0)news.push('One family '+(k===4?'skipped the local markets.':'shopped in '+names[k]+(k===i?' near home.':' after comparing reachable markets.')))
+      if(m===3){
+        const cool=choose([...ids.map((id,k)=>route(ids[i],id)&&cooled(k)?(k===i?3:1):-100),3],h.id+'cool')
+        if(cool<4)trip(cool,cool===i?h.home.building:'outside','services')
+      }
+    }
+  }
+  if(m===3)news.push(cooled(0)?g.towns[0].trips.filter(t=>t.to==='services').length+' families used cooling. Free visits earned no sales tax.':'You kept the cooling budget. No local relief was offered.')
+  for(const [i,families] of locals.entries()){
+    const t=g.towns[i]
+    const jobs=Math.min(families.length*2,5+(active(i)?Math.min(t.tenant==='Grocer'?6:4,sales[i]):0)+
+      (has(i,'park')?2:0)+(t.trips.some(a=>a.from==='outside'&&a.to==='market')?2:0))
+    for(let j=0;j<jobs;j++)shifts.push({id:i+'-'+j,employer:'employers',worker:families[j%families.length].account,
+      home:treasury(i),gross:40000,withheld:400*t.tax})
+    if(t.guarantee&&m>=2&&m<=4){
+      const hold=o.holds!.find(h=>h.account===treasury(i))!
+      const units=t.tenant==='Grocer'?10:0
+      due.push({id:hold.id,amount:55000,charge:(10-units)*5500,recipient:'buyer'})
+      if(units)transfers.push({id:'export'+i,from:'buyer',to:treasury(i),amount:units*16000})
+      if(!i)news.push(units?'Full shipment. Metro paid $1,600.':'No grocer. A $550 penalty came out of escrow.')
+    }
+  }
+  // Only opening vacancies can be offered. New vacancies appear next month.
+  const population=locals.map(group=>group.reduce((n,h)=>n+h.size,0))
+  const empty=projects.map((d,i)=>d.map.buildings.flatMap(b=>has(i,b.id)?
+    Array.from({length:b.homes},(_,unit)=>({seat:ids[i],building:b.id,unit,places:b.placesPerHome}))
+      .filter(a=>!locals[i].some(h=>h.home.building===a.building&&h.home.unit===a.unit)):[]))
+  const appeal=g.towns.map((t,i)=>(active(i)?2:0)+(has(i,'park')?2:0)+(9-t.tax)*.55+
+    (cooled(i)?1:0)+(has(i,'duplex')?1.4:0))
+  const candidates=people.map(h=>{
+    const i=ids.indexOf(h.home.seat)
+    const scores=ids.map((id,k)=>k!==i&&route(ids[i],id)&&empty[k].some(a=>a.places>=h.size)?
+      appeal[k]+roll(o.seed,m,h.id,k,'move')*3.5:-100)
+    const k=scores.indexOf(Math.max(...scores))
+    return {i,k,h,gain:scores[k]-appeal[i]-3.15}
+  }).sort((a,b)=>b.gain-a.gain||a.h.id.localeCompare(b.h.id))
+  const from=new Set<number>(),to=new Set<number>()
+  for(const {i,k,h,gain} of candidates){
+    if((g.lastMove[h.id]??-3)>=m-1||gain<=0||from.has(i)||to.has(k)||locals[i].length<=4||population[k]+h.size>projects[k].servicePlaces)continue
+    const index=empty[k].findIndex(a=>a.places>=h.size)
+    if(index<0)continue
+    const a=empty[k].splice(index,1)[0]
+    moves.push({household:h.id,to:{seat:a.seat,building:a.building,unit:a.unit}})
+    from.add(i);to.add(k);g.lastMove[h.id]=m
+    if(!i||!k)news.push(h.size+' people moved from '+names[i]+' to '+names[k]+'. A suitable home was available.')
+  }
+  if(!from.has(0)&&!to.has(0))news.push(!projects[0].regionalAccess?'Local roads only. A highway ramp would let families move either way.':empty[0].length?'No family chose to relocate here this month.':'No vacant home was available.')
+  if(m===1){
+    const scores=locals.map((group,i)=>group.length+(g.towns[i].guarantee?4:0))
+    const winner=choose(scores,'tenant')
+    g.towns[winner].tenant='Grocer'
+    news.unshift(names[winner]+' secured the grocer for month 2. '+(scores.filter(s=>s===scores[winner]).length>1?'A draw settled equal offers.':'The supply guarantee tipped the bid.'))
+  }
+  state=apply(state,{kind:'settle',activity:{shifts,purchases},transfers,due,moves},hash)
+  const r=treasuryReport(state,'A')
+  const operations=plans[0].bills
+  const net=property+r.taxes.wages+r.taxes.sales-operations
+  const other=r.closing.cash-r.opening.cash-net+r.payments.orders
+  for(const challenge of r.challenges??[])news.push('Northgate · '+challenge.outcome+' · '+challenge.gained+' gained, '+challenge.lost+' lost. '+(challenge.outcome==='failed'?'Northgate received $6,000.':challenge.outcome==='won'?'Fee held pending the payout rule.':'Ends month '+challenge.end+'.'))
+  g.history.push({month:m,residents:r.housing!.residents,cash:r.closing.cash,net,property,tax:r.taxes.wages,
+    sales:r.taxes.sales,operations,projects:r.payments.orders,other,news,visits,orders:[...orders]})
+  g.opening=nextOpening(state,o.seats,hash)
+  g.finished=m===months||draft(g,[]).free<0
+  return g
+}
+
+export function activityNow(g:Game){
+  const view=develop(g.opening.seats[0].neighborhood!,[])
+  const t=g.towns[0]
+  return activityView(view,'A',g.opening.households!,t.tenant?[{site:'market',business:t.tenant}]:[],t.trips)
+}

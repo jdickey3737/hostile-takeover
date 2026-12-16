@@ -184,6 +184,17 @@ export function renderTown(view,size=1280,turn=0,dusk=false) {
  }
  for(const b of view.buildings){
   const x=b.lots[0]%12,y=Math.floor(b.lots[0]/12)
+  if(view.siteIds?.includes(b.id)){
+   const w=Math.max(...b.lots.map(i=>i%12))-x+1,d=b.lots.length/w
+   box(x,y,.025,w,d,.035,0xb48952)
+   box(x+.18,y+.18,.065,w-.36,d-.36,.13,0xaaa59a)
+   for(const a of [.22,w-.29])for(const b of [.22,d-.29]){
+    box(x+a,y+b,.2,.07,.07,.55,0xea9d31)
+    box(x+a,y+b,.75,.07,.07,.08,pale)
+   }
+   for(let j=0;j<4;j++)box(x+.48,y+.5+j*.2,.2,.9,.15,.13,brass)
+   continue
+  }
   if(b.type==='homes'||b.type==='duplex')houses(x,y,b.type==='homes'?3:4,b.type==='duplex',x===0?1:y===7?2:0,y)
  }
  // Market hall. A steel canopy wraps a glazed concourse and timber food stalls.
@@ -248,7 +259,7 @@ export function renderTown(view,size=1280,turn=0,dusk=false) {
  box(7.65,9.59,.54,1.07,.32,.061,0x417571)
  car(7.66,7.19,pale);car(8.35,7.19,steel);tree(9.66,7.35,.28,0)
  for(let j=0;j<5;j++)shrub(7.16,7.78+j*.41)
- if(view.plan==='park'){
+ if(view.plan==='park'&&!view.siteIds?.includes('park')){
   box(8,4,.025,2,2,.04,0x749553)
   box(8.48,4.8,.07,.46,1.2,.02,0xf7dbac)
   ring(9,5,.09,.63,.63,.12,pale,16)

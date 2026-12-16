@@ -1,0 +1,2114 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hostile Takeover · Play Elm Heights</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7f4;color:#203234;font:14px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button,select{font:inherit;color:inherit;cursor:pointer;border:1px solid #ced6d2;border-radius:8px;background:#fff;min-height:42px;padding:7px 10px;font-weight:620}
+button:hover{background:#ebf1eb}button:focus-visible,select:focus-visible{outline:3px solid #db883a;outline-offset:1px}button:disabled{cursor:default;color:#627170;background:#eef0ed}
+header,footer,.line,nav,.row,.controls,.top,.metrics{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{height:56px;padding:0 20px;background:#162e2f;color:white}header strong{letter-spacing:1.6px;font-size:12px}header button{background:transparent;color:white;border:1px solid #ffffff44;font-size:12px;min-height:34px}header button:hover{color:#183234}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(375px,410px);min-height:calc(100dvh - 56px)}
+figure{margin:0;position:sticky;top:0;height:calc(100dvh - 56px);background:radial-gradient(ellipse at 42% 20%,#f1f3ed,#c5d1d3 74%,#acbdbf);display:grid;place-items:center;overflow:hidden}
+#art{display:grid;width:100%;place-items:center}canvas{width:100%;max-height:calc(100dvh - 188px);object-fit:contain;filter:drop-shadow(0 14px 10px #1c302e42)}
+#map{width:min(94%,calc(100dvh - 206px));border-radius:10px;box-shadow:0 10px 32px #14303324}nav,.controls{position:absolute;z-index:1;padding:4px;gap:2px;background:#fffffff2;border-radius:11px;box-shadow:0 4px 12px #344f5712}nav{top:14px}.controls{bottom:15px}
+nav button,.controls button{font-size:13px;background:transparent;border:0;min-height:36px;padding:6px 13px}
+button[aria-pressed=true],.main{background:#13564b;border-color:#13564b;color:white}.main:hover{background:#09463b}aside{position:relative;padding:19px 18px 0;min-width:0}
+h1{font-size:28px;letter-spacing:-1.2px;margin:0}h2{margin:13px 0 5px;font-size:17px}p{color:#465e5d;margin:7px 0;font-size:13px}.sub{font-size:11px;font-weight:750;letter-spacing:1.1px;text-transform:uppercase;color:#55716b}
+small{font-size:12px;color:#566a68;font-weight:460;display:block}b{font-weight:680}.metrics{border-block:1px solid #d7deda;margin:11px 0;padding:9px 0;font-size:19px;font-weight:700}.metrics span{display:block}
+.info,.notice{background:#e2eee9;border-radius:9px;padding:11px;font-size:13px;margin:10px 0}.notice{background:#f8ead3;color:#654a25}
+#list{display:grid;gap:7px;margin-top:8px}#list button{text-align:left;padding:10px 12px}
+#list button small{margin-top:4px;line-height:1.34}#list button[aria-pressed=true] small{color:#e0f6ee}
+#list button:disabled small{color:#697572}.line>span:last-child{white-space:nowrap}
+footer{position:sticky;bottom:0;z-index:3;background:#f6f7f4;padding:10px 0 max(12px,env(safe-area-inset-bottom));border-top:1px solid #cbd5d0;margin-top:12px;box-shadow:0 -9px 10px #f6f7f4cc}
+footer button{min-height:46px}#commit{flex:1}#undo{font-size:13px}#status{font-size:12px}
+dialog{padding:20px;border:0;border-radius:15px;width:min(95vw,435px);max-height:91dvh;color:#203234}dialog::backdrop{background:#12252aca;backdrop-filter:blur(3px)}dialog h2{margin-top:0;font-size:22px}dialog p{font-size:14px}dialog .row,.ledger .row{margin:6px 0}.top{margin-top:16px}
+dialog ul{padding-left:18px;margin:10px 0}li{margin-bottom:5px;font-size:13px}.ledger{padding:10px 12px;border:1px solid #d0dacf;border-radius:10px;margin:12px 0}.ledger .row:last-child{padding-top:6px;border-top:1px solid #c6d2ca;font-weight:700}
+select{padding:7px}#reports{font-size:13px}details{margin-top:12px}summary{font-weight:650;cursor:pointer}
+[hidden]{display:none!important}.night{background:radial-gradient(ellipse at 40% 15%,#59667a,#192634 78%)}svg text{font-family:system-ui;font-weight:700}
+@media(max-width:800px){main{display:block}header{height:42px;padding:0 11px}header strong{font-size:10px}header button{padding:4px 8px;min-height:30px}figure{height:auto;position:relative;padding:48px 0 44px}canvas{max-height:36dvh}#map{width:min(97%,48dvh)}nav{top:5px}.controls{bottom:5px}nav button,.controls button{padding:6px 9px;font-size:12px;min-height:32px}aside{max-width:570px;margin:auto;padding:12px 13px 0}h1{font-size:23px}.metrics{font-size:17px;margin:6px 0;padding:5px 0}.info{margin:7px 0;padding:9px}h2{margin-top:9px}footer{position:fixed;left:0;right:0;max-width:570px;margin:auto;padding:8px 10px max(8px,env(safe-area-inset-bottom))}aside{padding-bottom:82px}footer button{padding:5px 8px}#status{max-width:98px;font-size:11px}}
+#groups{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:10px 0}
+#groups button{font-size:13px;padding:5px 2px;min-height:39px}
+#policy{padding:10px;background:#e5eee9;border-radius:8px}
+#policy label{font-size:13px}#policy select{background:#fff}
+#list:empty{display:none}
+#groupNote:empty{display:none}
+#list .option{display:grid;min-width:0}
+#list [data-id]:has(+[data-site]){border-radius:9px 9px 0 0}
+#list [data-site]{min-height:39px;padding:7px 12px;background:#e5efe9;color:#20554b;border-top:0;border-radius:0 0 9px 9px;font-size:13px}
+#list [data-site]:hover{background:#d1e8dc}#list [data-site] span{float:right;font-weight:600}
+</style>
+<header><strong>HOSTILE TAKEOVER</strong><div class="line"><button id="help">How to play</button><button id="reset">Restart</button></div></header>
+<main>
+<figure id="stage">
+<nav aria-label="View"><button data-view="town">3D town</button><button data-view="grid">Grid</button><button data-view="activity">Activity</button><button data-view="rivals">Region</button></nav>
+<div id="art"><canvas role="img" id="scene"></canvas><svg hidden viewBox="0 0 600 600" id="map" role="img"></svg></div>
+<div class="controls" id="tools"><button id="rotate">↻ Rotate</button><button id="light">Dusk</button><button id="zoom">Zoom in</button></div>
+</figure>
+<aside>
+<div class="line"><div><div class="sub" id="month"></div><h1>Elm Heights</h1></div><button id="reports">Reports</button></div>
+<div id="numbers" class="metrics"></div>
+<div id="goal" class="info"></div><div id="event"></div><div id="work"></div>
+<div id="planning">
+<div class="line"><h2 id="actions"></h2><button id="budget">Budget</button></div>
+<small id="hint"></small>
+<div role="group" id="groups" aria-label="Filter actions">
+<button data-group="All">All</button><button data-group="Build">Build</button><button data-group="Transport">Transport</button>
+<button data-group="City Hall">City Hall</button><button data-group="Business">Business</button><button data-group="Rivals">Rivals</button>
+</div>
+<p id="groupNote" aria-live="polite"></p>
+<div id="policy" class="line" style="margin-top:12px"><label for="rate"><b>Resident wage tax</b><small>Higher rates can push families away.</small></label><select id="rate"><option value="6">6%</option><option value="9">9%</option><option value="12">12%</option></select></div>
+<div id="list"></div>
+</div>
+<div id="recap"></div><p id="save"></p>
+<footer><div id="status" aria-live="polite"></div><button id="undo">Undo</button><button class="main" id="commit">Review</button></footer>
+</aside></main>
+<dialog id="modal" aria-labelledby="title"><h2 id="title"></h2><div id="body"></div><div class="top"><button id="back">Back</button><button class="main" id="accept">OK</button></div></dialog>
+<script>
+// Integer minor units only. A transfer always has both sides.
+
+
+
+
+function money(n        )         {
+  if (!Number.isSafeInteger(n) || n < 0) throw new Error('Invalid monetary amount')
+  return n
+}
+
+function reserve(balances          , account        , amount        ) {
+  if (!Object.hasOwn(balances, account)) throw new Error('Unknown account')
+  if (balances[account] < money(amount)) throw new Error('Insufficient funds')
+  balances[account] -= amount
+}
+
+function available(opening          , holds        )           {
+  const free = { ...opening }
+  const seen = new Set        ()
+  for (const value of Object.values(free)) money(value)
+  for (const h of holds) {
+    if (!h.id || seen.has(h.id)) throw new Error('Duplicate or missing reservation')
+    seen.add(h.id)
+    reserve(free, h.account, h.amount)
+  }
+  return free
+}
+
+// Validate all debits against opening funds. Receipts cannot fund their own inputs.
+function post(opening          , entries            , holds         = [])           {
+  const free = available(opening, holds)
+  const closing = { ...opening }
+  const seen = new Set        ()
+  for (const e of entries) {
+    if (!e.id || seen.has(e.id)) throw new Error('Duplicate or missing transfer')
+    seen.add(e.id)
+    if (e.from === e.to || !Object.hasOwn(opening, e.to)) throw new Error('Invalid recipient')
+    reserve(free, e.from, e.amount)
+    closing[e.from] -= e.amount
+  }
+  for (const e of entries) closing[e.to] = money(closing[e.to] + e.amount)
+  return closing
+}
+
+// The rules supply withholding. This module neither computes nor chooses a tax rate.
+function payroll(id        , employer        , worker        , treasury        ,
+                        gross        , withheld        )             {
+  const net = money(money(gross) - money(withheld))
+  return [
+    { id: id + '/net', from: employer, to: worker, amount: net },
+    { id: id + '/tax', from: employer, to: treasury, amount: withheld }
+  ]
+}
+
+// The endpoints describe the top row or left column of the corridor.
+// Drawing in reverse never changes which cells a road reserves.
+
+
+
+
+
+function roadCells(grid     , road     ) {
+  const {width,height} = grid
+  const {type,axis,from,to} = road
+  if (!['horizontal','vertical'].includes(axis) || !['street','freeway'].includes(type))
+    throw new Error('Unknown road type or direction')
+  if (![width,height,width*height,from,to].every(Number.isSafeInteger) ||
+      width < 1 || height < 1 || Math.min(from,to) < 0 || Math.max(from,to) >= width*height)
+    throw new Error('Road outside grid')
+  const x = Math.min(from,to)%width, y = Math.floor(Math.min(from,to)/width)
+  const horizontal = axis === 'horizontal'
+  if (horizontal ? Math.floor(Math.max(from,to)/width) !== y : Math.max(from,to)%width !== x)
+    throw new Error('Choose a straight segment')
+  const span = type === 'freeway' ? 2 : 1
+  if (horizontal ? y+span > height : x+span > width) throw new Error('Road width exceeds grid')
+  const cells          = []
+  for (let i=Math.min(from,to); i<=Math.max(from,to); i+=horizontal ? 1 : width) {
+    for (let j=0; j<span; j++) cells.push(i+j*(horizontal ? width : 1))
+  }
+  return cells.sort((a,b) => a-b)
+}
+
+function roadNetwork(grid     , roads       , occupied            , anchor       ) {
+  const streets = new Set        (), freeways = new Set        ()
+  for (const road of roads) {
+    for (const cell of roadCells(grid,road)) {
+      if (occupied.has(cell)) throw new Error('Road overlaps a building')
+      if (streets.has(cell) || freeways.has(cell)) throw new Error('Road cell already reserved')
+      if (road.type === 'street') streets.add(cell)
+      else freeways.add(cell)
+    }
+  }
+  if (!streets.has(anchor)) throw new Error('Local access needs a street at the anchor')
+  const distance = new Map([[anchor,0]])
+  const queue = [anchor]
+  const adjacent = (i       ) => [i-grid.width,i+grid.width,
+    i%grid.width ? i-1 : -1, (i+1)%grid.width ? i+1 : -1]
+  for (const i of queue) {
+    for (const j of adjacent(i)) {
+      if (!streets.has(j) || distance.has(j)) continue
+      distance.set(j,distance.get(i) +1)
+      queue.push(j)
+    }
+  }
+  function entrance(lot       ) {
+    const steps = adjacent(lot).flatMap(i => distance.has(i) ? [distance.get(i) +1] : [])
+    return steps.length ? Math.min(...steps) : undefined
+  }
+  return {streets,freeways,distance,entrance}
+}
+
+
+
+// All sites retain their original footprint, with entrances along local streets.
+function scaleLayout() {
+  const width = 12, height = 12
+  const cell = (x       ,y       ) => y*width+x
+  const site = (id       , type       , x       ,y       ,w       ,h       ,entrance       ) => ({
+    id,type,x,y,w,h,entrance,
+    lots:Array.from({length:w*h},(_,i) => cell(x+i%w,y+Math.floor(i/w)))
+  })
+  const buildings = [
+    site('market','market',0,0,4,4,cell(3,3)), site('hall','hall',4,0,4,3,cell(4,2)),
+    site('homes-6','homes',0,4,3,3,cell(2,5)), site('homes-16','homes',0,7,3,3,cell(2,7)),
+    site('homes-17','homes',4,7,3,3,cell(5,7)), site('services','services',7,7,3,3,cell(7,7))
+  ]
+  const road = (type             ,from       ,to       ,axis             ='horizontal')      => ({
+    kind:'road',type,axis,from,to
+  })
+  return {width,height,anchor:cell(4,3),gateway:cell(3,11),buildings,
+    roads:[road('street',cell(3,4),cell(3,7),'vertical'),road('street',cell(4,3),cell(4,5),'vertical'),road('street',cell(4,6),cell(7,6))],
+    connector:road('street',cell(3,8),cell(3,11),'vertical'),
+    extension:road('street',cell(8,6),cell(8,6)),
+    duplex:site('duplex','duplex',6,3,4,3,cell(8,5)),
+    infill:site('infill','homes',5,3,3,3,cell(6,5)),
+    park:site('park','park',8,4,2,2,cell(8,5)),
+    corridor:road('freeway',cell(10,0),cell(10,2),'vertical')}
+}
+
+
+
+
+
+// Lots use row-major local indices. A shared street consumes an edge, not a lot.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+function valid(map              , lot        ) {
+  return Number.isSafeInteger(lot) && lot >= 0 && lot < map.width * map.height
+}
+
+function neighbors(map              , lot        ) {
+  if (!valid(map,lot)) throw new Error('Outside neighborhood')
+  const x = lot % map.width
+  return [
+    {direction:'north',to:lot-map.width},
+    {direction:'east',to:x+1 === map.width ? -1 : lot+1},
+    {direction:'south',to:lot+map.width},
+    {direction:'west',to:x === 0 ? -1 : lot-1}
+  ].filter(n => valid(map,n.to))
+}
+
+function distances(start        , links                          ) {
+  const distance = new Map([[start,0]])
+  const queue = [start]
+  for (const lot of queue) {
+    for (const next of links(lot)) {
+      if (distance.has(next)) continue
+      distance.set(next, distance.get(lot)  + 1)
+      queue.push(next)
+    }
+  }
+  return distance
+}
+
+function develop(base              , projects           ) {
+  const map = structuredClone(base)
+  if (money(map.width) < 1 || money(map.height) < 1 ||
+      !Number.isSafeInteger(map.width * map.height) || !valid(map,map.anchor))
+    throw new Error('Invalid neighborhood')
+  for (const p of structuredClone(projects)) {
+    if (p.kind === 'street') map.streets.push(p)
+    else if (p.kind === 'road' && map.roads) map.roads.push(p)
+    else if (p.kind === 'ramp') {
+      if (map.ramp) throw new Error('Only one ramp pair fits this approach')
+      map.ramp = p
+    }
+    else if (p.kind === 'building') map.buildings.push(p)
+    else throw new Error('Unknown project')
+  }
+  const occupied = new Map               ()
+  const ids = new Set        ()
+  map.buildings.sort((a,b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  for (const b of map.buildings) {
+    if (!b.id.trim() || ids.has(b.id) || !b.lots.includes(b.entrance)) throw new Error('Invalid building')
+    ids.add(b.id)
+    b.lots.sort((a,b) => a-b)
+    for (const lot of b.lots) {
+      if (!valid(map,lot) || occupied.has(lot)) throw new Error('Lot unavailable')
+      occupied.set(lot,b.id)
+    }
+    const footprint = distances(b.entrance, lot => neighbors(map,lot)
+      .map(n => n.to).filter(n => occupied.get(n) === b.id))
+    if (footprint.size !== b.lots.length) throw new Error('Disconnected footprint')
+  }
+  if (map.roads && map.streets.length) throw new Error('Cannot mix road layouts')
+  for (const road of map.roads ?? []) {
+    if (road.from > road.to) [road.from,road.to] = [road.to,road.from]
+  }
+  map.roads?.sort((a,b) => a.from-b.from || a.to-b.to)
+  const network = map.roads && roadNetwork(map,map.roads,new Set(occupied.keys()),map.anchor)
+  if (map.gateway !== undefined && (!network || !valid(map,map.gateway) ||
+      neighbors(map,map.gateway).length === 4)) throw new Error('Regional gateway must be a boundary cell')
+  const graph = new Map                 ()
+  for (const edge of map.streets) {
+    if (edge.from > edge.to) [edge.from,edge.to] = [edge.to,edge.from]
+    const {from,to} = edge
+    if (!neighbors(map,from).some(n => n.to === to)) throw new Error('Street requires adjacent lots')
+    if (graph.get(from)?.includes(to)) throw new Error('Duplicate street')
+    if (occupied.has(from) && occupied.get(from) === occupied.get(to))
+      throw new Error('Street crosses building')
+    graph.set(from,[...(graph.get(from) ?? []),to])
+    graph.set(to,[...(graph.get(to) ?? []),from])
+  }
+  map.streets.sort((a,b) => a.from-b.from || a.to-b.to)
+  const reached = network?.distance ?? distances(map.anchor, lot => graph.get(lot) ?? [])
+  if (map.ramp && (map.gateway === undefined || !reached.has(map.gateway) ||
+      !['west','east'].includes(map.ramp.side))) throw new Error('Ramp requires a connected approach road')
+  let homes = 0, housingPlaces = 0, servicePlaces = 0, upkeep = 0
+  const sites = map.buildings.map(b => {
+    const distance = network ? network.entrance(b.entrance) : reached.get(b.entrance)
+    const connected = distance !== undefined
+    const places = money(money(b.homes) * money(b.placesPerHome))
+    money(b.servicePlaces)
+    upkeep = money(upkeep + money(b.upkeep))
+    if (connected) {
+      homes = money(homes + b.homes)
+      housingPlaces = money(housingPlaces + places)
+      servicePlaces = money(servicePlaces + b.servicePlaces)
+    }
+    return {id:b.id, connected, distance:distance ?? null}
+  })
+  const access = [...reached.keys()].sort((a,b) => a-b)
+  const roadArea = network ? network.streets.size + network.freeways.size : 0
+  return {map, sites, ...(map.gateway === undefined ? {} : {approachReady:reached.has(map.gateway),regionalAccess:Boolean(map.ramp)}), access, homes, housingPlaces, servicePlaces, upkeep,
+          ...(network ? {land:{streets:network.streets.size,freeways:network.freeways.size,buildings:occupied.size}} : {}),
+          vacantLots:map.width * map.height - occupied.size - roadArea}
+}
+
+
+
+// Show only new adjacent links to the existing network. Longer chains can
+// be planned one edge at a time by re-running the same preview.
+function connections(view             , lot        ) {
+  if (view.map.roads) {
+    const taken = new Set(view.map.buildings.flatMap(b => b.lots))
+    const network = roadNetwork(view.map,view.map.roads,taken,view.map.anchor)
+    if (network.entrance(lot) !== undefined) return []
+    return neighbors(view.map,lot).filter(n => !taken.has(n.to) && !network.freeways.has(n.to) &&
+      network.entrance(n.to) !== undefined)
+  }
+  if (view.access.includes(lot)) return []
+  return neighbors(view.map,lot).filter(n => view.access.includes(n.to) &&
+    !view.map.buildings.some(b => b.lots.includes(lot) && b.lots.includes(n.to)))
+}
+
+
+
+
+
+
+
+
+
+
+function startingRegion(gap     =6,winding=true)        {
+  const compact=gap===6
+  const margin=compact?2:0
+  const width=24+gap+2*margin, height=24+gap
+  const cell=(x       ,y       )=>y*width+x
+  const spine=compact?14:18
+  // Each knot locates the northwest cell of a 2×2 turning square.
+  const path=[[0,spine],...(winding ? (compact ?
+    [[11,14],[11,12],[16,12],[16,16],[21,16],[21,14]] :
+    [[11,18],[11,14],[16,14],[16,22],[25,22],[25,18]]) : []),[width-2,spine]]
+  const segments=path.slice(1).map(([x,y],i)     =>{
+    const [a,b]=path[i]
+    return {kind:'road',type:'freeway',axis:a===x?'vertical':'horizontal',
+      from:cell(Math.min(a,x),Math.min(b,y)),to:cell(Math.max(a,x)+(a===x?0:1),Math.max(b,y)+(a===x?1:0))}
+  })
+  const bypass=(x       )     =>({kind:'road',type:'freeway',axis:'vertical',from:cell(x,0),to:cell(x,height-1)})
+  return {
+    width,height,path,
+    highways:[...segments,
+      ...(compact?[bypass(0),bypass(width-2)]:[bypass(spine)])
+    ],
+    towns:['A','B','C','D'].map((seat,i)=>{
+      const x=margin+i%2*(12+gap), y=i<2?0:12+gap
+      const junction=x+(y?8:3)
+      return {seat,x,y,turn:y?2:0,
+        approach:{kind:'road',type:'street',axis:'vertical',from:cell(junction,y?y-1:12),to:cell(junction,y?spine+2:spine-1)}}
+    })
+  }
+}
+
+// Compare outward reach from the original boundary. No ownership changes.
+// Public roads and designated approaches stay outside proposed expansion.
+function competingFrontage(region       , reach       ) {
+  if (!Number.isSafeInteger(reach)||reach<0) throw new Error('Invalid reach')
+  const blocked=new Set([...region.highways,...region.towns.map(t=>t.approach)].flatMap(r=>roadCells(region,r)))
+  const claims=new Map                 ()
+  for(const t of region.towns){
+    const seen=new Set        ()
+    let front         =[]
+    for(let x=t.x;x<t.x+12;x++)for(let y=t.y;y<t.y+12;y++)front.push(y*region.width+x)
+    for(let step=0;step<=reach;step++){
+      const next         =[]
+      for(const i of front){
+        if(seen.has(i)||blocked.has(i))continue
+        seen.add(i)
+        if(step)claims.set(i,[...(claims.get(i)??[]),t.seat])
+        const x=i%region.width
+        if(x>0)next.push(i-1)
+        if(x<region.width-1)next.push(i+1)
+        if(i>=region.width)next.push(i-region.width)
+        if(i<region.width*(region.height-1))next.push(i+region.width)
+      }
+      front=next
+      if(!front.length)break
+    }
+  }
+  return [...claims].filter(([i,seats])=>seats.length>1 && !region.towns.some(t=>
+    i%region.width>=t.x&&i%region.width<t.x+12&&Math.floor(i/region.width)>=t.y&&Math.floor(i/region.width)<t.y+12
+  )).map(([cell,seats])=>({cell,seats:seats.sort()})).sort((a,b)=>a.cell-b.cell)
+}
+
+// One pair of slip lanes at the end of a public approach. The local
+// side is mirrored for rotated towns. Both mouths must touch pavement.
+function rampSite(region       ,t                        ,side              ){
+  const delta=(side==='west'?-1:1)*(t.turn===2?-1:1)
+  const step=t.turn===2?-region.width:region.width
+  const end=t.approach.to
+  const footprint=[end,end+delta]
+  const highway=new Set(region.highways.filter(r=>r.type==='freeway').flatMap(r=>roadCells(region,r)))
+  if(Math.floor(end/region.width)!==Math.floor((end+delta)/region.width) ||
+     footprint.some(i=>highway.has(i)||!highway.has(i+step)))return null
+  return {side,footprint, mouths:footprint.map(i=>i+step)}
+}
+
+// Only a designated exit joins the public network. Two adjoining highway
+// strips form a shared junction in this regional test map.
+function regionalRoutes(region       , plans                                         ) {
+  const cells=new Set(region.highways.flatMap(r=>roadCells(region,r)))
+  const exits=new Map               ()
+  const adjacent=(i       )=>[i-region.width,i+region.width,
+    i%region.width?i-1:-1,(i+1)%region.width?i+1:-1]
+  for (const t of region.towns) {
+    const town=plans.find(p=>p.seat===t.seat)?.development
+    if (!town?.regionalAccess || !town.map.ramp) continue
+    const ramp=rampSite(region,t,town.map.ramp.side)
+    if(!ramp) continue
+    const {width,height,gateway}=town.map
+    if (gateway===undefined) continue
+    const x=gateway%width, y=Math.floor(gateway/width)
+    const exit=(t.y+(t.turn===2?height-1-y:y))*region.width+t.x+(t.turn===2?width-1-x:x)
+    const approach=roadCells(region,t.approach)
+    if (!approach.some(i=>adjacent(exit).includes(i))) throw new Error('Misaligned highway approach')
+    for (const i of [...approach,...ramp.footprint]) cells.add(i)
+    cells.add(exit)
+    exits.set(t.seat,exit)
+  }
+  const component=new Map               ()
+  for (const start of cells) {
+    if (component.has(start)) continue
+    const queue=[start]
+    component.set(start,start)
+    for (const i of queue) for (const n of adjacent(i)) {
+      if (!cells.has(n) || component.has(n)) continue
+      component.set(n,start)
+      queue.push(n)
+    }
+  }
+  const outside=new Set([...cells].filter(i=>i<region.width || i>=region.width*(region.height-1) ||
+    i%region.width===0 || i%region.width===region.width-1).map(i=>component.get(i)))
+  return (a       ,b        )=>{
+    if (a===b) return true
+    const group=component.get(exits.get(a) ?? -1)
+    if (group===undefined) return false
+    return b===undefined ? outside.has(group) : group===component.get(exits.get(b) ?? -1)
+  }
+}
+
+
+
+
+
+
+
+
+// Routes describe observed one-way trips. No trips are inferred from capacity.
+function activityView(town            , seat       , residents            , tenants         , trips       ){
+  const map=town.map
+  const streets=new Set(town.access)
+  const local=residents.filter(h=>h.home.seat===seat)
+  const occupied=new Set(local.map(h=>JSON.stringify([h.home.building,h.home.unit])))
+  const sites=map.buildings.map(b=>({
+    id:b.id,units:Array.from({length:b.homes},(_,i)=>occupied.has(JSON.stringify([b.id,i]))),
+    businesses:tenants.filter(t=>t.site===b.id).map(t=>t.business).sort()
+  }))
+  const loads                      ={}
+  for(const cell of streets)loads[cell]=0
+  function doors(site       ){
+    if(site==='outside')return town.regionalAccess && map.gateway!==undefined?[map.gateway]:[]
+    const b=map.buildings.find(b=>b.id===site)
+    return b?neighbors(map,b.entrance).map(n=>n.to).filter(i=>streets.has(i)):[]
+  }
+  const ids=new Set        ()
+  for(const trip of trips){
+    if(!trip.id || ids.has(trip.id))throw new Error('Duplicate or missing trip')
+    ids.add(trip.id)
+    const queue=doors(trip.from),goals=new Set(doors(trip.to))
+    const previous=new Map(queue.map(i=>[i,-1]))
+    let end=-1
+    for(const cell of queue){
+      if(goals.has(cell)){end=cell;break}
+      for(const {to} of neighbors(map,cell)){
+        if(!streets.has(to)||previous.has(to))continue
+        previous.set(to,cell)
+        queue.push(to)
+      }
+    }
+    if(end===-1)throw new Error('No street route for trip')
+    while(end!==-1){loads[end]++;end=previous.get(end) }
+  }
+  return {sites,loads,trips:trips.length,occupied:occupied.size}
+}
+
+
+
+
+
+
+
+
+function key(a        ) {
+  return JSON.stringify([a.seat,a.building,a.unit])
+}
+
+// The simulation supplies cleared moves. Apply the whole allocation before
+// checking occupancy so swaps are independent of submission order.
+function house(towns       , residents            , moves        = []) {
+  const assignments = new Map(moves.map(m => [m.household,m.to]))
+  if (assignments.size !== moves.length) throw new Error('Household moved twice')
+  const households = residents.map(h => ({
+    ...h, home:structuredClone(assignments.get(h.id) ?? h.home)
+  })).sort((a,b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  const ids = new Set        (), accounts = new Set        (), occupied = new Set        ()
+  const bySeat = new Map(towns.map(t => [t.seat, t.development]))
+  for (const h of households) {
+    if (!h.id.trim() || !h.account.trim() || ids.has(h.id) || accounts.has(h.account) ||
+        !Number.isSafeInteger(h.size) || h.size < 1) throw new Error('Invalid household')
+    ids.add(h.id)
+    accounts.add(h.account)
+    const {seat,building,unit} = h.home
+    const town = bySeat.get(seat)
+    const site = town?.map.buildings.find(b => b.id === building)
+    if (!site || !town?.sites.some(s => s.id === building && s.connected) ||
+        !Number.isSafeInteger(unit) || unit < 0 || unit >= site.homes)
+      throw new Error('Unavailable home')
+    if (h.size > site.placesPerHome) throw new Error('Household does not fit')
+    const address = key(h.home)
+    if (occupied.has(address)) throw new Error('Home already occupied')
+    occupied.add(address)
+  }
+  for (const id of assignments.keys()) if (!ids.has(id)) throw new Error('Unknown household')
+  return households
+}
+
+function housingReport(seat       , town            , before            , after            ) {
+  const local = after.filter(h => h.home.seat === seat)
+  const start = new Set(before.filter(h => h.home.seat === seat).map(h => h.id))
+  const staying = local.filter(h => start.has(h.id)).length
+  const residents = local.reduce((n,h) => n+h.size,0)
+  const occupied = new Map               ()
+  for (const h of local) occupied.set(h.home.building,(occupied.get(h.home.building) ?? 0)+1)
+  const vacantBySize                        = {}
+  let spareInOccupied = 0
+  for (const b of town.map.buildings) {
+    if (!b.homes || !town.sites.some(s => s.id === b.id && s.connected)) continue
+    const used = occupied.get(b.id) ?? 0
+    spareInOccupied += used*b.placesPerHome
+    if (b.homes > used) vacantBySize[b.placesPerHome] = (vacantBySize[b.placesPerHome] ?? 0) + b.homes-used
+  }
+  return {
+    residents, households:local.length, arrivedHouseholds:local.length-staying,
+    departedHouseholds:start.size-staying, vacantHomes:town.homes-local.length, vacantBySize,
+    spareInOccupied:spareInOccupied-residents, serviceShortfall:Math.max(0,residents-town.servicePlaces)
+  }
+}
+
+
+
+
+// Trusted rules supply opening residence, actual destination and exact cents.
+
+
+
+
+
+
+
+
+
+function ordered                       (rows     ) {
+  if (rows.some(r => !r.id.trim()) || new Set(rows.map(r => r.id)).size !== rows.length)
+    throw new Error('Missing or duplicate activity ID')
+  return [...rows].sort((a,b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+}
+
+function householdEntries(opening          , holds        , commitments            ,
+                                 treasuries          , activity          ) {
+  const wages             = [], checkout             = [], taxes               = []
+  const takeHome             = []
+  const budget = available(opening, holds)
+  function spend(account        , amount        ) {
+    if (!Object.hasOwn(budget, account)) throw new Error('Unknown account')
+    if (budget[account] < money(amount)) throw new Error('Insufficient funds')
+    budget[account] -= amount
+  }
+  for (const e of commitments) spend(e.from, e.amount)
+  for (const s of ordered(activity.shifts ?? [])) {
+    if (!treasuries.includes(s.home)) throw new Error('Unknown home treasury')
+    spend(s.employer, s.gross)
+    const [net, tax] = payroll(JSON.stringify(['shift',s.id]), s.employer, s.worker,
+                               s.home, s.gross, s.withheld)
+    wages.push(net)
+    takeHome.push(net)
+    // When a town employs its resident the withholding stays in its treasury.
+    if (tax.amount && tax.from !== tax.to) wages.push(tax)
+    if (tax.amount) taxes.push({account:s.home, kind:tax.from === tax.to ? 'retained' : 'wages', amount:tax.amount})
+  }
+  // Validate gross funding for all shifts before crediting anyone. Neither
+  // ordinary incoming transfers nor shop receipts increase a shopping budget.
+  post(opening, [...commitments, ...wages], holds)
+  for (const w of takeHome) budget[w.to] = money(budget[w.to] + w.amount)
+  for (const p of ordered(activity.purchases ?? [])) {
+    if (!treasuries.includes(p.destination)) throw new Error('Unknown sales treasury')
+    if (!Object.hasOwn(opening,p.seller)) throw new Error('Unknown seller')
+    if (!p.price && p.tax) throw new Error('Free visits cannot generate tax')
+    spend(p.buyer, money(p.price) + money(p.tax))
+    const id = JSON.stringify(['purchase',p.id])
+    if (p.price) checkout.push({id:id+'/price', from:p.buyer, to:p.seller, amount:p.price})
+    if (p.tax) {
+      checkout.push({id:id+'/tax', from:p.buyer, to:p.destination, amount:p.tax})
+      taxes.push({account:p.destination, kind:'sales', amount:p.tax})
+    }
+  }
+  return { wages, checkout, taxes }
+}
+
+
+
+
+
+
+
+
+const escrow='regional-challenge-escrow'
+
+
+
+
+
+
+
+// Temporary access is a transport overlay. It never enters the defender's
+// permanent construction plan or supplies permanent housing capacity.
+function temporaryRoute(region       ,towns       ,challenge      ) {
+  const target=towns.find(t=>t.seat===challenge.target)
+  const site=region.towns.find(t=>t.seat===challenge.target)
+  if(!target?.development || !site || !rampSite(region,site,challenge.side))
+    throw new Error('No eligible rival interchange')
+  if(target.development.regionalAccess)return towns
+  const road=target.development.approachReady ? [] : [challenge.approach]
+  const development=develop(target.development.map,[...road,{kind:'ramp',side:challenge.side}])
+  return towns.map(t=>t===target?{seat:t.seat,development}:t)
+}
+
+function validateChallenge(region                 , sponsor     , target                      ,
+                                   terms      ,turn       ,price       ) {
+  if(!region || !sponsor.development?.regionalAccess || !target || target.regionalAccess ||
+      sponsor.seat===terms.target || !Number.isSafeInteger(terms.duration) || terms.duration<1 ||
+      !Number.isSafeInteger(turn+terms.duration) || price<=0)
+    throw new Error('Challenge needs a funded sponsor with a ramp and a disconnected rival')
+  const towns=temporaryRoute(region,[sponsor,{seat:terms.target,development:target}],terms)
+  if(!regionalRoutes(region,towns)(sponsor.seat,terms.target))throw new Error('No route to rival')
+}
+
+function challengeResult(c          ,turn       ,households            ) {
+  const origin=new Map(c.origins.map(h=>[h.id,h.seat]))
+  let gained=0,lost=0
+  for(const h of households){
+    if(origin.get(h.id)===c.sponsor && h.home.seat===c.target)lost+=h.size
+    if(origin.get(h.id)===c.target && h.home.seat===c.sponsor)gained+=h.size
+  }
+  const outcome=turn<c.end?'active':gained>lost?'won':'failed'
+  return {sponsor:c.sponsor,target:c.target,start:c.start,end:c.end,fee:c.fee,gained,lost,outcome,defenderAward:outcome==='failed'?c.fee:0}
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// Order references point to prevalidated, seat-local offers, never client prices.
+// The fixture has one of each offer. Later rules can issue distinct IDs per site.
+
+
+
+
+
+
+
+
+
+
+
+// Trusted simulation inputs at close. A due amount can be partly charged
+// and partly released. Any amount not yet due stays reserved.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+function unique(ids          ) {
+  if (ids.some(id => typeof id !== 'string' || !id.trim()) || new Set(ids).size !== ids.length)
+    throw new Error('Invalid or duplicate ID')
+}
+function count(n        ) {
+  if (!Number.isSafeInteger(n) || n < 1) throw new Error('Invalid count')
+}
+const byId = (a             , b             ) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0
+
+function openRound(input         , digest        )        {
+  const opening = structuredClone(input)
+  const { seats, balances } = opening
+  if (!opening.match || !opening.rules || !Number.isSafeInteger(opening.seed) || !seats.length)
+    throw new Error('Invalid opening')
+  count(opening.turn)
+  opening.holds?.sort(byId)
+  available(balances, opening.holds ?? [])
+  unique(seats.map(s => s.id))
+  unique(seats.map(s => s.account))
+  seats.sort(byId)
+  for (const seat of seats) {
+    if (seat.account===escrow || !Object.hasOwn(balances, seat.account)) throw new Error('Missing treasury')
+    count(seat.actions)
+    unique(seat.offers.map(o => o.id))
+    seat.offers.sort(byId)
+    for (const offer of seat.offers) {
+      if (offer.project && !seat.neighborhood) throw new Error('Project requires a neighborhood')
+      if (Boolean(offer.challenge)!==(offer.recipient===escrow)) throw new Error('Invalid escrow recipient')
+      money(offer.price)
+      money(offer.liability)
+      count(offer.actions)
+      if (offer.recipient === seat.account || !Object.hasOwn(balances, offer.recipient))
+        throw new Error('Invalid counterparty')
+    }
+  }
+  if (opening.households) {
+    const towns = seats.map(s => ({seat:s.id,development:s.neighborhood && develop(s.neighborhood,[])}))
+    opening.households = house(towns, opening.households)
+    for (const h of opening.households) {
+      if (!Object.hasOwn(balances,h.account) || seats.some(s => s.account === h.account))
+        throw new Error('Invalid household account')
+    }
+  }
+  const openingHash = digest(opening)
+  const plans = seats.map(s => quote(opening, openingHash, s.id, [], 0, digest))
+  return { opening, openingHash, phase: 'planning', plans }
+}
+
+function selected(opening         , seatId        , orders          ) {
+  const seat = opening.seats.find(s => s.id === seatId)
+  if (!seat) throw new Error('Unknown seat')
+  if (!Array.isArray(orders)) throw new Error('Invalid orders')
+  unique(orders)
+  const offers = seat.offers.filter(o => orders.includes(o.id))
+  if (offers.length !== orders.length) throw new Error('Unknown offer')
+  return { seat, offers }
+}
+
+function quote(opening         , openingHash        , seatId        , orders          ,
+               revision        , digest        )       {
+  const { seat, offers } = selected(opening, seatId, orders)
+  const actions = offers.reduce((a,o) => a + o.actions, 0)
+  if (actions > seat.actions) throw new Error('Too many actions')
+  const immediate = money(offers.reduce((a,o) => a + o.price, 0))
+  const liability = money(offers.reduce((a,o) => a + o.liability, 0))
+  const free = available(opening.balances, opening.holds ?? [])[seat.account] - immediate - liability
+  if (free < 0) throw new Error('Insufficient funds')
+  const hash = digest({ openingHash, seat: seatId, revision, offers })
+  const development = seat.neighborhood && develop(seat.neighborhood,offers.flatMap(o => o.project ? [o.project] : []))
+  if (development?.map.ramp) {
+    const region = opening.region
+    const town = region?.towns.find(t => t.seat === seatId)
+    if (!region || !town || !rampSite(region,town,development.map.ramp.side))
+      throw new Error('Ramp must be next to a highway')
+  }
+  for (const offer of offers) {
+    if (!offer.challenge) continue
+    const terms=offer.challenge
+    const target=opening.seats.find(s=>s.id===terms.target)?.neighborhood
+    if (!opening.households || offer.project || offers.filter(o=>o.challenge?.target===terms.target).length>1 ||
+        opening.challenges?.some(c=>c.sponsor===seatId && c.target===terms.target))
+      throw new Error('Invalid or duplicate challenge')
+    validateChallenge(opening.region,{seat:seatId,development},target && develop(target,[]),terms,opening.turn,offer.price)
+  }
+  if (development?.upkeep) {
+    const recipient = development.map.upkeepRecipient
+    if (!recipient || !Object.hasOwn(opening.balances,recipient) || recipient === seat.account)
+      throw new Error('Missing upkeep recipient')
+    if (development.upkeep > free) throw new Error('Insufficient funds for upkeep')
+  }
+  return { seat: seatId, revision, hash, locked: false, orders: offers.map(o => o.id),
+           ...(development ? {development, afterUpkeep:free-development.upkeep} : {}),
+           actions, immediate, liability, available: free }
+}
+
+function preview(state       , seatId        , orders          , digest        )       {
+  const plan = state.plans.find(p => p.seat === seatId)
+  if (!plan) throw new Error('Unknown seat')
+  if (state.phase !== 'planning' || plan.locked) throw new Error('Plan closed')
+  return quote(state.opening, state.openingHash, seatId, orders, plan.revision + 1, digest)
+}
+
+function nextOpening(state       , seats                  , digest        )          {
+  if (state.phase !== 'settled' || !state.result) throw new Error('Round still open')
+  const { match, turn, rules, seed } = state.opening
+  const continuing = state.result.challenges?.filter(c=>c.end>turn)
+  return structuredClone({
+    ...(continuing?.length ? {challenges:continuing} : {}),
+    ...(state.opening.region ? {region:state.opening.region} : {}),
+    match, turn: turn + 1, rules, seed, previousClose: digest(state),
+    ...(state.result.households ? {households:state.result.households} : {}),
+    seats:seats.map(s => {
+      const neighborhood = state.plans.find(p => p.seat === s.id)?.development?.map
+      return neighborhood ? {...s, neighborhood} : s
+    }),
+    balances: state.result.closing, holds: state.result.holds
+  })
+}
+
+// A single transition returns a new state. Persistence and request retries live outside.
+function apply(state       , cmd         , digest        )        {
+  if (cmd.kind === 'settle') {
+    if (state.phase !== 'frozen' || !state.manifest) throw new Error('No frozen round')
+    if (digest(state.opening) !== state.openingHash) throw new Error('Opening changed')
+    const entries             = [], holds         = []
+    const challenges = [...(state.opening.challenges ?? [])]
+    for (const ref of state.manifest) {
+      const p = state.plans.find(p => p.seat === ref.seat)
+      if (!p || p.revision !== ref.revision) throw new Error('Frozen plan changed')
+      const accepted = quote(state.opening,state.openingHash,p.seat,p.orders,p.revision,digest)
+      if (accepted.hash !== ref.hash || digest({...accepted,locked:p.locked}) !== digest(p))
+        throw new Error('Frozen plan changed')
+      const { seat, offers } = selected(state.opening, p.seat, p.orders)
+      if (accepted.development?.upkeep) {
+        entries.push({
+          id:JSON.stringify(['upkeep',state.opening.turn,seat.id]),
+          from:seat.account, to:accepted.development.map.upkeepRecipient ,
+          amount:accepted.development.upkeep
+        })
+      }
+      for (const o of offers) {
+        const id = JSON.stringify([state.opening.match, state.opening.turn, seat.id, o.id])
+        if (o.challenge) challenges.push({
+          ...o.challenge,sponsor:seat.id,fee:o.price,start:state.opening.turn,end:state.opening.turn+o.challenge.duration-1,
+          origins:state.opening.households .map(h=>({id:h.id,seat:h.home.seat}))
+        })
+        if (o.price) entries.push({ id, from: seat.account, to: o.recipient, amount: o.price })
+        if (o.liability) holds.push({ id, account: seat.account, amount: o.liability })
+      }
+    }
+    const carried = structuredClone(state.opening.holds ?? [])
+    const due = structuredClone(cmd.due ?? []).sort(byId)
+    unique(due.map(d => d.id))
+    entries.push(...structuredClone(cmd.transfers ?? []).sort(byId))
+    const residents = state.opening.households
+    if (cmd.moves?.length && !residents) throw new Error('Missing households')
+    const travel = challenges.reduce                                          ((towns,c)=>
+      temporaryRoute(state.opening.region ,towns,c),state.plans)
+    const route = state.opening.region && regionalRoutes(state.opening.region,travel)
+    for (const move of cmd.moves ?? []) {
+      const home = residents?.find(h => h.id === move.household)?.home.seat
+      if (route && home && !route(home,move.to.seat)) throw new Error('No regional route for move')
+    }
+    const households = residents && house(state.plans,residents,cmd.moves)
+    for (const shift of cmd.activity?.shifts ?? []) {
+      const worker = residents?.find(h => h.account === shift.worker)
+      if (worker && !state.opening.seats.some(s => s.id === worker.home.seat && s.account === shift.home))
+        throw new Error('Withholding must use opening residence')
+    }
+    const flows = state.plans.map(p => ({seat:p.seat,visitorSpending:0,residentSpendingAway:0,visitorTax:0}))
+    // Physical visits on regional maps require both a source and a reachable destination.
+    for (const purchase of cmd.activity?.purchases ?? []) {
+      const destination = state.opening.seats.find(s => s.account === purchase.destination)
+      const town = travel.find(p => p.seat === destination?.id)?.development
+      if (town?.regionalAccess === undefined) continue
+      if (!town.sites.some(s => s.id === purchase.site && s.connected))
+        throw new Error('Visit needs a connected destination')
+      const home = residents?.find(h => h.account === purchase.buyer)?.home.seat
+      if (home === destination?.id) continue
+      const origin = travel.find(p => p.seat === home)?.development
+      if (!town.regionalAccess || (home && !origin?.regionalAccess) ||
+          (route && destination && !route(destination.id,home)))
+        throw new Error('No regional route for visit')
+      const receiving = flows.find(f=>f.seat===destination?.id)
+      const sending = flows.find(f=>f.seat===home)
+      const paid = money(money(purchase.price)+money(purchase.tax))
+      receiving.visitorSpending = money(receiving.visitorSpending+paid)
+      receiving.visitorTax = money(receiving.visitorTax+purchase.tax)
+      if (sending) sending.residentSpendingAway = money(sending.residentSpendingAway+paid)
+    }
+    const activity = cmd.activity && householdEntries(state.opening.balances, [...carried, ...holds],
+      entries, state.opening.seats.map(s => s.account), cmd.activity)
+    if (activity) entries.push(...activity.wages)
+    // Ordinary spending cannot borrow against this close's releases or income.
+    if (due.length) post(state.opening.balances, entries, [...carried, ...holds])
+    for (const d of due) {
+      const hold = carried.find(h => h.id === d.id)
+      count(d.amount)
+      if (!hold || d.amount > hold.amount || money(d.charge) > d.amount)
+        throw new Error('Invalid reservation settlement')
+      hold.amount -= d.amount
+      if (d.charge) entries.push({
+        id: JSON.stringify(['charge',state.opening.turn,d.id]),
+        from: hold.account, to: d.recipient, amount: d.charge
+      })
+    }
+    holds.push(...carried.filter(h => h.amount > 0))
+    let closing = post(state.opening.balances, entries, holds)
+    if (activity) {
+      entries.push(...activity.checkout)
+      unique(entries.map(e => e.id))
+      closing = post(closing, activity.checkout, holds)
+    }
+    if(entries.some(e=>e.from===escrow))throw new Error('Challenge funds are reserved')
+    const payouts            =[]
+    for(const challenge of challenges){
+      const {sponsor,target,start,defenderAward}=challengeResult(challenge,state.opening.turn,households ?? [])
+      if (!defenderAward) continue
+      const defender=state.opening.seats.find(s=>s.id===target)
+      payouts.push({id:JSON.stringify(['defense',start,sponsor,target]),from:escrow,to:defender.account,amount:defenderAward})
+    }
+    if(payouts.length){
+      closing=post(closing,payouts,holds)
+      entries.push(...payouts)
+      unique(entries.map(e=>e.id))
+    }
+    return { ...state, phase: 'settled', result: {
+      ...(challenges.length ? {challenges} : {}),
+      ...(route ? {flows} : {}),
+      ...(households ? {households} : {}),
+      ...(activity ? {taxes:activity.taxes} : {}),
+      entries, holds, closing, available: available(closing,holds), ...(due.length ? {due} : {})
+    } }
+  }
+  if (state.phase !== 'planning') throw new Error('Round closed')
+  if (cmd.kind === 'cutoff') {
+    const manifest = state.plans.map(({seat,revision,hash}) => ({seat,revision,hash}))
+    return { ...state, phase: 'frozen', manifest }
+  }
+  const p = state.plans.find(p => p.seat === cmd.seat)
+  if (!p || cmd.revision !== p.revision) throw new Error('Unknown seat or stale revision')
+  if (p.locked) throw new Error('Plan locked')
+  let replacement
+  if (cmd.kind === 'save') replacement = preview(state,cmd.seat,cmd.orders,digest)
+  else if (cmd.kind === 'lock' && p.hash === cmd.hash) replacement = { ...p, locked: true }
+  else throw new Error('Invalid command or plan hash')
+  return { ...state, plans: state.plans.map(v => v.seat === p.seat ? replacement : v) }
+}
+
+
+
+
+
+
+
+// The host selects the viewer. Build an explicit projection rather than exposing
+// journal records, whose IDs and hashes can encode other players' decisions.
+function treasuryReport(state       , viewer        ) {
+  const { opening, result, manifest } = state
+  const seat = opening.seats.find(s => s.id === viewer)
+  const plan = state.plans.find(p => p.seat === viewer)
+  if (!seat || !plan) throw new Error('Unknown seat')
+  if (state.phase !== 'settled' || !result) throw new Error('Round still open')
+  const frozen = manifest?.find(p => p.seat === viewer)
+  if (!frozen || frozen.hash !== plan.hash || frozen.revision !== plan.revision)
+    throw new Error('Plan does not match cutoff')
+
+  const account = seat.account
+  const start = opening.balances[account]
+  const free = available(opening.balances, opening.holds ?? [])[account]
+  const carried = new Set(opening.holds?.filter(h => h.account === account).map(h => h.id))
+  const orders = seat.offers.filter(o => plan.orders.includes(o.id))
+    .map(o => ({ order:o.id, cost:o.price, reserved:o.liability }))
+  const incoming = result.entries.filter(e => e.to === account).reduce((n,e) => money(n + e.amount), 0)
+  const outgoing = result.entries.filter(e => e.from === account).reduce((n,e) => money(n + e.amount), 0)
+  const taxes = { wages:0, sales:0, retained:0 }
+  for (const tax of result.taxes ?? []) {
+    if (tax.account === account) taxes[tax.kind] = money(taxes[tax.kind] + tax.amount)
+  }
+  const cost = orders.reduce((n,o) => money(n + o.cost), 0)
+  const reserved = orders.reduce((n,o) => money(n + o.reserved), 0)
+  const due = result.due?.filter(d => carried.has(d.id)) ?? []
+  const charged = due.reduce((n,d) => money(n + d.charge), 0)
+  const released = due.reduce((n,d) => money(n + (d.amount - d.charge)), 0)
+  const upkeep = plan.development?.upkeep ?? 0
+  const other = money(outgoing - cost - charged - upkeep)
+  const cash = result.closing[account]
+  const spendable = available(result.closing, result.holds)[account]
+  if (orders.length !== plan.orders.length || cost !== plan.immediate || reserved !== plan.liability ||
+      free - cost - reserved !== plan.available || start - outgoing + incoming !== cash ||
+      free - cost - reserved - other - upkeep + incoming + released !== spendable ||
+      spendable !== result.available[account])
+    throw new Error('Treasury report does not reconcile')
+
+  const before = seat.neighborhood && develop(seat.neighborhood,[])
+  const after = plan.development
+  const flow = result.flows?.find(f=>f.seat===viewer)
+  const challenges = result.challenges?.filter(c=>c.target===viewer || c.sponsor===viewer)
+    .map(c=>challengeResult(c,opening.turn,result.households ?? []))
+  const temporary = challenges?.some(c=>c.target===viewer) ?? false
+  const construction = before && after && {
+    homes:after.homes, housingPlaces:after.housingPlaces, servicePlaces:after.servicePlaces,
+    addedHomes:after.homes-before.homes, addedUpkeep:after.upkeep-before.upkeep,
+    vacantLots:after.vacantLots,
+    ...(after.regionalAccess === undefined ? {} : {regionalAccess:after.regionalAccess || temporary,temporary:temporary && !after.regionalAccess,approachReady:after.approachReady,ramp:after.map.ramp?.side ?? null}),
+    ...(after.land ? {land:{...after.land}} : {}),
+    disconnected:after.sites.filter(s => !s.connected).map(s => s.id),
+    restored:after.sites.filter(s => s.connected && before.sites.some(old =>
+      old.id === s.id && !old.connected)).map(s => s.id)
+  }
+  return {
+    ...(challenges?.length ? {challenges} : {}),
+    ...(construction ? {construction} : {}),
+    ...(flow ? {visitors:{incoming:flow.visitorSpending,outgoing:flow.residentSpendingAway,
+      net:flow.visitorSpending-flow.residentSpendingAway,salesTax:flow.visitorTax}} : {}),
+    ...(after && opening.households && result.households ?
+      {housing:housingReport(viewer,after,opening.households,result.households)} : {}),
+    turn:opening.turn, seat:viewer, revision:plan.revision, locked:plan.locked,
+    opening:{cash:start, held:start-free, available:free},
+    orders,
+    taxes,
+    payments:{incoming, orders:cost, fromReserves:charged, upkeep, other, outgoing},
+    reservations:{added:reserved, charged, released},
+    closing:{cash, held:cash-spendable, available:spendable}
+  }
+}
+
+
+
+// Financial test data from docs/architecture/build-plan.md. No spatial or tenant decisions.
+function fixture()          {
+  const seats = ['A','B','C','D'].map(id => ({
+    id, account: 'town-' + id, actions: 3,
+    offers: [
+      { id:'street', actions:1, price:70_000, liability:0, recipient:'contractor' },
+      { id:'duplex', actions:1, price:180_000, liability:0, recipient:'contractor' },
+      { id:'guarantee', actions:1, price:60_000, liability:165_000, recipient:'buyer' }
+    ]
+  }))
+  return {
+    match:'fixture', turn:1, rules:'opening-costs-v1', seed:173, seats,
+    balances:{...Object.fromEntries(seats.map(s => [s.account,3_000_000])),contractor:0,buyer:0}
+  }
+}
+
+
+
+
+
+
+
+function street(from       ,to       )         {
+  return {kind:'street',from,to}
+}
+function building(id       ,lot       ,fields                  ={})           {
+  return {kind:'building',id,type:id,lots:[lot],entrance:lot,homes:0,placesPerHome:0,
+          servicePlaces:0,upkeep:0,...fields}
+}
+
+// A test layout only. Lot 12 is the center and 13 is its eastern neighbor.
+function block()               {
+  return {
+    width:5,height:5,anchor:12,upkeepRecipient:'maintenance',
+    streets:[street(12,7),street(12,11),street(12,17),street(7,6),street(17,16)],
+    buildings:[
+      building('hall',12),building('market',11),building('services',7,{servicePlaces:45}),
+      ...[6,16,17].map(lot => building('homes-'+lot,lot,{type:'homes',homes:3,placesPerHome:4}))
+    ]
+  }
+}
+
+function neighborhoodOpening() {
+  const opening = fixture()
+  opening.rules = 'opening-map-v1'
+  opening.balances.maintenance = 0
+  opening.households = []
+  for (const s of opening.seats) {
+    s.neighborhood = block()
+    for (let i=0; i<8; i++) {
+      const id = s.id+'-family-'+i
+      opening.balances[id] = 0
+      opening.households.push({
+        id, account:id, size:i === 0 ? 2 : 4,
+        home:{seat:s.id, building:'homes-'+[6,16,17][Math.floor(i/3)], unit:i%3}
+      })
+    }
+    for (const o of s.offers) {
+      if (o.id === 'street') o.project = street(12,13)
+      if (o.id === 'duplex') o.project = building('duplex',13,{homes:8,placesPerHome:3,upkeep:20_000})
+    }
+  }
+  return opening
+}
+
+// Keep the same household and building IDs for comparisons with the edge map.
+function roadOpening() {
+  const opening = neighborhoodOpening()
+  opening.rules = 'regional-ramps-v2'
+  opening.region = startingRegion()
+  opening.balances[escrow]=0
+  for (const seat of opening.seats) {
+    const layout = scaleLayout()
+    const map = seat.neighborhood
+    map.width = layout.width
+    map.height = layout.height
+    map.anchor = layout.anchor
+    map.gateway = layout.gateway
+    map.streets = []
+    map.roads = layout.roads
+    // Cost is deliberately unset in the balance model. Zero is test data.
+    seat.offers.push({id:'connect',project:layout.connector,actions:1,price:0,liability:0,recipient:'contractor'})
+    for(const target of opening.region.towns.filter(t=>t.seat!==seat.id)){
+      seat.offers.push({id:'challenge-'+target.seat,actions:1,price:600_000,liability:0,recipient:escrow,
+        challenge:{target:target.seat,duration:3,approach:layout.connector,side:'west'}})
+    }
+    for(const side of ['west','east']         )
+      seat.offers.push({id:'ramp-'+side,project:{kind:'ramp',side},actions:1,price:0,liability:0,recipient:'contractor'})
+    for (const b of map.buildings) {
+      const site = layout.buildings.find(s => s.id === b.id)
+      b.lots = site.lots
+      b.entrance = site.entrance
+    }
+    for (const offer of seat.offers) {
+      if (offer.id === 'street') offer.project = layout.extension
+      if (offer.project?.kind === 'building') {
+        offer.project.lots = layout.duplex.lots
+        offer.project.entrance = layout.duplex.entrance
+      }
+    }
+  }
+  return opening
+}
+
+
+
+
+
+
+
+function workPlan(map             , month       , pending       , orders        ){
+  const work=structuredClone(pending)
+  for(const o of orders){
+    if(!Number.isSafeInteger(o.months)||o.months<1)throw new Error('Invalid duration')
+    if(!o.project) continue
+    if(work.some(w=>w.id===o.id))throw new Error('Already under construction')
+    work.push({id:o.id,started:month,due:month+o.months-1,project:o.project})
+  }
+  work.sort((a,b)=>a.due-b.due||a.id.localeCompare(b.id))
+  // Reserve every footprint now, including projects not yet ready for use.
+  const reserved=develop(map,work.map(w=>w.project))
+  const finished=work.filter(w=>w.due===month)
+  const live=develop(map,finished.map(w=>w.project))
+  return {reserved,live,finished,pending:work.filter(w=>w.due>month)}
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+const names=['Elm Heights','Millbrook','Northgate','Fairview']
+const ids=['A','B','C','D']
+const months=6
+const layout=scaleLayout()
+
+function hash(value        ){
+  const s=JSON.stringify(value)
+  let h=2166136261
+  for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619)
+  return (h>>>0).toString(16)
+}
+function roll(seed       ,...keys          ){
+  let n=parseInt(hash([seed,...keys]),16)
+  n=Math.imul(n^(n>>>16),0x45d9f3b)
+  return (n>>>0)/4294967296
+}
+
+
+
+
+function startGame(seed       )     {
+  const opening=roadOpening()
+  opening.seed=seed
+  opening.rules='six-month-playtest-1'
+  Object.assign(opening.balances,{buyer:5000000,employers:50000000,shops:0})
+  for(const s of opening.seats)opening.balances[s.account]=900000
+  for(const h of opening.households ){
+    opening.balances[h.account]=150000
+    h.size=Number(h.id.slice(-1))<2?3:4
+  }
+  return {opening,towns:ids.map(()=>({work:[],tenant:'',tax:9,guarantee:false,trips:[]})),history:[],finished:false,lastMove:{}}
+}
+function options(g     ,i=0)        {
+  const seat=g.opening.seats[i],map=seat.neighborhood ,t=g.towns[i],m=g.opening.turn
+  const offered        =[]
+  function add(id       ,name       ,detail       ,cost       ,duration       ,project         ){
+    const original=seat.offers.find(o=>o.id===id)
+    if(t.work.some(w=>w.id===id))return
+    offered.push({id,actions:1,recipient:'contractor',liability:0,...original,price:cost*100,
+      months:duration,name,detail,project:project??original?.project})
+  }
+  const has=(id       )=>map.buildings.some(b=>b.id===id)||t.work.some(w=>w.id===id)
+  if(m===1)add('guarantee','Bid for the grocer','Opens in month 2 if chosen. Hold $1,650 for three deliveries. Lose the bid and still pay penalties.',600,1)
+  if(m>=2&&!t.tenant&&!t.lease)add('coop','Lease to a co-op','A smaller local shop. Up to four jobs when it opens.',900,2)
+  if(!has('duplex')&&!has('infill')){
+    add('infill','Build three homes','Three homes for up to four people each. Existing access. $85 monthly upkeep.',1300,2,
+      building('infill',layout.infill.entrance,{lots:layout.infill.lots,type:'homes',homes:3,placesPerHome:4,upkeep:8500}))
+    if(!has('park'))add('duplex','Build four duplexes','Eight homes for up to three each. Needs East Street. $200 monthly upkeep.',1800,3)
+  }
+  if(!map.roads .some(r=>r.from===layout.extension.from))add('street','Extend East Street','Connects the duplex site and park to town.',700,1)
+  if(!has('duplex')&&!has('park'))add('park','Create a park','Attract families and outings. Needs East Street. $170 monthly upkeep.',1900,2,
+    building('park',layout.park.entrance,{lots:layout.park.lots,upkeep:17000}))
+  if(!map.roads .some(r=>r.from===layout.connector.from))add('connect','Build access road','Uses four cells. A separate ramp opens travel.',700,1)
+  if(!map.ramp&&!t.work.some(w=>w.project.kind==='ramp')){
+    for(const side of ['west','east'])add('ramp-'+side,'Open '+side+' ramp','Two-way travel. Requires the access road.',650,2)
+  }
+  if(m===3)add('cool','Open cooling center','Heat wave only. Pay even if no one visits.',1200,1)
+  if(i===0&&m<=2&&!g.opening.challenges?.length&&!g.history.some(h=>h.orders.includes('challenge-C')))
+    add('challenge-C','Challenge Northgate','Fund three months of access. Requires an open ramp. A tie loses the fee.',6000,1)
+  return offered
+}
+function draft(g     ,orders         ,i=0){
+  if(g.finished)throw Error('This rehearsal is complete.')
+  const seat=g.opening.seats[i],town=g.towns[i],m=g.opening.turn,map=seat.neighborhood
+  if(orders.length>3)throw Error('All three actions are planned.')
+  const opts=options(g,i)
+  const chosen=orders.map(id=>{
+    const o=opts.find(a=>a.id===id)
+    if(!o||orders.indexOf(id)!==orders.lastIndexOf(id))throw Error('Order unavailable.')
+    if(m+o.months-1>months)throw Error('Would finish after month six.')
+    return o
+  })
+  if(chosen.filter(o=>o.project?.kind==='ramp').length>1)throw Error('Choose one ramp.')
+  if(orders.some(id=>id.startsWith('ramp-'))&&!orders.includes('connect')&&!map.roads .some(r=>r.from===layout.connector.from))throw Error('Plan the access road first.')
+  if(orders.includes('infill')&&orders.includes('duplex')||orders.includes('park')&&orders.includes('duplex'))throw Error('These sites overlap. Remove the other housing or park order first.')
+  const co=chosen.find(o=>o.id==='coop')
+  const work=workPlan(map,m,town.work,chosen)
+  if(orders.includes('challenge-C')&&!work.live.regionalAccess)throw Error('Open a ramp first.')
+  const cost=chosen.reduce((n,o)=>n+o.price,0),reserve=chosen.reduce((n,o)=>n+o.liability,0)
+  const held=g.opening.holds?.filter(h=>h.account===seat.account).reduce((n,h)=>n+h.amount,0)??0
+  const people=g.opening.households .filter(h=>h.home.seat===seat.id).reduce((n,h)=>n+h.size,0)
+  const base=80500+people*900
+  const bills=base+work.live.upkeep
+  const free=g.opening.balances[seat.account]-cost-reserve-held-bills
+  if(free<0&&chosen.length)throw Error('Keep enough cash for bills and guarantees.')
+  return {...work,chosen,cost,reserve,held,base,bills,free,co}
+}
+
+function rival(g     ,i       ){
+  const m=g.opening.turn
+  const preferences=i===1?[
+    ['guarantee','connect','ramp-east'],['coop','infill'],['street','cool'],['park']
+  ]:i===2?[['infill'],['coop'],['cool'],['street','park']]:
+    [['connect','ramp-west','infill'],['coop','street'],['park']]
+  const orders         =[]
+  for(const id of preferences[m-1]??[]){
+    try{draft(g,[...orders,id],i);orders.push(id)}catch{ /* skip unavailable or unaffordable projects */ }
+  }
+  return orders
+}
+
+function closeMonth(input     ,orders         ,tax       )     {
+  if(input.finished||![6,9,12].includes(tax))throw Error('Invalid month or tax')
+  const g=structuredClone(input),o=g.opening,m=o.turn,people=o.households
+  const plans=ids.map((_,i)=>draft(g,i?rival(g,i):orders,i))
+  const news         =[]
+  const month=structuredClone(o)
+  const workIds           =[]
+  for(const [i,s] of month.seats.entries()){
+    const p=plans[i],t=g.towns[i]
+    t.tax=i?[9,9,6,9][i]:tax
+    if(p.co)t.lease=m+1
+    if(t.lease===m){t.tenant='Co-op';delete t.lease}
+    if(p.chosen.some(q=>q.id==='guarantee'))t.guarantee=true
+    t.work=p.pending
+    t.trips=[]
+    // Completed projects have already been funded. Submit those alongside
+    // paid starts, counting only the starts against this month's actions.
+    const completion=p.finished.filter(w=>w.started<m).map(w=>({
+      id:'finish-'+w.id,actions:1,price:0,liability:0,recipient:'contractor',project:w.project
+    }))
+    s.actions+=completion.length
+    s.offers=[...p.chosen.map(q=>({...q,project:q.months===1?q.project:undefined})),...completion]
+    workIds.push(s.offers.map(q=>q.id))
+    if(i===0){
+      for(const w of p.pending)news.push(w.id+' is being built. Due month '+w.due+'.')
+      for(const w of p.finished)news.push(w.id+' finished this month.')
+      for(const site of p.live.sites.filter(a=>!a.connected))news.push(site.id+' is idle. Extend East Street for access.')
+      if(t.lease)news.push('Co-op lease signed. Trading starts next month.')
+    }
+  }
+  let state=openRound(month,hash)
+  for(const [i,seat] of ids.entries()){
+    state=apply(state,{kind:'save',seat,revision:0,orders:workIds[i]},hash)
+    state=apply(state,{kind:'lock',seat,revision:1,hash:state.plans[i].hash},hash)
+  }
+  state=apply(state,{kind:'cutoff'},hash)
+  const projects=plans.map(p=>p.live)
+  const challenge=plans[0].chosen.find(q=>q.challenge)?.challenge??o.challenges?.[0]
+  const travel=challenge?temporaryRoute(o.region ,state.plans,challenge):state.plans
+  const route=regionalRoutes(o.region ,travel)
+  const has=(i       ,id       )=>projects[i].sites.some(s=>s.id===id&&s.connected)
+  const cooled=(i       )=>plans[i].chosen.some(q=>q.id==='cool')
+  const transfers           =[],shifts        =[],purchases           =[],moves       =[]
+  const due                                                           =[]
+  const locals=ids.map(id=>people.filter(h=>h.home.seat===id))
+  let property=0,visits=0
+  const sales=[0,0,0,0]
+  const treasury=(i       )=>o.seats[i].account
+  const active=(i       )=>!!g.towns[i].tenant && has(i,'market')
+  const trip=(i       ,from       ,to       )=>g.towns[i].trips.push({id:'trip'+g.towns[i].trips.length,from,to})
+  const choose=(values         ,id       )=>values.map((v,i)=>v+roll(o.seed,m,id,i)*4).reduce(
+    (best,v,i,a)=>v>a[best]?i:best,0)
+  for(const [i,families] of locals.entries()){
+    transfers.push({id:'base'+i,from:treasury(i),to:'maintenance',amount:plans[i].base})
+    for(const [j,h] of families.entries()){
+      if(h.home.building!=='duplex'){
+        transfers.push({id:'property'+h.id,from:h.account,to:treasury(i),amount:9000})
+        if(!i)property+=9000
+      }
+      const destinations=ids.map((dest,k)=>route(ids[i],dest)&&active(k)?
+        4+(k===i?1.6:0)+(g.towns[k].tenant==='Grocer'?1:0)+(has(k,'park')?1:0):-100)
+      const k=choose([...destinations,2.3],h.id+'shop')
+      if(k<4){
+        purchases.push({id:h.id,buyer:h.account,seller:'shops',destination:treasury(k),site:'market',price:2500,tax:200})
+        sales[k]++
+        if(k===0&&i!==0)visits++
+        if(k!==i)trip(i,h.home.building,'outside')
+        trip(k,k===i?h.home.building:'outside','market')
+      }else trip(i,h.home.building,'hall')
+      if(!i&&j===0)news.push('One family '+(k===4?'skipped the local markets.':'shopped in '+names[k]+(k===i?' near home.':' after comparing reachable markets.')))
+      if(m===3){
+        const cool=choose([...ids.map((id,k)=>route(ids[i],id)&&cooled(k)?(k===i?3:1):-100),3],h.id+'cool')
+        if(cool<4)trip(cool,cool===i?h.home.building:'outside','services')
+      }
+    }
+  }
+  if(m===3)news.push(cooled(0)?g.towns[0].trips.filter(t=>t.to==='services').length+' families used cooling. Free visits earned no sales tax.':'You kept the cooling budget. No local relief was offered.')
+  for(const [i,families] of locals.entries()){
+    const t=g.towns[i]
+    const jobs=Math.min(families.length*2,5+(active(i)?Math.min(t.tenant==='Grocer'?6:4,sales[i]):0)+
+      (has(i,'park')?2:0)+(t.trips.some(a=>a.from==='outside'&&a.to==='market')?2:0))
+    for(let j=0;j<jobs;j++)shifts.push({id:i+'-'+j,employer:'employers',worker:families[j%families.length].account,
+      home:treasury(i),gross:40000,withheld:400*t.tax})
+    if(t.guarantee&&m>=2&&m<=4){
+      const hold=o.holds .find(h=>h.account===treasury(i))
+      const units=t.tenant==='Grocer'?10:0
+      due.push({id:hold.id,amount:55000,charge:(10-units)*5500,recipient:'buyer'})
+      if(units)transfers.push({id:'export'+i,from:'buyer',to:treasury(i),amount:units*16000})
+      if(!i)news.push(units?'Full shipment. Metro paid $1,600.':'No grocer. A $550 penalty came out of escrow.')
+    }
+  }
+  // Only opening vacancies can be offered. New vacancies appear next month.
+  const population=locals.map(group=>group.reduce((n,h)=>n+h.size,0))
+  const empty=projects.map((d,i)=>d.map.buildings.flatMap(b=>has(i,b.id)?
+    Array.from({length:b.homes},(_,unit)=>({seat:ids[i],building:b.id,unit,places:b.placesPerHome}))
+      .filter(a=>!locals[i].some(h=>h.home.building===a.building&&h.home.unit===a.unit)):[]))
+  const appeal=g.towns.map((t,i)=>(active(i)?2:0)+(has(i,'park')?2:0)+(9-t.tax)*.55+
+    (cooled(i)?1:0)+(has(i,'duplex')?1.4:0))
+  const candidates=people.map(h=>{
+    const i=ids.indexOf(h.home.seat)
+    const scores=ids.map((id,k)=>k!==i&&route(ids[i],id)&&empty[k].some(a=>a.places>=h.size)?
+      appeal[k]+roll(o.seed,m,h.id,k,'move')*3.5:-100)
+    const k=scores.indexOf(Math.max(...scores))
+    return {i,k,h,gain:scores[k]-appeal[i]-3.15}
+  }).sort((a,b)=>b.gain-a.gain||a.h.id.localeCompare(b.h.id))
+  const from=new Set        (),to=new Set        ()
+  for(const {i,k,h,gain} of candidates){
+    if((g.lastMove[h.id]??-3)>=m-1||gain<=0||from.has(i)||to.has(k)||locals[i].length<=4||population[k]+h.size>projects[k].servicePlaces)continue
+    const index=empty[k].findIndex(a=>a.places>=h.size)
+    if(index<0)continue
+    const a=empty[k].splice(index,1)[0]
+    moves.push({household:h.id,to:{seat:a.seat,building:a.building,unit:a.unit}})
+    from.add(i);to.add(k);g.lastMove[h.id]=m
+    if(!i||!k)news.push(h.size+' people moved from '+names[i]+' to '+names[k]+'. A suitable home was available.')
+  }
+  if(!from.has(0)&&!to.has(0))news.push(!projects[0].regionalAccess?'Local roads only. A highway ramp would let families move either way.':empty[0].length?'No family chose to relocate here this month.':'No vacant home was available.')
+  if(m===1){
+    const scores=locals.map((group,i)=>group.length+(g.towns[i].guarantee?4:0))
+    const winner=choose(scores,'tenant')
+    g.towns[winner].tenant='Grocer'
+    news.unshift(names[winner]+' secured the grocer for month 2. '+(scores.filter(s=>s===scores[winner]).length>1?'A draw settled equal offers.':'The supply guarantee tipped the bid.'))
+  }
+  state=apply(state,{kind:'settle',activity:{shifts,purchases},transfers,due,moves},hash)
+  const r=treasuryReport(state,'A')
+  const operations=plans[0].bills
+  const net=property+r.taxes.wages+r.taxes.sales-operations
+  const other=r.closing.cash-r.opening.cash-net+r.payments.orders
+  for(const challenge of r.challenges??[])news.push('Northgate · '+challenge.outcome+' · '+challenge.gained+' gained, '+challenge.lost+' lost. '+(challenge.outcome==='failed'?'Northgate received $6,000.':challenge.outcome==='won'?'Fee held pending the payout rule.':'Ends month '+challenge.end+'.'))
+  g.history.push({month:m,residents:r.housing .residents,cash:r.closing.cash,net,property,tax:r.taxes.wages,
+    sales:r.taxes.sales,operations,projects:r.payments.orders,other,news,visits,orders:[...orders]})
+  g.opening=nextOpening(state,o.seats,hash)
+  g.finished=m===months||draft(g,[]).free<0
+  return g
+}
+
+function activityNow(g     ){
+  const view=develop(g.opening.seats[0].neighborhood ,[])
+  const t=g.towns[0]
+  return activityView(view,'A',g.opening.households ,t.tenant?[{site:'market',business:t.tenant}]:[],t.trips)
+}
+
+// A small orthographic triangle renderer. Two depth passes keep the scene
+// independent of drawing order and let the sun cast shadows across parcels.
+function renderTown(view,size=1280,turn=0,dusk=false) {
+ const W=size,H=Math.round(size*.79),S=W/17.8
+ const sunSize=1152
+ const triangles=[]
+ const cos=Math.cos,sin=Math.sin,pi=Math.PI
+ let seed=43
+ const rnd=()=> (seed=seed*16807%2147483647)/2147483647
+ const point=(x,y,z)=>[x-6,y-6,z]
+ function face(c,...p) {
+  for(let i=2;i<p.length;i++)triangles.push([p[0],p[i-1],p[i],c])
+ }
+ function box(x,y,z,w,d,h,c) {
+  let a=point(x,y,z),b=point(x+w,y,z),e=point(x+w,y+d,z),f=point(x,y+d,z)
+  let A=point(x,y,z+h),B=point(x+w,y,z+h),E=point(x+w,y+d,z+h),F=point(x,y+d,z+h)
+  face(c,A,B,E,F)
+  if(!h)return
+  face(c,a,b,B,A); face(c,b,e,E,B); face(c,e,f,F,E); face(c,f,a,A,F)
+ }
+ function ring(x,y,z,r,R,h,c,n=8,scale=1){
+  for(let i=0;i<n;i++){
+   let a=2*pi*i/n,b=2*pi*(i+1)/n
+   const p=(a,r,z)=>point(x+r*cos(a),y+r*sin(a)*scale,z)
+   face(c,p(a,r,z),p(b,r,z),p(b,R,z+h),p(a,R,z+h))
+   if(R)face(c,p(a,R,z+h),p(b,R,z+h),point(x,y,z+h))
+  }
+ }
+ const pale=0xf1e9da, ink=0x27363e, tile=0xb96945, brass=0xd19a60
+ const glass=dusk?0xffcd85:0x436475, lamp=0xffde9f
+ const stone=0xbdbcb2,oak=0xae7850, steel=0x39454a
+ function tree(x,y,r,type=0){
+  const h=r*(1.65+rnd()*.7),c=[0x49744b,0x78944e,0x2c5849,0x68833e,0xb79d52,0x9b613a][type]
+  box(x-.031,y-.031,.02,.062,.062,h,0x665648)
+  if(type===2){
+   for(let j=0;j<5;j++) ring(x,y,h*.21+j*r*.48,r*(.68-j*.095),r*.07,r*1.5,j%2?0x365d49:0x2d5745,9)
+  }else{
+   for(let j=0;j<13;j++){
+    const a=j*2.4,off=r*(j<7?.62:j<12?.35:.06)
+    const X=x+off*cos(a),Y=y+off*sin(a),z=h+r*(j<7?rnd()*.35-.46:j<12?.16:.57)
+    const R=r*(.36+rnd()*.23)
+    ring(X,Y,z-R*.74,R*.48,R,R*.72,c,7)
+    ring(X,Y,z-R*.02,R,R*.67,R*.7,c,7)
+    ring(X,Y,z+R*.68,R*.67,.01,R*.3,c,7)
+   }
+  }
+ }
+ function shrub(x,y,r=.15){ring(x,y,.055,r,r*.75,r,0x587542,9)}
+ function car(x,y,c,vertical=false,z=.063){
+  const part=(a,b,w,d,h,t,color)=>vertical?box(x+b,y+a,z+h,d,w,t,color):box(x+a,y+b,z+h,w,d,t,color)
+  for(const a of [-.15,.09])part(a,-.111,.07,.222,0,.072,0x263246)
+  part(-.21,-.103,.42,.206,.04,.094,c)
+  part(-.12,-.096,.222,.192,.134,.073,ink)
+  part(-.105,-.101,.182,.202,.207,.018,c)
+  for(const b of [-.084,.044])part(.201,b,.012,.04,.087,.025,lamp)
+ }
+ function person(x,y,c){
+  box(x-.034,y-.035,.065,.068,.07,.088,ink)
+  box(x-.046,y-.044,.15,.092,.088,.095,c)
+  box(x-.04,y-.04,.245,.08,.08,.076,0xeab78e)
+  box(x-.044,y-.044,.301,.088,.088,.035,0x49322b)
+ }
+ // Soil, grass edge, individual blades and small meadow flowers.
+ box(.075,.075,-.66,11.85,11.85,.19,0x27373a)
+ box(0,0,-.48,12,12,.42,0x485755)
+ box(0,0,-.12,12,12,.14,0x809563)
+ const taken=new Set(view.buildings.flatMap(b=>b.lots)), streets=new Set()
+ for(const r of view.roads){
+  for(let i=r.from;i<=r.to;i+=r.axis==='vertical'?12:1){
+   taken.add(i)
+   if(r.from===10){if(r.type==='freeway')taken.add(i+1)}
+   else streets.add(i)
+  }
+ }
+ for(let i=0;i<144;i++){
+  if(taken.has(i))continue
+  const x=i%12,y=Math.floor(i/12)
+  box(x,y,.021,1,1,0,[0x96a872,0x91a471,0x99ab77][i%3])
+  for(let j=0;j<14;j++)box(x+rnd()*.92,y+rnd()*.94,.023,.048,.034,0,j<2?0xc1bc84:0x879562)
+  if(i%12===3&&y>=8)continue
+  if(rnd()<.71){
+   tree(x+.48,y+.5,.27+rnd()*.23,Math.floor(rnd()*4))
+   if(rnd()<.6)tree(x+.2,y+.84,.17+rnd()*.1,rnd()<.45?4:2)
+  }
+ }
+ for(const i of streets){
+  const x=i%12,y=Math.floor(i/12)
+  box(x,y,.02,1,1,.028,0xd5cdb7)
+  box(x+.115,y+.115,.05,.77,.77,0,0x52575b)
+  for(const d of [-1,1]){
+   if(streets.has(i+d)){
+    box(x+(d<0?0:.85),y+.115,.05,.15,.77,0,0x52575b)
+    box(x+(d<0?0:.8),y+.49,.053,.2,.021,0,0xf5ebcb)
+   }
+   if(streets.has(i+d*12)||view.regionalAccess&&i===135&&d===1){
+    box(x+.115,y+(d<0?0:.85),.05,.77,.15,0,0x52575b)
+    box(x+.49,y+(d<0?0:.8),.053,.021,.2,0,0xf5ebcb)
+   }
+  }
+ }
+ for(let j=0;j<6;j++){
+  box(3.18+j*.11,6.98,.055,.062,.22,0,pale)
+  box(5.01,6.2+j*.11,.055,.22,.062,0,pale)
+ }
+ car(3.32,5.25,brass,true);car(6.4,6.67,0xdf5431)
+ if(view.regionalAccess){car(3.68,10.1,0x33a9b1,true);car(3.32,8.8,pale,true)}
+ for(const r of view.roads.filter(r=>r.from===10)){
+  for(let j=0;j<(r.type==='freeway'?2:1);j++){
+   box(10+j,0,.02,1,3,.06,0x35495b)
+   for(let k=0;k<10;k++)box(10.49+j,k*.3,.082,.03,.18,0,pale)
+   car(10.26+j,1.35+j,brass,true,.09);car(10.74+j,.48+j*.6,pale,true,.09)
+  }
+  if(r.type==='freeway')box(10.96,0,.08,.08,3,.08,0xccc6b5)
+ }
+ // Curtain walls with inset glass, mullions, horizontal sun shades and spandrels.
+ function facade(x,y,z,w,d,h,n,trim=steel){
+  box(x,y,z,w,d,h,glass)
+  for(let i=0;i<=n;i++) {
+   for(const b of [y-.026,y+d])box(x+w*i/n-.013,b,z,.026,.026,h,trim)
+  }
+  for(let i=0;i<=Math.ceil(d/.32);i++){
+   for(const a of [x-.024,x+w])box(a,y+d*i/Math.ceil(d/.32)-.012,z,.024,.024,h,trim)
+  }
+  box(x-.03,y-.03,z+h*.73,w+.06,d+.06,.023,trim)
+ }
+ function terrace(x,y,z,w,d,c=pale){
+  box(x,y,z,w,d,.085,c)
+  box(x+.04,y+.04,z+.086,w-.08,d-.08,.012,0x969d97)
+ }
+ function panels(x,y,z,n,m){
+  for(let i=0;i<n;i++)for(let j=0;j<m;j++){
+    box(x+.32*i,y+.45*j,z,.305,.431,.04,0x596c75)
+    box(x+.013+.32*i,y+.01+.45*j,z+.041,.28,.402,.01,0x253d50)
+  }
+ }
+ function house(x,y,k,duplex){
+  const wall=[0xe3dfd3,0xc5b7a2,0xf1eae0,0xb8b9b4][k%4]
+  const z=duplex?1.21:.83+(k%3)*.045
+  const side=k%2?1:-1
+  box(x-.435,y-.78,.04,.87,1.54,.06,stone)
+  facade(x-.36,y-.64,.1,.72,1.18,.34,4)
+  box(x-.38,y+.5,.1,.25,.09,.34,oak)
+  box(x-.41,y-.69,.44,.82,1.37,.055,pale)
+  if(duplex){
+   facade(x-.36,y-.64,.495,.72,1.12,.34,4)
+   box(x-.41,y-.69,.835,.82,1.37,.05,wall)
+  }
+  const bottom=duplex?.885:.495
+  facade(x-.346,y-.61,bottom,.692,1.02,z-bottom,4)
+  box(x+side*.27-.13,y-.68,bottom,.26,1.17,z-bottom,wall)
+  for(let i=0;i<6;i++)box(x+side*.27-.127+i*.045,y+.49,bottom,.023,.032,z-bottom,oak)
+  terrace(x-.414,y-.7,z,.828,1.24,wall)
+  box(x-.415,y-.7,z+.1,.83,.09,.11,steel)
+  if(k%2)panels(x-.29,y-.42,z+.1,2,1)
+  else {
+   box(x-.32,y-.49,z+.1,.26,.5,.074,steel)
+   box(x-.29,y-.45,z+.175,.2,.42,.01,0x84a4ae)
+  }
+  box(x-.4,y+.59,bottom,.8,.025,.129,glass)
+  box(x-.4,y+.59,bottom+.13,.8,.025,.019,steel)
+  box(x-.082,y+.59,.054,.21,.9,.015,stone)
+  box(x+.18,y+.61,.05,.21,.66,.16,0x59713e)
+  for(let i=0;i<3;i++)box(x-.37,y+.84+i*.16,.05,.22,.135,.024,stone)
+ }
+ function houses(x,y,w,duplex,rot,k){
+  // Model each home locally, then orient the block toward its street.
+  const first=triangles.length
+  box(x,y,.021,w,3,.012,0x8da365)
+  for(let j=0;j<w;j++){
+   house(x+j+.5,y+1.44,j+k,duplex)
+   if(j%2===0)tree(x+j+.22,y+.31,.25,j===0?4:0)
+   box(x+j+.04,y+.02,.04,.92,.07,.2,0x475d39)
+   box(x+j+.02,y+2,.04,.045,.83,.14,pale)
+  }
+  box(x+.02,y+2.8,.046,w-.04,.18,.02,0xe9ddbf)
+  if(!rot)return
+  const points=new Set()
+  for(let j=first;j<triangles.length;j++)for(const p of triangles[j].slice(0,3))points.add(p)
+  for(const p of points){
+   const u=p[0]+6-x,v=p[1]+6-y
+   p[0]=x-6+(rot===1?v:3-u)
+   p[1]=y-6+(rot===1?3-u:3-v)
+  }
+ }
+ for(const b of view.buildings){
+  const x=b.lots[0]%12,y=Math.floor(b.lots[0]/12)
+  if(view.siteIds?.includes(b.id)){
+   const w=Math.max(...b.lots.map(i=>i%12))-x+1,d=b.lots.length/w
+   box(x,y,.025,w,d,.035,0xb48952)
+   box(x+.18,y+.18,.065,w-.36,d-.36,.13,0xaaa59a)
+   for(const a of [.22,w-.29])for(const b of [.22,d-.29]){
+    box(x+a,y+b,.2,.07,.07,.55,0xea9d31)
+    box(x+a,y+b,.75,.07,.07,.08,pale)
+   }
+   for(let j=0;j<4;j++)box(x+.48,y+.5+j*.2,.2,.9,.15,.13,brass)
+   continue
+  }
+  if(b.type==='homes'||b.type==='duplex')houses(x,y,b.type==='homes'?3:4,b.type==='duplex',x===0?1:y===7?2:0,y)
+ }
+ // Market hall. A steel canopy wraps a glazed concourse and timber food stalls.
+ box(0,0,.022,4,4,.035,0xb7b7ab)
+ for(let i=0;i<8;i++)for(let j=0;j<8;j++)
+   box(i*.5,j*.5,.058,.491,.491,.009,0xd0cfc3)
+ facade(.25,.25,.07,3.16,2.22,.78,13)
+ for(let i=0;i<13;i++)box(.26+i*.255,2.5,.074,.083,.32,.83,oak)
+ box(.12,.12,.85,3.62,2.75,.12,steel)
+ for(let i=0;i<4;i++){
+  const x=.18+i*.88
+  box(x,.22,.98,.818,2.05,.13,0x98a09f)
+  face(0x536573,point(x,.22,1.11),point(x+.7,.22,1.4),point(x+.7,2.27,1.4),point(x,2.27,1.11))
+  box(x+.69,.22,1.11,.084,2.05,.3,glass)
+  for(let j=0;j<6;j++)box(x+.68,.22+j*.38,1.1,.11,.026,.32,steel)
+  for(const b of [.22,2.27])face(steel,point(x,b,1.11),point(x+.71,b,1.4),point(x+.71,b,1.11))
+ }
+ for(let i=0;i<4;i++){
+  box(.29+i*.77,2.57,.075,.61,.29,.2,oak)
+  box(.27+i*.77,2.55,.275,.65,.33,.04,stone)
+  for(let j=0;j<5;j++)box(.31+i*.77+j*.118,2.6,.32,.1,.14,.06,[0xd57343,0xe1b35a,0x8d9e42,0x9a4e35][i])
+ }
+ for(let i=0;i<3;i++){
+  const x=.43+i*.8
+  box(x-.21,3.3,.08,.42,.34,.17,oak)
+  box(x-.024,3.43,.25,.048,.048,.36,steel)
+  ring(x,3.45,.61,.365,0,.095,pale,8)
+ }
+ tree(3.65,.56,.32,2);tree(3.62,1.7,.33,0)
+ person(2.44,3.27,tile);person(2.78,3.48,ink);person(3.31,2.96,brass)
+ // Town hall. Offset office floors over a recessed glass lobby and courtyard.
+ box(4,0,.022,4,3,.04,stone)
+ for(let j=0;j<4;j++)box(4.24+j*.08,2.82-j*.15,.054,2.83-j*.16,.16,.044+j*.05,pale)
+ facade(4.61,.37,.069,2.83,1.82,.59,11)
+ for(const x of [4.48,4.86,6.96,7.36])box(x,2.18,.068,.09,.12,.6,stone)
+ for(let j=0;j<2;j++){
+  const z=.66+j*.58
+  box(4.26,.16,z,3.45,2.29,.09,pale)
+  facade(4.4,.3,z+.09,3.1,1.91,.49,12)
+  for(let k=0;k<17;k++)box(4.44+k*.18,2.22,z+.09,.043,.155,.49,oak)
+  for(let k=0;k<10;k++)box(7.52,.35+k*.19,z+.09,.12,.035,.49,oak)
+ }
+ terrace(4.26,.16,1.82,3.45,2.29)
+ facade(4.53,.29,1.92,1.84,1.4,.55,7)
+ terrace(4.42,.21,2.47,2.05,1.66)
+ panels(4.63,.34,2.57,5,3)
+ box(6.53,.42,1.92,.92,1.72,.055,0x748451)
+ for(let i=0;i<4;i++)ring(7.16,.61+i*.41,1.98,.15,.128,.2,0x55734c)
+ for(const x of [4.23,7.68])tree(x,2.47,.31,0)
+ box(7.11,2.5,.072,.4,.4,.08,0x658c98)
+ // Community services, sheltered entry, green roof and narrow courtyard.
+ box(7,7,.025,3,3,.035,0xc7c7bf)
+ facade(7.33,7.53,.068,2.19,1.86,.46,8)
+ box(7.21,7.4,.528,2.44,2.21,.084,0xf2f1e8)
+ facade(7.39,7.56,.612,2.04,1.69,.48,8)
+ box(7.24,7.5,.067,.42,1.95,1.025,0xe9e3d6)
+ terrace(7.19,7.41,1.092,2.49,2.2)
+ box(7.26,7.49,1.194,2.34,2.04,.034,0x809563)
+ box(7.6,7.66,1.23,1.66,.92,.38,0xc2c4b8)
+ panels(7.68,7.71,1.612,4,1)
+ for(let i=0;i<9;i++)box(8.99+i*.071,9.27,.6,.036,.17,.492,oak)
+ box(7.65,9.59,.54,1.07,.32,.061,0x417571)
+ car(7.66,7.19,pale);car(8.35,7.19,steel);tree(9.66,7.35,.28,0)
+ for(let j=0;j<5;j++)shrub(7.16,7.78+j*.41)
+ if(view.plan==='park'&&!view.siteIds?.includes('park')){
+  box(8,4,.025,2,2,.04,0x749553)
+  box(8.48,4.8,.07,.46,1.2,.02,0xf7dbac)
+  ring(9,5,.09,.63,.63,.12,pale,16)
+  ring(9,5,.215,.53,.53,.02,0x3cb6cf,16)
+  ring(9,5,.24,.12,.05,.46,0xa2e8ed)
+  tree(8.34,4.3,.32,4);tree(9.72,4.4,.36,0);tree(9.6,5.66,.25,2)
+ }
+ for(const [x,y] of [[3.09,5.5],[4.9,3.35],[5.5,6.91],[7.92,6.08],[3.91,7.85]]){
+  box(x-.025,y-.025,.04,.05,.05,.58,ink)
+  box(x-.06,y-.06,.62,.12,.12,.15,lamp)
+  ring(x,y,.77,.112,0,.093,ink,4)
+ }
+ person(5.73,6.1,0xba4734);person(3.1,7.24,brass)
+ if(view.regionalAccess){
+  for(let j=0;j<2;j++)box(3.04+j*.88,11.12,.04,.05,.05,.83,ink)
+  box(3,11.1,.87,1,.09,.4,0x157464)
+  for(const j of [0,1]){box(3.14+j*.4,11.2,.98,.28,.015,.04,pale);box(3.14+j*.4,11.2,1.1,.2,.015,.04,pale)}
+ }
+ const angle=.68+turn*pi/2
+ const ct=cos(angle),st=sin(angle),sv=.635,cv=Math.sqrt(1-sv*sv)
+ const screen=p=>[(ct*p[0]-st*p[1])*S+W/2,(sv*(st*p[0]+ct*p[1])-cv*p[2])*S+H*.49,
+  cv*(st*p[0]+ct*p[1])+sv*p[2]]
+ const sun=p=>[(.8*p[0]+.6*p[1])*61+576,(-.48*p[0]+.64*p[1]-.6*p[2])*61+576,
+   -.36*p[0]+.48*p[1]+.8*p[2]]
+ const shadow=new Float32Array(sunSize*sunSize).fill(-99),depth=new Float32Array(W*H).fill(-99)
+ const colors=new Uint32Array(W*H),lights=new Float32Array(W*H)
+ function fill(a,b,c,Z,w,h,col,light){
+  const x0=Math.max(0,Math.ceil(Math.min(a[0],b[0],c[0]))),x1=Math.min(w-1,Math.max(a[0],b[0],c[0]))
+  const y0=Math.max(0,Math.ceil(Math.min(a[1],b[1],c[1]))),y1=Math.min(h-1,Math.max(a[1],b[1],c[1]))
+  const bx=b[0]-a[0],by=b[1]-a[1],cx=c[0]-a[0],cy=c[1]-a[1],det=bx*cy-by*cx
+  if(Math.abs(det)<1e-6)return
+  for(let y=y0;y<=y1;y++){
+   for(let x=x0,i=y*w+x;x<=x1;x++,i++){
+    const u=((x-a[0])*cy-(y-a[1])*cx)/det,v=((y-a[1])*bx-(x-a[0])*by)/det
+    if(u<-.00001||v<-.00001||u+v>1.00001)continue
+    const z=a[2]+u*(b[2]-a[2])+v*(c[2]-a[2])
+    if(z<=Z[i])continue
+    Z[i]=z
+    if(col){colors[i]=col;lights[i]=light}
+   }
+  }
+ }
+ for(const [a,b,c,col] of triangles){
+  const u=b.map((n,i)=>n-a[i]),v=c.map((n,i)=>n-a[i])
+  const x=u[1]*v[2]-u[2]*v[1],y=u[2]*v[0]-u[0]*v[2],z=u[0]*v[1]-u[1]*v[0]
+  const n=Math.hypot(x,y,z)||1
+  fill(sun(a),sun(b),sun(c),shadow,sunSize,sunSize)
+  const light=Math.max(0,(-.36*x+.48*y+.8*z)/n)
+  fill(screen(a),screen(b),screen(c),depth,W,H,col,light)
+ }
+ const pixels=new Uint8ClampedArray(W*H*4)
+ const offsets=[-W,-1,W,1,-W*4,4,W*4,-4,-7*W-6,7*W+6,7*W-6,-7*W+6]
+ for(let y=0;y<H;y++)for(let x=0,i=W*y;x<W;x++,i++){
+  const color=colors[i]
+  if(!color)continue
+  const u=(x-W/2)/S,v=(y-H*.49)/S,z=depth[i],q=sv*v+cv*z
+  const [sx,sy,sz]=sun([ct*u+st*q,-st*u+ct*q,sv*z-cv*v])
+  let visible=0,ao=0
+  for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k++)
+   if(shadow[(Math.round(sy)+j)*sunSize+Math.round(sx)+k]<sz+.034)visible++
+  for(const d of offsets){const delta=depth[i+d]-z;if(delta>.12&&delta<1.22)ao+=.026}
+  const direct=lights[i]*(.17+.052*visible),ambient=.59-ao
+  const emit=color===lamp||color===0xffcd85
+  const r=color>>16,g=(color>>8)&255,b=color&255
+  pixels[4*i]=emit?r:r*(ambient+direct)*(dusk?.51:1)
+  pixels[4*i+1]=emit?g:g*(ambient+.91*direct+.013)*(dusk?.53:1)
+  pixels[4*i+2]=emit?b:b*(ambient+.72*direct+.11)*(dusk?.84:1)+(dusk?26:4)
+  pixels[4*i+3]=255
+ }
+ return {pixels,W,H}
+}
+
+const circle=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>'
+const rect=(x,y,w,h,c,r=0)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'"/>'
+function tag(x,y,label){
+ const w=label.length*9.5+18
+ return rect(x-w/2,y-13,w,26,'#163b32ed',8)+'<text x="'+x+'" y="'+(y+5)+'" fill="#fff" text-anchor="middle" font-size="14">'+label+'</text>'
+}
+function routes(roads){
+ const street=new Set()
+ let s=''
+ for(const r of roads){
+  if(r.from===10){
+   for(let j=0;j<(r.type==='freeway'?2:1);j++){
+    let x=500+j*50
+    s+=rect(x,0,50,150,'#c9cbb5')+rect(x+4,0,42,150,'#475763')
+    for(let y=5;y<149;y+=25)s+=rect(x+24,y,2,13,'#f7e7ba')
+    s+=rect(x+9,32+j*56,12,23,j?'#ecaf56':'#f2eee6',3)+rect(x+10,37+j*56,10,12,'#465564',2)
+   }
+   if(r.type==='freeway')s+=rect(547,0,6,150,'#89a86d')
+  }else for(let i=r.from;i<=r.to;i+=r.axis==='vertical'?12:1)street.add(i)
+ }
+ for(const i of street){
+  const x=i%12*50,y=Math.floor(i/12)*50
+  s+=rect(x,y,50,50,'#d5d4bc')+rect(x+4,y+4,42,42,'#475763',7)
+  for(const d of [-1,1]){
+   if(street.has(i+d))s+=rect(x+(d<0?0:24),y+4,26,42,'#475763')
+   if(street.has(i+d*12))s+=rect(x+4,y+(d<0?0:24),42,26,'#475763')
+  }
+ }
+ for(const i of street){
+  const x=i%12*50,y=Math.floor(i/12)*50
+  if(street.has(i+1))s+=rect(x+39,y+24,22,2,'#f3cb74')
+  if(street.has(i+12))s+=rect(x+24,y+39,2,22,'#f3cb74')
+ }
+ return s+rect(159,260,11,22,'#e3ad4b',3)+rect(160,265,9,11,'#324049',2)+rect(272,331,22,11,'#f1edda',3)+rect(277,332,10,9,'#324049',2)
+}
+function activityMap(v,data){
+ const txt=(x,y,t,c='#fff',size=20)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" fill="'+c+'" style="font-size:'+size+'px">'+t+'</text>'
+ let out=rect(0,0,600,600,'#dde6d6')+routes(v.roads)
+ for(const b of v.buildings){
+   const site=data.sites.find(s=>s.id===b.id)
+   const x=b.lots[0]%12*50,y=Math.floor(b.lots[0]/12)*50
+   const w=50*(Math.max(...b.lots.map(i=>i%12))+1)-x,h=b.lots.length*2500/w
+   const count=site.units.filter(Boolean).length
+   if(site.units.length){
+     out+=rect(x+3,y+3,w-6,h-6,'#f9fbf9',8)
+     const duplex=b.type==='duplex',left=x===0,n=duplex?4:3
+     for(const [index,full] of site.units.entries()){
+       const col=duplex?Math.floor(index/2):index
+       const a=x+8+(left?0:col*(w-16)/n)
+       const d=y+(left?9+col*34:duplex?9+index%2*50:10)
+       const bw=left?w-16:(w-16)/n-3,bh=left?30:duplex?46:95
+       out+=rect(a,d,bw,bh,full?'#12665c':'#e0e5e3',5)
+       const mx=a+bw/2,my=d+bh/2
+       out+=circle(mx,my,8,full?'#f9ffdb':'#768884')
+       if(!full)out+=circle(mx,my,5,'#e0e5e3')
+     }
+     out+=txt(x+w/2,y+133,count+'/'+site.units.length+' lived in','#213c3c',18)
+   }else if(b.id==='market'){
+     out+=rect(x+3,y+3,w-6,h-6,'#273b47',9)+txt(100,41,'Market hall')
+     if(site.businesses.length){
+       site.businesses.forEach((title,i)=>{
+        const top=58+i*62
+        out+=rect(15,top,170,54,'#ffcf80',6)+txt(100,top+35,title,'#482f13',22)
+       })
+     }else out+=txt(100,112,'No tenant','#d9e2e1')
+   }else{
+     const label={services:'Services',hall:'Town hall',park:'Park'}[b.id]
+     out+=rect(x+3,y+3,w-6,h-6,b.id==='park'?'#658e5a':'#83949d',8)+txt(x+w/2,y+h/2+7,label)
+   }
+ }
+ const peak=Math.max(...Object.values(data.loads))
+ for(const [cell,n] of Object.entries(data.loads)){
+  const x=Number(cell)%12*50,y=Math.floor(Number(cell)/12)*50
+  const color=n===0?'#526168':n/peak>.7?'#a6382d':n/peak>.35?'#e89938':'#fbdeb1'
+  out+=rect(x+1,y+1,48,48,color,5)+txt(x+25,y+33,n,n===0||n/peak>.7?'#fff':'#402f1b',24)
+ }
+ out+=rect(217,516,365,68,'#ffffffee',9)
+ out+=txt(399,544,'Street trips · '+data.trips+' journeys','#293d44',20)
+ out+=txt(399,570,'Busiest cell · '+peak+' trips','#8c372b',19)
+ return out
+}
+
+const $=id=>document.getElementById(id)
+const cashText=n=>(n<0?'−':'')+'$'+(Math.abs(n)/100).toLocaleString('en-US')
+const line=(a,b)=>'<div class="row"><span>'+a+'</span><b>'+b+'</b></div>'
+const storage='elm-play-v1'
+let save={seed:42,plays:[],orders:[],tax:9,extended:false},game,turn=0,dusk=false,zoom=false,view='town',cache='',callback
+function recover(){
+ game=startGame(save.seed)
+ for(const p of save.plays)game=closeMonth(game,p.orders,p.tax)
+ if(!game.finished)draft(game,save.orders)
+}
+let group='All'
+const actionGroups={infill:'Build',duplex:'Build',park:'Build',connect:'Transport',street:'Transport',
+ 'ramp-east':'Transport','ramp-west':'Transport',cool:'City Hall',guarantee:'Business',coop:'Business','challenge-C':'Rivals'}
+const groupTips={
+ Build:'Housing and parks reserve land when ordered. Check the Grid for site locations.',
+ Transport:'East Street serves new sites. An access road and ramp open regional travel.',
+ 'City Hall':'Set wage tax without spending an action. Use Budget to check operating costs.',
+ Business:'Attract an operator to the market. Jobs depend on customers.',
+ Rivals:'Northgate is the challenge target. Review other towns in the Region map above.'
+}
+$('groups').onclick=e=>{
+ const button=e.target.closest('[data-group]')
+ if(button){group=button.dataset.group;render()}
+}
+let readError=false
+try{const saved=localStorage.getItem(storage);if(saved)save=JSON.parse(saved);recover()}
+catch{save={seed:42,plays:[],orders:[],tax:9,extended:false};game=startGame(42);readError=true}
+function storeGame(){
+ try{if(readError)throw Error();localStorage.setItem(storage,JSON.stringify(save));$('save').textContent='Saved on this device · Game '+save.seed}
+ catch{$('save').textContent='Local saving unavailable. Keep this tab open.'}
+}
+function dialog(title,html,label,fn,back='Back'){
+ $('title').textContent=title;$('body').innerHTML=html
+ $('accept').textContent=label;$('back').textContent=back;$('back').hidden=!fn
+ callback=fn
+ if(!$('modal').open)$('modal').showModal()
+ $('modal').scrollTop=0
+ $(fn?'back':'accept').focus()
+}
+$('back').onclick=()=>$('modal').close()
+$('accept').onclick=()=>{const f=callback;$('modal').close();if(f)f()}
+function notice(text){dialog('Check your plan','<p>'+text+'</p>','OK')}
+function footprint(project){
+ if(!project||project.kind==='ramp')return null
+ const cells=project.kind==='building'?project.lots:roadCells(layout,project)
+ const xs=cells.map(i=>i%layout.width),ys=cells.map(i=>Math.floor(i/layout.width))
+ const left=Math.min(...xs),top=Math.min(...ys),right=Math.max(...xs),bottom=Math.max(...ys)
+ const addr=(x,y)=>String.fromCharCode(65+x)+(y+1)
+ const start=addr(left,top),finish=addr(right,bottom)
+ return {cells,size:(right-left+1)+'×'+(bottom-top+1),range:start===finish?start:start+'–'+finish}
+}
+function axes(){
+ let s=''
+ for(let i=0;i<12;i++){
+  const t=(x,y,n)=>'<text x="'+x+'" y="'+y+'" font-size="19" fill="#233b3b" text-anchor="middle">'+n+'</text>'
+  s+=t(i*50+25,-10,String.fromCharCode(65+i))+t(-19,i*50+31,i+1)
+ }
+ return s
+}
+function inspectFootprint(id){
+ const order=options(game).find(o=>o.id===id),f=footprint(order.project)
+ const selected=save.orders.includes(id)
+ const p=draft(game,save.orders)
+ const taken=new Set([...p.reserved.map.buildings.flatMap(b=>b.lots),...p.reserved.map.roads.flatMap(r=>roadCells(layout,r))])
+ const blocked=f.cells.filter(i=>!selected&&taken.has(i))
+ let why=''
+ if(!selected)try{draft(game,[...save.orders,id])}catch(e){why=e.message}
+ let map=grid(p.reserved,[...game.towns[0].work,...p.chosen.filter(o=>o.project).map(o=>({id:o.id,due:game.opening.turn+o.months-1}))])
+ for(const i of f.cells){
+   const color=blocked.includes(i)?'#b83e30':'#007b66'
+   map+='<rect x="'+(i%12*50+2)+'" y="'+(Math.floor(i/12)*50+2)+'" width="46" height="46" stroke="'+color+'" stroke-width="4" fill="'+color+'" fill-opacity=".36"/>'
+ }
+ const area=f.cells.length+' '+(f.cells.length===1?'cell':'cells')
+ const status=blocked.length?blocked.length+' red cells overlap another site.':selected?'Already in your draft.':'Teal cells show the proposed site.'
+ const svg='<svg role="img" aria-label="'+f.size+' at '+f.range+'" viewBox="-37 -37 640 640" style="display:block;width:100%;max-height:45vh">'+axes()+map+'</svg>'
+ dialog(order.name+' · '+f.size,svg+'<p><b>'+f.range+' · '+area+'</b> · '+status+'</p><p>'+(why||order.detail)+'</p>',why?'Close':selected?'Remove order':'Plan · '+cashText(order.price),why?null:()=>choose(id))
+}
+function footage(b){
+ const x=b.lots[0]%12*50,y=Math.floor(b.lots[0]/12)*50
+ const w=50*(Math.max(...b.lots.map(i=>i%12))+1)-x
+ return {x,y,w,h:2500*b.lots.length/w}
+}
+const labels={market:'Market',hall:'Town hall',services:'Services',homes:'3 homes',infill:'Home block',duplex:'Duplexes',park:'Park',street:'East Street',connect:'Access road','ramp-east':'East ramp','ramp-west':'West ramp',coop:'Co-op',guarantee:'Grocer bid',cool:'Cooling center','challenge-C':'Challenge'}
+const label=id=>labels[id]||id
+function grid(d,projects){
+ let s=rect(0,0,600,600,'#c5d7b6')+routes(d.map.roads)
+ for(const b of d.map.buildings){
+  const {x,y,w,h}=footage(b),planned=projects.some(p=>p.id===b.id)
+  s+=rect(x+2,y+2,w-4,h-4,planned?'#e2b26a':b.homes?'#9ebcb6':'#738790',5)
+  s+=tag(x+w/2,y+h/2,label(b.type))
+  if(planned)s+=tag(x+w/2,y+h/2+29,'M'+projects.find(p=>p.id===b.id).due)
+  else if(!d.sites.find(a=>a.id===b.id).connected)s+=tag(x+w/2,y+h/2+31,'Idle')
+ }
+ for(let i=1;i<12;i++)s+=rect(50*i,0,1,600,'#29383533')+rect(0,50*i,600,1,'#29383533')
+ return s+tag(177,568,d.regionalAccess?'Ramp site':'Highway exit')
+}
+function towns(){
+ const cards=game.opening.seats.map((s,i)=>{
+  const t=game.towns[i],x=i%2*310,y=i<2?15:347
+  const pop=game.opening.households.filter(h=>h.home.seat===s.id).reduce((n,h)=>n+h.size,0)
+  const connected=s.neighborhood.ramp||game.opening.challenges?.some(c=>c.target===s.id)
+  const txt=(offset,text,size)=>'<text x="'+(x+31)+'" y="'+(y+offset)+'" fill="white" font-size="'+size+'">'+text+'</text>'
+  return rect(x+10,y,270,231,i?'#394e58':'#12534a',11)+txt(46,names[i],27)+txt(93,pop+' residents',22)+txt(129,t.tenant||'Vacant market',20)+txt(163,'Wage tax '+t.tax+'%',19)+txt(203,connected?'Highway open':'Local only',20)
+   +(connected?rect(x+139,i<2?246:300,18,54,'#435868'):'')
+ })
+ return rect(0,0,600,600,'#cadaC6')+cards.join('')+rect(0,275,600,44,'#3b4b53')+tag(300,297,'Regional highway')
+}
+function draw(d,p){
+ $('scene').hidden=$('tools').hidden=view!=='town'
+ $('map').toggleAttribute('hidden',view==='town')
+ $('art').style.transform=view==='town'&&zoom?'scale(1.4)':''
+ $('stage').classList.toggle('night',dusk&&view==='town')
+ $('light').textContent=dusk?'Daylight':'Dusk';$('zoom').textContent=zoom?'Zoom out':'Zoom in'
+ for(const button of document.querySelectorAll('[data-view]'))button.setAttribute('aria-pressed',String(button.dataset.view===view))
+ const sites=p.chosen.filter(a=>a.project).map(a=>({id:a.id,due:game.opening.turn+a.months-1,project:a.project}))
+ const projects=[...game.towns[0].work,...sites]
+ if(view==='town'){
+  const siteIds=projects.filter(w=>w.project.kind==='building').map(w=>w.id)
+  const data={...d.map,regionalAccess:Boolean(game.opening.seats[0].neighborhood.ramp),plan:d.map.buildings.some(b=>b.id==='park')?'park':'',siteIds}
+  const k=JSON.stringify([data,turn,dusk,zoom])
+  if(cache!==k){
+   const c=$('scene'),{pixels,W,H}=renderTown(data,zoom?1700:1250,turn,dusk)
+   c.width=W;c.height=H;c.getContext('2d').putImageData(new ImageData(pixels,W,H),0,0)
+   c.setAttribute('aria-label','Elm Heights. '+siteIds.length+' sites under construction.');cache=k
+  }
+ }else{
+  const live=develop(game.opening.seats[0].neighborhood,[])
+  $('map').setAttribute('viewBox',view==='grid'?'-37 -37 640 640':'0 0 600 600')
+  $('map').innerHTML=view==='grid'?axes()+grid(d,projects):view==='rivals'?towns():activityMap(live.map,activityNow(game))
+  $('map').setAttribute('aria-label',view==='grid'?'Reserved lots and due months':view==='rivals'?'Population and access by town':'Occupied homes and trips from last month')
+ }
+}
+function forecast(p){
+ return '<div class="ledger">'+line('Cash on hand',cashText(game.opening.balances['town-A']))+line('Held for contracts',cashText(-p.held-p.reserve))+line('New orders',cashText(-p.cost))+line('Services and upkeep',cashText(-p.bills))+line('Free before receipts',cashText(p.free))+'</div><p>Each occupied single home pays $90. Wages are taxed at '+save.tax+'%. Purchases earn 8% sales tax where they happen. New arrivals pay next month. A hold limits spending without reducing cash.</p>'
+}
+function report(h){
+ return '<div class="ledger">'+line('Property tax',cashText(h.property))+line('Wage tax',cashText(h.tax))+line('Sales tax',cashText(h.sales))+line('Operations',cashText(-h.operations))+line('Recurring balance',cashText(h.net))+'</div>'+line('Orders',cashText(-h.projects))+line('Contracts and awards',cashText(h.other))+line('Closing cash',cashText(h.cash))+line('People · visiting shoppers',h.residents+' · '+h.visits)+'<ul>'+h.news.map(n=>'<li>'+n.replace(/^([a-z-]+) (finished|is being)/,(_,id,v)=>label(id)+' '+v)+'</li>').join('')+'</ul>'
+}
+const pause=()=>game.history.length===4&&!save.extended&&!game.finished
+function render(){
+ const m=game.opening.turn,h=game.history.at(-1),end=game.finished||pause()
+ const p=game.finished?{reserved:develop(game.opening.seats[0].neighborhood,[]),chosen:[]}:draft(game,save.orders)
+ const data=activityNow(game)
+ const t=game.towns[0],residents=h?.residents??30
+ $('month').textContent=end?(pause()?'Month 4 · checkpoint':'Rehearsal complete'):'Month '+m+' of '+(save.extended?6:4)+' · Planning'
+ $('numbers').innerHTML=[['Cash',cashText(game.opening.balances['town-A'])],['Residents',residents+'/36'],['Monthly net',h?cashText(h.net):'—']].map(([k,v])=>'<span>'+v+'<small>'+k+'</small></span>').join('')
+ const vacant=develop(game.opening.seats[0].neighborhood,[]).homes-data.occupied
+ $('goal').innerHTML='<b>Reach 36 residents and a monthly surplus.</b><br>'+vacant+' vacant '+(vacant===1?'home':'homes')+' · '+(t.tenant||'No market tenant')+' · '+p.reserved.vacantLots+' unreserved cells'
+ $('event').innerHTML=end?'':m===3?'<div class="notice"><b>Heat wave</b> · Families are looking for a cool place. Your service center can help.</div>':m===1?'<p>Choose up to three orders. Families need a highway ramp to move in. A rival could win the grocer.</p>':''
+ const jobs=t.work.map(w=>label(w.id)+' · finishes M'+w.due)
+ if(t.lease)jobs.push('Co-op opens M'+t.lease)
+ for(const b of develop(game.opening.seats[0].neighborhood,[]).sites)if(!b.connected)jobs.push(label(b.id)+' needs East Street')
+ $('work').innerHTML=jobs.length?'<div class="notice"><b>Projects</b><br>'+jobs.join('<br>')+'</div>':''
+ $('planning').hidden=end;$('undo').hidden=end;$('reports').disabled=!h
+ $('recap').innerHTML=end?'<h2>'+(residents>=36&&h.net>0?'Practice goal reached':m<=6&&game.finished?'Unable to fund next month':'Practice goal still open')+'</h2><p>'+(pause()?'Keep this town for two optional months or restart with a different plan.':'Your rehearsal has ended.')+'</p>'+report(h):''
+ $('commit').textContent=pause()?'Play months 5–6':game.finished?'New game':'Review month'
+ $('status').innerHTML=end?'Month '+h.month:'<b>'+cashText(p.free)+'</b><small>after bills & holds</small>'
+ if(!end){
+  $('actions').textContent='Plan · '+save.orders.length+'/3 actions'
+  $('rate').value=String(save.tax)
+  $('undo').disabled=!save.orders.length
+  $('hint').textContent=view==='activity'?'Last close · filled dots show occupied homes, numbers show trips.':view==='rivals'?'Last close · rivals plan at the same time.':'Tap to plan. Amber sites are reserved. Review before spending.'
+  const offered=options(game).filter(a=>group==='All'||actionGroups[a.id]===group)
+  for(const b of $('groups').children){
+   const n=save.orders.filter(id=>b.dataset.group===actionGroups[id]).length
+   b.setAttribute('aria-pressed',String(group===b.dataset.group))
+   b.textContent=b.dataset.group+(n?' · '+n:'')
+  }
+  $('policy').hidden=group!=='All'&&group!=='City Hall'
+  const empty=group==='Rivals'?'The three-month challenge must start by month two.':group==='Business'?(t.tenant?t.tenant+' occupies your market.':'A co-op lease is pending.'):'No additional orders in this group this month.'
+  $('groupNote').textContent=group==='All'?'':offered.length||group==='City Hall'?groupTips[group]:empty
+  $('list').innerHTML=offered.sort((a,b)=>Number(save.orders.includes(b.id))-Number(save.orders.includes(a.id))).map(a=>{
+   const selected=save.orders.includes(a.id)
+   let why=''
+   if(!selected)try{draft(game,[...save.orders,a.id])}catch(e){why=e.message}
+   const time=a.id==='guarantee'?'Bid now':a.id==='challenge-C'?'Ends month '+(m+2):a.id==='cool'?'This month':'Finishes month '+(m+a.months-1)
+   const fit=footprint(a.project)
+   const show=fit?'<button type="button" data-site="'+a.id+'" aria-label="Show '+a.name+' on grid"><b>'+fit.size+'</b> · '+fit.range+' <span>Show on grid ↗</span></button>':''
+   return '<div class="option"><button type="button" data-id="'+a.id+'" aria-pressed="'+selected+'" '+(why?'disabled':'')+'><div class="line"><span>'+(selected?'✓ ':'+ ')+a.name+'</span><span>'+cashText(a.price)+'</span></div><small>'+time+' · '+(why||a.detail)+'</small></button>'+show+'</div>'
+  }).join('')
+ }
+ draw(p.reserved,p)
+ storeGame()
+}
+function choose(id){
+ const chosen=save.orders.includes(id)
+ function change(){
+  let proposed=chosen?save.orders.filter(a=>a!==id):[...save.orders,id]
+  // Removing an approach also cancels dependent draft orders.
+  if(chosen){
+   const kept=[]
+   for(const a of proposed){
+    try{draft(game,[...kept,a]);kept.push(a)}catch{}
+   }
+   proposed=kept
+  }
+  draft(game,proposed)
+  save.orders=proposed
+  render()
+  $('list').querySelector('[data-id="'+id+'"]')?.focus({preventScroll:true})
+ }
+ if(!chosen&&id.startsWith('ramp-'))dialog('Open two-way travel?','<p>The ramp occupies its public interchange when finished in month '+(game.opening.turn+1)+'. Visitors may shop or move here. Your residents can also leave for another town.</p>','Plan ramp',change,'Cancel')
+ else if(!chosen&&id==='challenge-C')dialog('Challenge Northgate?','<p>Put $6,000 into escrow to open their ramp for three months. Gain more of their people than they gain of yours. Northgate gets the fee on a tie or loss. A winning fee remains held in this trial. Moves stand either way.</p>','Plan challenge',change,'Cancel')
+ else change()
+}
+$('list').onclick=e=>{const button=e.target.closest('button');if(button&&!button.disabled){if(button.dataset.site)inspectFootprint(button.dataset.site);else choose(button.dataset.id)}}
+$('undo').onclick=()=>{if(save.orders.length)choose(save.orders.at(-1))}
+$('rate').onchange=()=>{save.tax=Number($('rate').value);storeGame()}
+$('budget').onclick=()=>dialog('Budget · Month '+game.opening.turn,forecast(draft(game,save.orders))+'<p>Higher wage tax brings in more per job but can cost you households. Vacancies pay nothing. Duplexes offer lower rents and no single-home property tax.</p>','Done')
+$('reports').onclick=()=>dialog('Monthly reports',[...game.history].reverse().map(h=>'<h2>Month '+h.month+'</h2>'+report(h)).join(''),'Done')
+$('help').onclick=()=>dialog('Play the neighborhood','<p>Attract 36 residents and collect more recurring taxes than you spend on services and upkeep. This untimed rehearsal has four months and two optional months.</p><p>Choose up to three orders a month. The map previews reserved sites. Review and end the month to pay once. Competitors act at the same time.</p><p>A one-month street opens at this close. A two-month project begun in month one opens at the end of month two. Buildings pay upkeep from completion, even without a street. Occupied homes start paying next month.</p><p>Build an access road and ramp for migration. Families compare taxes, shops, parks and housing. They can choose to stay. Shops compete for spending and jobs depend on sales.</p><p>One grocer picks a town after month one. The supply bid helps but a tied offer goes to a draw. A co-op is available later. The last two months are optional. Projects scheduled after month four need that extension.</p>','Play')
+function resetGame(){
+ dialog('Start again?','<p>This replaces your local rehearsal and all pending orders.</p>','Start new game',()=>{
+  save={seed:Math.floor(Math.random()*999999),plays:[],orders:[],tax:9,extended:false}
+  readError=false;group='All';view='town';turn=0;dusk=false;zoom=false;recover();render();window.scrollTo(0,0)
+ },'Keep town')
+}
+$('reset').onclick=resetGame
+$('commit').onclick=()=>{
+ if(game.finished)return resetGame()
+ if(pause()){save.extended=true;render();window.scrollTo(0,0);return}
+ const p=draft(game,save.orders),m=game.opening.turn
+ const details=p.chosen.map(o=>line(o.name+(footprint(o.project)?' · '+footprint(o.project).size:'')+' · M'+(m+o.months-1),cashText(o.price))).join('')
+ const warnings=p.reserved.sites.filter(s=>!s.connected).map(s=>label(s.id)+' needs East Street. Upkeep still applies.').join(' ')
+ const timeline=p.chosen.filter(a=>a.project?.kind==='building').map(a=>{
+  const due=m+a.months-1
+  return '<p>'+a.name+' · '+a.project.lots.length+' cells reserved. Upkeep starts in month '+due+'. '+(a.project.id==='infill'?'Earliest property tax in month '+(due+1)+'.':'')+'</p>'
+ }).join('')
+ dialog('Commit month '+m+'?',(details||'<p>Hold your funds. Existing work and recurring bills continue.</p>')+
+  '<p>Wage tax '+save.tax+'% · '+save.orders.length+'/3 actions</p>'+forecast(p)+timeline+
+  (warnings?'<div class="notice">'+warnings+'</div>':'')+
+  (p.chosen.some(o=>m+o.months-1>4)&&m<=4?'<p>Finishing this plan requires the optional months.</p>':'')+
+  '<p>Ending this month locks all decisions. Rivals resolve together.</p>','End month '+m,()=>{
+   try{
+    const next=closeMonth(game,save.orders,save.tax)
+    save.plays.push({orders:save.orders,tax:save.tax});save.orders=[];group='All';game=next
+    render();window.scrollTo(0,0)
+    if(!game.finished&&!pause())dialog('Month '+m+' settled',report(game.history.at(-1)),'Plan month '+(m+1))
+   }catch(e){notice(e.message)}
+  },'Edit plan')
+}
+for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>{view=b.dataset.view;render()}
+$('rotate').onclick=()=>{turn=(turn+1)%4;render()}
+$('light').onclick=()=>{dusk=!dusk;render()}
+$('zoom').onclick=()=>{zoom=!zoom;render()}
+render()
+
+</script></html>

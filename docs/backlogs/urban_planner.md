@@ -45,3 +45,9 @@ After the I27 opening, H28 was the only legal condo entrance. H29 and I28 were e
 The [victory design](../victory.md) proposes measuring access and reliability. Empty roads can look excellent on congestion alone. Compare completed trips and sustained outside use alongside peak load. Keep free visits distinct from sales.
 
 **Check** the two round-four choices across seats and seeds, including quiet towns. Reconsider the measure if extra empty capacity consistently outranks reliable service to actual travelers. No human comprehension claims are verified yet. Drop extra prompts if newcomers already complete the same tasks unassisted.
+
+### UP-07 · Later · Connect neighborhoods by public transit
+
+Once several neighborhoods share a transport network, let the player establish bus stops and routes on existing streets. Track reachable jobs, ridership, travel time, congestion, fares and the cost of service. Riders choose whether a bus saves them time or money. A later rail investment requires reserved land for track and stations, funding and construction time. Separate passenger service from freight depots.
+
+**Check** the same commute corridor with cars only, buses, then dedicated rail. Test low and high demand. Buses should be useful without rebuilding the entire street network. Rail should justify its opportunity cost only on sufficiently busy corridors. Leave thresholds and prices open.

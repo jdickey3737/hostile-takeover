@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hostile Takeover · Play Elm Heights</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7f4;color:#203234;font:14px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button,select{font:inherit;color:inherit;cursor:pointer;border:1px solid #ced6d2;border-radius:8px;background:#fff;min-height:42px;padding:7px 10px;font-weight:620}
+button:hover{background:#ebf1eb}button:focus-visible,select:focus-visible{outline:3px solid #db883a;outline-offset:1px}button:disabled{cursor:default;color:#627170;background:#eef0ed}
+header,footer,.line,nav,.row,.controls,.top,.metrics{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{height:56px;padding:0 20px;background:#162e2f;color:white}header strong{letter-spacing:1.6px;font-size:12px}header button{background:transparent;color:white;border:1px solid #ffffff44;font-size:12px;min-height:34px}header button:hover{color:#183234}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(375px,410px);min-height:calc(100dvh - 56px)}
+figure{margin:0;position:sticky;top:0;height:calc(100dvh - 56px);background:radial-gradient(ellipse at 42% 20%,#f1f3ed,#c5d1d3 74%,#acbdbf);display:grid;place-items:center;overflow:hidden}
+#art{display:grid;width:100%;place-items:center}canvas{width:100%;max-height:calc(100dvh - 188px);object-fit:contain;filter:drop-shadow(0 14px 10px #1c302e42)}
+#map{width:min(94%,calc(100dvh - 206px));border-radius:10px;box-shadow:0 10px 32px #14303324}nav,.controls{position:absolute;z-index:1;padding:4px;gap:2px;background:#fffffff2;border-radius:11px;box-shadow:0 4px 12px #344f5712}nav{top:14px}.controls{bottom:15px}
+nav button,.controls button{font-size:13px;background:transparent;border:0;min-height:36px;padding:6px 13px}
+button[aria-pressed=true],.main{background:#13564b;border-color:#13564b;color:white}.main:hover{background:#09463b}aside{position:relative;padding:19px 18px 0;min-width:0}
+h1{font-size:28px;letter-spacing:-1.2px;margin:0}h2{margin:13px 0 5px;font-size:17px}p{color:#465e5d;margin:7px 0;font-size:13px}.sub{font-size:11px;font-weight:750;letter-spacing:1.1px;text-transform:uppercase;color:#55716b}
+small{font-size:12px;color:#566a68;font-weight:460;display:block}b{font-weight:680}.metrics{border-block:1px solid #d7deda;margin:11px 0;padding:9px 0;font-size:19px;font-weight:700}.metrics span{display:block}
+.info,.notice{background:#e2eee9;border-radius:9px;padding:11px;font-size:13px;margin:10px 0}.notice{background:#f8ead3;color:#654a25}
+#list{display:grid;gap:7px;margin-top:8px}#list button{text-align:left;padding:10px 12px}
+#list button small{margin-top:4px;line-height:1.34}#list button[aria-pressed=true] small{color:#e0f6ee}
+#list button:disabled small{color:#697572}.line>span:last-child{white-space:nowrap}
+footer{position:sticky;bottom:0;z-index:3;background:#f6f7f4;padding:10px 0 max(12px,env(safe-area-inset-bottom));border-top:1px solid #cbd5d0;margin-top:12px;box-shadow:0 -9px 10px #f6f7f4cc}
+footer button{min-height:46px}#commit{flex:1}#undo{font-size:13px}#status{font-size:12px}
+dialog{padding:20px;border:0;border-radius:15px;width:min(95vw,435px);max-height:91dvh;color:#203234}dialog::backdrop{background:#12252aca;backdrop-filter:blur(3px)}dialog h2{margin-top:0;font-size:22px}dialog p{font-size:14px}dialog .row,.ledger .row{margin:6px 0}.top{margin-top:16px}
+dialog ul{padding-left:18px;margin:10px 0}li{margin-bottom:5px;font-size:13px}.ledger{padding:10px 12px;border:1px solid #d0dacf;border-radius:10px;margin:12px 0}.ledger .row:last-child{padding-top:6px;border-top:1px solid #c6d2ca;font-weight:700}
+select{padding:7px}#reports{font-size:13px}details{margin-top:12px}summary{font-weight:650;cursor:pointer}
+[hidden]{display:none!important}.night{background:radial-gradient(ellipse at 40% 15%,#59667a,#192634 78%)}svg text{font-family:system-ui;font-weight:700}
+@media(max-width:800px){main{display:block}header{height:42px;padding:0 11px}header strong{font-size:10px}header button{padding:4px 8px;min-height:30px}figure{height:auto;position:relative;padding:48px 0 44px}canvas{max-height:36dvh}#map{width:min(97%,48dvh)}nav{top:5px}.controls{bottom:5px}nav button,.controls button{padding:6px 9px;font-size:12px;min-height:32px}aside{max-width:570px;margin:auto;padding:12px 13px 0}h1{font-size:23px}.metrics{font-size:17px;margin:6px 0;padding:5px 0}.info{margin:7px 0;padding:9px}h2{margin-top:9px}footer{position:fixed;left:0;right:0;max-width:570px;margin:auto;padding:8px 10px max(8px,env(safe-area-inset-bottom))}aside{padding-bottom:82px}footer button{padding:5px 8px}#status{max-width:98px;font-size:11px}}
+#groups{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:10px 0}
+#groups button{font-size:13px;padding:5px 2px;min-height:39px}
+#policy{padding:10px;background:#e5eee9;border-radius:8px}
+#policy label{font-size:13px}#policy select{background:#fff}
+#list:empty{display:none}
+#groupNote:empty{display:none}
+#list .option{display:grid;min-width:0}
+#list [data-id]:has(+[data-site]){border-radius:9px 9px 0 0}
+#list [data-site]{min-height:39px;padding:7px 12px;background:#e5efe9;color:#20554b;border-top:0;border-radius:0 0 9px 9px;font-size:13px}
+#list [data-site]:hover{background:#d1e8dc}#list [data-site] span{float:right;font-weight:600}
+</style>
+<header><strong>HOSTILE TAKEOVER</strong><div class="line"><button id="help">How to play</button><button id="reset">Restart</button></div></header>
+<main>
+<figure id="stage">
+<nav aria-label="View"><button data-view="town">3D town</button><button data-view="grid">Grid</button><button data-view="activity">Activity</button><button data-view="rivals">Region</button></nav>
+<div id="art"><canvas role="img" id="scene"></canvas><svg hidden viewBox="0 0 600 600" id="map" role="img"></svg></div>
+<div class="controls" id="tools"><button id="rotate">↻ Rotate</button><button id="light">Dusk</button><button id="zoom">Zoom in</button></div>
+</figure>
+<aside>
+<div class="line"><div><div class="sub" id="month"></div><h1>Elm Heights</h1></div><button id="reports">Reports</button></div>
+<div id="numbers" class="metrics"></div>
+<div id="goal" class="info"></div><div id="event"></div><div id="work"></div>
+<div id="planning">
+<div class="line"><h2 id="actions"></h2><button id="budget">Budget</button></div>
+<small id="hint"></small>
+<div role="group" id="groups" aria-label="Filter actions">
+<button data-group="All">All</button><button data-group="Build">Build</button><button data-group="Transport">Transport</button>
+<button data-group="City Hall">City Hall</button><button data-group="Business">Business</button><button data-group="Rivals">Rivals</button>
+</div>
+<p id="groupNote" aria-live="polite"></p>
+<div id="policy" class="line" style="margin-top:12px"><label for="rate"><b>Resident wage tax</b><small>Higher rates can push families away.</small></label><select id="rate"><option value="6">6%</option><option value="9">9%</option><option value="12">12%</option></select></div>
+<div id="list"></div>
+</div>
+<div id="recap"></div><p id="save"></p>
+<footer><div id="status" aria-live="polite"></div><button id="undo">Undo</button><button class="main" id="commit">Review</button></footer>
+</aside></main>
+<dialog id="modal" aria-labelledby="title"><h2 id="title"></h2><div id="body"></div><div class="top"><button id="back">Back</button><button class="main" id="accept">OK</button></div></dialog>
+<script>
+/* GAME */
+</script></html>

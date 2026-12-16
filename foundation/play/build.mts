@@ -1,0 +1,20 @@
+// Compile the local modules and inline assets for a single offline HTML file.
+import { readFileSync,writeFileSync } from 'node:fs'
+import { stripTypeScriptTypes } from 'node:module'
+const read=(path:string)=>readFileSync(new URL(path,import.meta.url),'utf8')
+const modules=['../core/ledger','../core/roads','../core/scale','../core/neighborhood',
+  '../core/region','../core/activity','../core/housing','../core/households','../core/challenge',
+  '../core/round','../core/report','../test/opening','../test/neighborhood','construction','game']
+const game=modules.map(file=>stripTypeScriptTypes(read(file+'.mts'),{mode:'strip'})
+  .replace(/^import .*$/gm,'').replace(/^export /gm,'').replace(/ +$/gm,'')).join('\n')
+const study=read('../../Roads.html')
+const section=(a:string,b:string)=>{
+  const start=study.indexOf(a),end=study.indexOf(b,start)
+  if(start<0||end<0)throw Error('Missing shared drawing helper')
+  return study.slice(start,end)
+}
+const map=section('const circle=(x,y,r,c)','const regions=JSON.parse')+
+  'function activityMap(v,data){\n'+section(' const txt=(x,y,t,c=', ' const b=budgets.find')+' return out\n}\n'
+const renderer=read('../visual/town.mjs').replace('export function renderTown','function renderTown')
+const source=[game,renderer,map,read('ui.js')].join('\n').replace(/[ \t]+$/gm,'')
+writeFileSync(new URL('../../Play.html',import.meta.url),read('shell.html').replace('/* GAME */',()=>source))

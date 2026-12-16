@@ -2,6 +2,10 @@
 
 Build a neighborhood people choose to live in. Compete for residents, visitors and influence.
 
+## [Play Elm Heights](https://github.com/jdickey3737/hostile-takeover/raw/refs/heads/main/Play.html)
+
+Download the single HTML file and open it in a browser. Plan four monthly rounds against three computer-controlled towns and choose whether to continue for two more. Try to reach 36 residents and a positive monthly balance together. [Trial guide](foundation/play/README.md) · [Panel review](docs/architecture/monthly-review.md)
+
 [Download the interactive land study](https://github.com/jdickey3737/hostile-takeover/raw/refs/heads/main/Roads.html) and open it in a browser. Compare [12×12 neighborhoods and highway access](docs/architecture/land.md) in 3D, Grid, Activity and Region views. In Region, build the access road, confirm a ramp, then try the Northgate challenge. Activity compares traffic, occupied homes and sample tax receipts. Read the [takeover proposal](docs/architecture/takeover.md) for how a rival could earn a challenge through migration, trade and jobs.
 
 ## [Game architecture · Panel-reviewed build plan](docs/architecture/README.md)
