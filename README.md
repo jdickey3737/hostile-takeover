@@ -24,6 +24,8 @@ The original long-form design for a persistent, nonviolent city-building competi
 
 ## Test the design
 
+- [Start with the combined backlog](docs/backlogs/README.md) for intuitive play, ten individual reviews and a searchable board.
+
 - [Design review panel](docs/design-review.md) includes ten reusable reviewer profiles, a full-panel prompt and a repeatable opening comparison. Read the [heat wave review](docs/heat-wave-review.md) for the first panel results.
 
 - [Open events](docs/events.md) covers 20 headlines and how free-form ideas resolve.

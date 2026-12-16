@@ -17,6 +17,8 @@ James and Nick can request one reviewer or the full panel. These are on-demand [
 
 ## Run the panel
 
+Read the [shared design brief](review-brief.md) and [ten backlogs](backlogs/README.md). Start with the first action a newcomer can take without a coach. Reference existing item IDs and identify what changed since the review.
+
 [Read the first ten-reviewer report](heat-wave-review.md). No reviewer has authority to change the rules. James and Nick decide which recommendations to build.
 
 Copy this request into a project chat, changing the question as needed.
