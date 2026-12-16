@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { activityNow, closeMonth, draft, startGame } from '../play/game.mts'
+import { activityNow, closeMonth, draft, marketStatus, progress, startGame } from '../play/game.mts'
+
+import { starts } from '../play/placement.mts'
 
 const access=['connect','ramp-west']
 function run(seed:number,orders:string[][]){
@@ -75,4 +77,77 @@ test('offline build has one executable script and no required remote resources',
   const scripts=page.match(/<script>[\s\S]*?<\/script>/g)!
   assert.equal(scripts.length,1)
   assert.doesNotThrow(()=>new Function(scripts[0].slice(8,-9)))
+})
+
+test('all openings have equal land, occupied housing, services and highway access options',()=>{
+  const maps=new Set()
+  for(const index of starts.keys()){
+    const g=startGame(42,index),p=draft(g,[])
+    assert.equal(p.live.vacantLots,69)
+    assert.equal(p.live.homes,9)
+    assert.equal(activityNow(g).occupied,8)
+    assert.equal(p.live.servicePlaces,45)
+    assert.ok(p.live.sites.every(s=>s.connected))
+    assert.equal(p.free,792500)
+    maps.add(JSON.stringify(p.live.map))
+    assert.ok(progress(closeMonth(g,access,9),[]).ready)
+  }
+  assert.equal(maps.size,3)
+})
+
+test('custom duplex rotates onto West End, survives replay and opens beside the approach',()=>{
+  const orders=['duplex@84:3','connect','park@8:2']
+  const g=startGame(42,1)
+  const p=draft(g,orders)
+  const b=p.reserved.map.buildings.find(b=>b.id==='duplex')!
+  assert.deepEqual(b.lots,[84,85,86,96,97,98,108,109,110,120,121,122])
+  assert.equal(b.entrance,98)
+  assert.equal(p.reserved.homes,17)
+  const run=()=>closeMonth(closeMonth(closeMonth(startGame(42,1),JSON.parse(JSON.stringify(orders)),9),[],9),[],9)
+  const done=run()
+  assert.deepEqual(run(),done)
+  assert.deepEqual(draft(done,[]).live.map.buildings.find(a=>a.id==='duplex'),b)
+  assert.equal(draft(done,[]).live.homes,17)
+  activityNow(done)
+})
+
+test('placement refuses overlap, reserved approaches, invalid orders and row wrapping',()=>{
+  const g=startGame(42)
+  for(const id of ['park@0:1','park@11:2','park@143:0','park@8:5','street@99:0','connect@8:0','cool@8:0','street@10:1'])
+    assert.throws(()=>draft(g,[id]))
+  assert.throws(()=>draft(g,['park@8:1','park@10:0']))
+  assert.throws(()=>draft(g,['duplex@8:0','park@10:2']))
+  assert.throws(()=>draft(closeMonth(g,['duplex@8:0'],9),['park@10:2']))
+  const placed=draft(g,['infill@41:0','duplex@8:0','park@56:1'])
+  assert.equal(placed.reserved.vacantLots,44)
+  assert.equal(draft(g,['street@10:0']).live.vacantLots,68)
+})
+
+test('requirements distinguish fundable challenges, closed windows and settled specialties',()=>{
+  const g=startGame(42)
+  assert.equal(progress(g,access).ready,false)
+  const next=closeMonth(g,access,9)
+  assert.equal(progress(next,[]).ready,true)
+  assert.equal(progress(next,['duplex']).ready,false)
+  const active=closeMonth(next,['challenge-C'],9)
+  assert.match(progress(active,[]).last!,/Northgate/)
+  assert.equal(progress(closeMonth(next,[],9),[]).ready,false)
+  const town=closeMonth(closeMonth(g,['infill','park','street'],9),[],9)
+  assert.equal(progress(town,[]).beside,true)
+  const shop=closeMonth(closeMonth(g,['guarantee'],9),[],9)
+  assert.equal(progress(shop,[]).delivered,10)
+})
+
+test('each starter has one reachable storefront and reservations prevent double leasing',()=>{
+  for(const i of starts.keys()){
+    const g=startGame(42,i)
+    assert.equal(marketStatus(g).available,true)
+    const won=closeMonth(g,['guarantee'],9)
+    assert.equal(marketStatus(won).status,'Grocer')
+    assert.throws(()=>draft(won,['coop']))
+    const leased=closeMonth(closeMonth(g,[],9),['coop'],9)
+    assert.equal(marketStatus(leased).available,false)
+    assert.equal(marketStatus(leased).status,'Co-op due M3')
+    assert.equal(marketStatus(closeMonth(leased,[],9)).status,'Co-op')
+  }
 })

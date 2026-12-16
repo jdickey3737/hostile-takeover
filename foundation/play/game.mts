@@ -5,12 +5,13 @@ import type { Opening } from '../core/round.mts'
 import { treasuryReport } from '../core/report.mts'
 import { regionalRoutes } from '../core/region.mts'
 import { temporaryRoute } from '../core/challenge.mts'
-import { develop } from '../core/neighborhood.mts'
+import { develop,neighbors } from '../core/neighborhood.mts'
 import type { Project } from '../core/neighborhood.mts'
 import type { Move } from '../core/housing.mts'
 import type { Purchase,Shift } from '../core/households.mts'
 import type { Transfer } from '../core/ledger.mts'
 import { activityView } from '../core/activity.mts'
+import { setStart,orderKey,placedOrder } from './placement.mts'
 import { workPlan } from './construction.mts'
 import type { Order,Work } from './construction.mts'
 
@@ -33,9 +34,10 @@ function roll(seed:number,...keys:unknown[]){
 type Trip={id:string;from:string;to:string}
 type TownState={lease?:number;work:Work[];tenant:string;tax:number;guarantee:boolean;trips:Trip[]}
 export type Game={opening:Opening;towns:TownState[];history:Summary[];finished:boolean;lastMove:Record<string,number>}
-type Summary={month:number;residents:number;cash:number;net:number;property:number;tax:number;sales:number;operations:number;projects:number;other:number;news:string[];visits:number;orders:string[]}
-export function startGame(seed:number):Game{
+type Summary={month:number;residents:number;cash:number;net:number;property:number;tax:number;sales:number;operations:number;projects:number;other:number;news:string[];visits:number;orders:string[];delivered:number}
+export function startGame(seed:number,start=0):Game{
   const opening=roadOpening()
+  setStart(opening.seats[0].neighborhood!,start)
   opening.seed=seed
   opening.rules='six-month-playtest-1'
   Object.assign(opening.balances,{buyer:5000000,employers:50000000,shops:0})
@@ -56,15 +58,16 @@ export function options(g:Game,i=0):Order[]{
       months:duration,name,detail,project:project??original?.project})
   }
   const has=(id:string)=>map.buildings.some(b=>b.id===id)||t.work.some(w=>w.id===id)
-  if(m===1)add('guarantee','Bid for the grocer','Opens in month 2 if chosen. Hold $1,650 for three deliveries. Lose the bid and still pay penalties.',600,1)
-  if(m>=2&&!t.tenant&&!t.lease)add('coop','Lease to a co-op','A smaller local shop. Up to four jobs when it opens.',900,2)
-  if(!has('duplex')&&!has('infill')){
-    add('infill','Build three homes','Three homes for up to four people each. Existing access. $85 monthly upkeep.',1300,2,
+  const market=marketStatus(g,i)
+  if(market.available&&m===1)add('guarantee','Bid for the grocer','Opens in month 2 if chosen. Hold $1,650 for three deliveries. Lose the bid and still pay penalties.',600,1)
+  if(market.available&&m>=2)add('coop','Lease to a co-op','A smaller local shop. Up to four jobs when it opens.',900,2)
+  if(!has('infill')){
+    add('infill','Build three homes','Three homes for up to four people each. $85 monthly upkeep.',1300,2,
       building('infill',layout.infill.entrance,{lots:layout.infill.lots,type:'homes',homes:3,placesPerHome:4,upkeep:8500}))
-    if(!has('park'))add('duplex','Build four duplexes','Eight homes for up to three each. Needs East Street. $200 monthly upkeep.',1800,3)
   }
-  if(!map.roads!.some(r=>r.from===layout.extension.from))add('street','Extend East Street','Connects the duplex site and park to town.',700,1)
-  if(!has('duplex')&&!has('park'))add('park','Create a park','Attract families and outings. Needs East Street. $170 monthly upkeep.',1900,2,
+  if(!has('duplex'))add('duplex','Build four duplexes','Eight homes for up to three each. $200 monthly upkeep.',1800,3)
+  add('street','Extend a street','Connect an entrance to the street network.',700,1)
+  if(!has('park'))add('park','Create a park','Attract families and outings. $170 monthly upkeep.',1900,2,
     building('park',layout.park.entrance,{lots:layout.park.lots,upkeep:17000}))
   if(!map.roads!.some(r=>r.from===layout.connector.from))add('connect','Build access road','Uses four cells. A separate ramp opens travel.',700,1)
   if(!map.ramp&&!t.work.some(w=>w.project.kind==='ramp')){
@@ -81,14 +84,18 @@ export function draft(g:Game,orders:string[],i=0){
   if(orders.length>3)throw Error('All three actions are planned.')
   const opts=options(g,i)
   const chosen=orders.map(id=>{
-    const o=opts.find(a=>a.id===id)
-    if(!o||orders.indexOf(id)!==orders.lastIndexOf(id))throw Error('Order unavailable.')
+    const key=orderKey(id),o=opts.find(a=>a.id===key)
+    if(!o||orders.filter(a=>orderKey(a)===key).length>1)throw Error('Order unavailable.')
     if(m+o.months-1>months)throw Error('Would finish after month six.')
-    return o
+    return placedOrder(o,id)
   })
   if(chosen.filter(o=>o.project?.kind==='ramp').length>1)throw Error('Choose one ramp.')
   if(orders.some(id=>id.startsWith('ramp-'))&&!orders.includes('connect')&&!map.roads!.some(r=>r.from===layout.connector.from))throw Error('Plan the access road first.')
-  if(orders.includes('infill')&&orders.includes('duplex')||orders.includes('park')&&orders.includes('duplex'))throw Error('These sites overlap. Remove the other housing or park order first.')
+  const lots=new Set<number>()
+  for(const o of chosen)if(o.project?.kind==='building')for(const cell of o.project.lots){
+    if(lots.has(cell))throw Error('These sites overlap.')
+    lots.add(cell)
+  }
   const co=chosen.find(o=>o.id==='coop')
   const work=workPlan(map,m,town.work,chosen)
   if(orders.includes('challenge-C')&&!work.live.regionalAccess)throw Error('Open a ramp first.')
@@ -141,7 +148,7 @@ export function closeMonth(input:Game,orders:string[],tax:number):Game{
     if(i===0){
       for(const w of p.pending)news.push(w.id+' is being built. Due month '+w.due+'.')
       for(const w of p.finished)news.push(w.id+' finished this month.')
-      for(const site of p.live.sites.filter(a=>!a.connected))news.push(site.id+' is idle. Extend East Street for access.')
+      for(const site of p.live.sites.filter(a=>!a.connected))news.push(site.id+' is idle. Connect the entrance to a street.')
       if(t.lease)news.push('Co-op lease signed. Trading starts next month.')
     }
   }
@@ -160,7 +167,7 @@ export function closeMonth(input:Game,orders:string[],tax:number):Game{
   const transfers:Transfer[]=[],shifts:Shift[]=[],purchases:Purchase[]=[],moves:Move[]=[]
   const due:{id:string;amount:number;recipient:string;charge:number}[]=[]
   const locals=ids.map(id=>people.filter(h=>h.home.seat===id))
-  let property=0,visits=0
+  let property=0,visits=0,delivered=0
   const sales=[0,0,0,0]
   const treasury=(i:number)=>o.seats[i].account
   const active=(i:number)=>!!g.towns[i].tenant && has(i,'market')
@@ -202,6 +209,7 @@ export function closeMonth(input:Game,orders:string[],tax:number):Game{
       const hold=o.holds!.find(h=>h.account===treasury(i))!
       const units=t.tenant==='Grocer'?10:0
       due.push({id:hold.id,amount:55000,charge:(10-units)*5500,recipient:'buyer'})
+      if(!i)delivered=units
       if(units)transfers.push({id:'export'+i,from:'buyer',to:treasury(i),amount:units*16000})
       if(!i)news.push(units?'Full shipment. Metro paid $1,600.':'No grocer. A $550 penalty came out of escrow.')
     }
@@ -244,7 +252,7 @@ export function closeMonth(input:Game,orders:string[],tax:number):Game{
   const other=r.closing.cash-r.opening.cash-net+r.payments.orders
   for(const challenge of r.challenges??[])news.push('Northgate · '+challenge.outcome+' · '+challenge.gained+' gained, '+challenge.lost+' lost. '+(challenge.outcome==='failed'?'Northgate received $6,000.':challenge.outcome==='won'?'Fee held pending the payout rule.':'Ends month '+challenge.end+'.'))
   g.history.push({month:m,residents:r.housing!.residents,cash:r.closing.cash,net,property,tax:r.taxes.wages,
-    sales:r.taxes.sales,operations,projects:r.payments.orders,other,news,visits,orders:[...orders]})
+    sales:r.taxes.sales,operations,projects:r.payments.orders,other,news,visits,delivered,orders:[...orders]})
   g.opening=nextOpening(state,o.seats,hash)
   g.finished=m===months||draft(g,[]).free<0
   return g
@@ -254,4 +262,36 @@ export function activityNow(g:Game){
   const view=develop(g.opening.seats[0].neighborhood!,[])
   const t=g.towns[0]
   return activityView(view,'A',g.opening.households!,t.tenant?[{site:'market',business:t.tenant}]:[],t.trips)
+}
+
+// Read-only progress. Use settled town data for milestones and the draft for eligibility.
+export function progress(g:Game,orders:string[]){
+  const m=g.opening.turn,h=g.history.at(-1),residents=h?.residents??30
+  const town=develop(g.opening.seats[0].neighborhood!,[])
+  const active=new Set(town.sites.filter(s=>s.connected).map(s=>s.id))
+  const park=town.map.buildings.find(b=>b.id==='park'&&active.has(b.id))
+  const housing=new Set(town.map.buildings.filter(b=>b.homes&&active.has(b.id)).flatMap(b=>b.lots))
+  const beside=park?.lots.some(i=>neighbors(town.map,i).some(a=>housing.has(a.to)))??false
+  const visits=g.history.slice(-3).reduce((n,a)=>n+a.visits,0)
+  const delivered=g.history.reduce((n,a)=>n+a.delivered,0)
+  const attempted=g.history.some(a=>a.orders.includes('challenge-C'))
+  const last=g.history.flatMap(a=>a.news).reverse().find(s=>s.startsWith('Northgate ·'))
+  const planned=orders.includes('challenge-C')
+  const other=orders.filter(s=>s!=='challenge-C')
+  const p=g.finished?null:draft(g,other)
+  const offer=options(g).find(a=>a.id==='challenge-C')
+  let ready=false
+  if(p&&offer)try{draft(g,[...other,offer.id]);ready=true}catch{ /* requirements below */ }
+  return {residents,net:h?.net,sites:active.size,coverage:Math.min(100,Math.floor(town.servicePlaces*100/residents)),
+    cash:g.opening.balances['town-A'],visits,delivered,beside,attempted,last,planned,ready,
+    free:p?.free??0,actions:3-other.length,access:p?.reserved.approachReady,ramp:p?.live.regionalAccess,
+    due:g.towns[0].work.find(w=>w.project.kind==='ramp')?.due??p?.pending.find(w=>w.project.kind==='ramp')?.due}
+}
+
+export function marketStatus(g:Game,i=0){
+  const t=g.towns[i],d=develop(g.opening.seats[i].neighborhood!,[])
+  const building=d.map.buildings.find(b=>b.id==='market')
+  const connected=!!d.sites.find(s=>s.id==='market')?.connected
+  return {building,connected,available:connected&&!t.tenant&&!t.lease,
+    status:!building?'No market':!connected?'No access':t.tenant|| (t.lease?'Co-op due M'+t.lease:'Vacant')}
 }

@@ -4,7 +4,7 @@ import { stripTypeScriptTypes } from 'node:module'
 const read=(path:string)=>readFileSync(new URL(path,import.meta.url),'utf8')
 const modules=['../core/ledger','../core/roads','../core/scale','../core/neighborhood',
   '../core/region','../core/activity','../core/housing','../core/households','../core/challenge',
-  '../core/round','../core/report','../test/opening','../test/neighborhood','construction','game']
+  '../core/round','../core/report','../test/opening','../test/neighborhood','construction','placement','game']
 const game=modules.map(file=>stripTypeScriptTypes(read(file+'.mts'),{mode:'strip'})
   .replace(/^import .*$/gm,'').replace(/^export /gm,'').replace(/ +$/gm,'')).join('\n')
 const study=read('../../Roads.html')
@@ -16,5 +16,5 @@ const section=(a:string,b:string)=>{
 const map=section('const circle=(x,y,r,c)','const regions=JSON.parse')+
   'function activityMap(v,data){\n'+section(' const txt=(x,y,t,c=', ' const b=budgets.find')+' return out\n}\n'
 const renderer=read('../visual/town.mjs').replace('export function renderTown','function renderTown')
-const source=[game,renderer,map,read('ui.js')].join('\n').replace(/[ \t]+$/gm,'')
+const source=[game,renderer,map,read('sites.js'),read('ui.js')].join('\n').replace(/[ \t]+$/gm,'')
 writeFileSync(new URL('../../Play.html',import.meta.url),read('shell.html').replace('/* GAME */',()=>source))

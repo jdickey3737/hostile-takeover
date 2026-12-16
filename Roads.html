@@ -450,7 +450,7 @@ function routes(roads){
  const street=new Set()
  let s=''
  for(const r of roads){
-  if(r.from===10){
+  if(r.from===10&&r.to===34){
    for(let j=0;j<(r.type==='freeway'?2:1);j++){
     let x=500+j*50
     s+=rect(x,0,50,150,'#c9cbb5')+rect(x+4,0,42,150,'#475763')
@@ -464,13 +464,13 @@ function routes(roads){
   const x=i%12*50,y=Math.floor(i/12)*50
   s+=rect(x,y,50,50,'#d5d4bc')+rect(x+4,y+4,42,42,'#475763',7)
   for(const d of [-1,1]){
-   if(street.has(i+d))s+=rect(x+(d<0?0:24),y+4,26,42,'#475763')
+   if(i%12+d>=0&&i%12+d<12&&street.has(i+d))s+=rect(x+(d<0?0:24),y+4,26,42,'#475763')
    if(street.has(i+d*12))s+=rect(x+4,y+(d<0?0:24),42,26,'#475763')
   }
  }
  for(const i of street){
   const x=i%12*50,y=Math.floor(i/12)*50
-  if(street.has(i+1))s+=rect(x+39,y+24,22,2,'#f3cb74')
+  if(i%12<11&&street.has(i+1))s+=rect(x+39,y+24,22,2,'#f3cb74')
   if(street.has(i+12))s+=rect(x+24,y+39,2,22,'#f3cb74')
  }
  return s+rect(159,260,11,22,'#e3ad4b',3)+rect(160,265,9,11,'#324049',2)+rect(272,331,22,11,'#f1edda',3)+rect(277,332,10,9,'#324049',2)
@@ -493,7 +493,7 @@ function activityMap(v){
    const count=site.units.filter(Boolean).length
    if(site.units.length){
      out+=rect(x+3,y+3,w-6,h-6,'#f9fbf9',8)
-     const duplex=b.type==='duplex',left=x===0,n=duplex?4:3
+     const duplex=b.type==='duplex',left=x===0&&!duplex,n=duplex?4:3
      for(const [index,full] of site.units.entries()){
        const col=duplex?Math.floor(index/2):index
        const a=x+8+(left?0:col*(w-16)/n)

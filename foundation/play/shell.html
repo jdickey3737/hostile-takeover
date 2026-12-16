@@ -36,6 +36,16 @@ select{padding:7px}#reports{font-size:13px}details{margin-top:12px}summary{font-
 #list [data-id]:has(+[data-site]){border-radius:9px 9px 0 0}
 #list [data-site]{min-height:39px;padding:7px 12px;background:#e5efe9;color:#20554b;border-top:0;border-radius:0 0 9px 9px;font-size:13px}
 #list [data-site]:hover{background:#d1e8dc}#list [data-site] span{float:right;font-weight:600}
+#layoutName{border:0;background:transparent;color:#165949;padding:0;min-height:28px;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+dialog.placing{width:min(96vw,590px);max-height:96dvh;padding:14px}
+.placing h2{font-size:19px;margin-bottom:0}.placing .top{margin-top:8px}
+#plot{display:block;width:100%;max-height:max(235px,calc(95dvh - 253px));touch-action:none;cursor:crosshair;user-select:none}
+#plot:focus-visible{outline:2px solid #12534a55;border-radius:4px}
+#dimensions{font-size:16px}#fit{font-weight:650;min-height:40px}.placing p{font-size:13px}
+.choice{display:flex;align-items:center;width:100%;text-align:left;gap:12px;margin:7px 0;padding:8px;font-size:16px}
+.choice svg{width:31%;flex:none;border-radius:5px}.choice small{margin-top:3px}.choice[aria-pressed=true] small{color:#e5f3ed}
+#goals{width:100%;color:#12534a}dialog .ledger b{text-align:right}
+#marketInfo{background:transparent;border:none;color:#12534a;padding:0;text-decoration:underline;text-underline-offset:3px;min-height:32px;font-size:13px}
 </style>
 <header><strong>HOSTILE TAKEOVER</strong><div class="line"><button id="help">How to play</button><button id="reset">Restart</button></div></header>
 <main>
@@ -45,9 +55,9 @@ select{padding:7px}#reports{font-size:13px}details{margin-top:12px}summary{font-
 <div class="controls" id="tools"><button id="rotate">↻ Rotate</button><button id="light">Dusk</button><button id="zoom">Zoom in</button></div>
 </figure>
 <aside>
-<div class="line"><div><div class="sub" id="month"></div><h1>Elm Heights</h1></div><button id="reports">Reports</button></div>
+<div class="line"><div><div class="sub" id="month"></div><h1>Elm Heights</h1><button id="layoutName"></button></div><button id="reports">Reports</button></div>
 <div id="numbers" class="metrics"></div>
-<div id="goal" class="info"></div><div id="event"></div><div id="work"></div>
+<div id="goal" class="info"></div><button id="goals">Goals &amp; requirements ↗</button><div id="event"></div><div id="work"></div>
 <div id="planning">
 <div class="line"><h2 id="actions"></h2><button id="budget">Budget</button></div>
 <small id="hint"></small>

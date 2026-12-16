@@ -68,7 +68,7 @@ export function renderTown(view,size=1280,turn=0,dusk=false) {
  for(const r of view.roads){
   for(let i=r.from;i<=r.to;i+=r.axis==='vertical'?12:1){
    taken.add(i)
-   if(r.from===10){if(r.type==='freeway')taken.add(i+1)}
+   if(r.from===10&&r.to===34){if(r.type==='freeway')taken.add(i+1)}
    else streets.add(i)
   }
  }
@@ -88,7 +88,7 @@ export function renderTown(view,size=1280,turn=0,dusk=false) {
   box(x,y,.02,1,1,.028,0xd5cdb7)
   box(x+.115,y+.115,.05,.77,.77,0,0x52575b)
   for(const d of [-1,1]){
-   if(streets.has(i+d)){
+   if(x+d>=0&&x+d<12&&streets.has(i+d)){
     box(x+(d<0?0:.85),y+.115,.05,.15,.77,0,0x52575b)
     box(x+(d<0?0:.8),y+.49,.053,.2,.021,0,0xf5ebcb)
    }
@@ -104,7 +104,7 @@ export function renderTown(view,size=1280,turn=0,dusk=false) {
  }
  car(3.32,5.25,brass,true);car(6.4,6.67,0xdf5431)
  if(view.regionalAccess){car(3.68,10.1,0x33a9b1,true);car(3.32,8.8,pale,true)}
- for(const r of view.roads.filter(r=>r.from===10)){
+ for(const r of view.roads.filter(r=>r.from===10&&r.to===34)){
   for(let j=0;j<(r.type==='freeway'?2:1);j++){
    box(10+j,0,.02,1,3,.06,0x35495b)
    for(let k=0;k<10;k++)box(10.49+j,k*.3,.082,.03,.18,0,pale)
@@ -173,13 +173,16 @@ export function renderTown(view,size=1280,turn=0,dusk=false) {
    box(x+j+.02,y+2,.04,.045,.83,.14,pale)
   }
   box(x+.02,y+2.8,.046,w-.04,.18,.02,0xe9ddbf)
-  if(!rot)return
+  orient(first,x,y,w,3,rot)
+ }
+ function orient(first,x,y,w,h,rot,tx=x,ty=y){
+  if(!rot&&tx===x&&ty===y)return
   const points=new Set()
   for(let j=first;j<triangles.length;j++)for(const p of triangles[j].slice(0,3))points.add(p)
   for(const p of points){
    const u=p[0]+6-x,v=p[1]+6-y
-   p[0]=x-6+(rot===1?v:3-u)
-   p[1]=y-6+(rot===1?3-u:3-v)
+   p[0]=tx-6+(!rot?u:rot===1?h-v:rot===2?w-u:v)
+   p[1]=ty-6+(!rot?v:rot===1?u:rot===2?h-v:w-u)
   }
  }
  for(const b of view.buildings){
@@ -195,7 +198,7 @@ export function renderTown(view,size=1280,turn=0,dusk=false) {
    for(let j=0;j<4;j++)box(x+.48,y+.5+j*.2,.2,.9,.15,.13,brass)
    continue
   }
-  if(b.type==='homes'||b.type==='duplex')houses(x,y,b.type==='homes'?3:4,b.type==='duplex',x===0?1:y===7?2:0,y)
+  if(b.type==='homes'||b.type==='duplex')houses(x,y,b.type==='homes'?3:4,b.type==='duplex',b.rotation??(x===0?3:y===7?2:0),y)
  }
  // Market hall. A steel canopy wraps a glazed concourse and timber food stalls.
  box(0,0,.022,4,4,.035,0xb7b7ab)
@@ -260,12 +263,14 @@ export function renderTown(view,size=1280,turn=0,dusk=false) {
  car(7.66,7.19,pale);car(8.35,7.19,steel);tree(9.66,7.35,.28,0)
  for(let j=0;j<5;j++)shrub(7.16,7.78+j*.41)
  if(view.plan==='park'&&!view.siteIds?.includes('park')){
+  const first=triangles.length,park=view.buildings.find(b=>b.id==='park')
   box(8,4,.025,2,2,.04,0x749553)
   box(8.48,4.8,.07,.46,1.2,.02,0xf7dbac)
   ring(9,5,.09,.63,.63,.12,pale,16)
   ring(9,5,.215,.53,.53,.02,0x3cb6cf,16)
   ring(9,5,.24,.12,.05,.46,0xa2e8ed)
   tree(8.34,4.3,.32,4);tree(9.72,4.4,.36,0);tree(9.6,5.66,.25,2)
+  if(park)orient(first,8,4,2,2,park.rotation??0,park.lots[0]%12,Math.floor(park.lots[0]/12))
  }
  for(const [x,y] of [[3.09,5.5],[4.9,3.35],[5.5,6.91],[7.92,6.08],[3.91,7.85]]){
   box(x-.025,y-.025,.04,.05,.05,.58,ink)
