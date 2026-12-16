@@ -1,4 +1,6 @@
 import { money } from './ledger.mts'
+import { roadNetwork } from './roads.mts'
+import type { Road } from './roads.mts'
 
 // Lots use row-major local indices. A shared street consumes an edge, not a lot.
 export type Street = { kind:'street'; from:number; to:number }
@@ -6,10 +8,11 @@ export type Building = {
   kind:'building'; id:string; type:string; lots:number[]; entrance:number
   homes:number; placesPerHome:number; servicePlaces:number; upkeep:number
 }
-export type Project = Street | Building
+export type Project = Street | Road | Building
 export type Neighborhood = {
   width:number; height:number; anchor:number; streets:Street[]; buildings:Building[]
   upkeepRecipient?:string
+  roads?:Road[]
 }
 
 function valid(map: Neighborhood, lot: number) {
@@ -47,6 +50,7 @@ export function develop(base: Neighborhood, projects: Project[]) {
     throw new Error('Invalid neighborhood')
   for (const p of structuredClone(projects)) {
     if (p.kind === 'street') map.streets.push(p)
+    else if (p.kind === 'road' && map.roads) map.roads.push(p)
     else if (p.kind === 'building') map.buildings.push(p)
     else throw new Error('Unknown project')
   }
@@ -65,6 +69,12 @@ export function develop(base: Neighborhood, projects: Project[]) {
       .map(n => n.to).filter(n => occupied.get(n) === b.id))
     if (footprint.size !== b.lots.length) throw new Error('Disconnected footprint')
   }
+  if (map.roads && map.streets.length) throw new Error('Cannot mix road layouts')
+  for (const road of map.roads ?? []) {
+    if (road.from > road.to) [road.from,road.to] = [road.to,road.from]
+  }
+  map.roads?.sort((a,b) => a.from-b.from || a.to-b.to)
+  const network = map.roads && roadNetwork(map,map.roads,new Set(occupied.keys()),map.anchor)
   const graph = new Map<number,number[]>()
   for (const edge of map.streets) {
     if (edge.from > edge.to) [edge.from,edge.to] = [edge.to,edge.from]
@@ -77,10 +87,11 @@ export function develop(base: Neighborhood, projects: Project[]) {
     graph.set(to,[...(graph.get(to) ?? []),from])
   }
   map.streets.sort((a,b) => a.from-b.from || a.to-b.to)
-  const reached = distances(map.anchor, lot => graph.get(lot) ?? [])
+  const reached = network?.distance ?? distances(map.anchor, lot => graph.get(lot) ?? [])
   let homes = 0, housingPlaces = 0, servicePlaces = 0, upkeep = 0
   const sites = map.buildings.map(b => {
-    const connected = reached.has(b.entrance)
+    const distance = network ? network.entrance(b.entrance) : reached.get(b.entrance)
+    const connected = distance !== undefined
     const places = money(money(b.homes) * money(b.placesPerHome))
     money(b.servicePlaces)
     upkeep = money(upkeep + money(b.upkeep))
@@ -89,11 +100,13 @@ export function develop(base: Neighborhood, projects: Project[]) {
       housingPlaces = money(housingPlaces + places)
       servicePlaces = money(servicePlaces + b.servicePlaces)
     }
-    return {id:b.id, connected, distance:reached.get(b.entrance) ?? null}
+    return {id:b.id, connected, distance:distance ?? null}
   })
   const access = [...reached.keys()].sort((a,b) => a-b)
+  const roadArea = network ? network.streets.size + network.freeways.size : 0
   return {map, sites, access, homes, housingPlaces, servicePlaces, upkeep,
-          vacantLots:map.width * map.height - occupied.size}
+          ...(network ? {land:{streets:network.streets.size,freeways:network.freeways.size,buildings:occupied.size}} : {}),
+          vacantLots:map.width * map.height - occupied.size - roadArea}
 }
 
 export type Development = ReturnType<typeof develop>
@@ -101,6 +114,13 @@ export type Development = ReturnType<typeof develop>
 // Show only new adjacent links to the existing network. Longer chains can
 // be planned one edge at a time by re-running the same preview.
 export function connections(view: Development, lot: number) {
+  if (view.map.roads) {
+    const taken = new Set(view.map.buildings.flatMap(b => b.lots))
+    const network = roadNetwork(view.map,view.map.roads,taken,view.map.anchor)
+    if (network.entrance(lot) !== undefined) return []
+    return neighbors(view.map,lot).filter(n => !taken.has(n.to) && !network.freeways.has(n.to) &&
+      network.entrance(n.to) !== undefined)
+  }
   if (view.access.includes(lot)) return []
   return neighbors(view.map,lot).filter(n => view.access.includes(n.to) &&
     !view.map.buildings.some(b => b.lots.includes(lot) && b.lots.includes(n.to)))

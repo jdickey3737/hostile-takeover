@@ -1,4 +1,5 @@
 import { fixture } from './opening.mts'
+import { scaleLayout } from '../core/scale.mts'
 import type { Building, Neighborhood, Street } from '../core/neighborhood.mts'
 
 export function street(from:number,to:number): Street {
@@ -39,6 +40,34 @@ export function neighborhoodOpening() {
     for (const o of s.offers) {
       if (o.id === 'street') o.project = street(12,13)
       if (o.id === 'duplex') o.project = building('duplex',13,{homes:8,placesPerHome:3,upkeep:20_000})
+    }
+  }
+  return opening
+}
+
+// Keep the same household and building IDs for comparisons with the edge map.
+export function roadOpening() {
+  const opening = neighborhoodOpening()
+  opening.rules = 'road-cells-v1'
+  for (const seat of opening.seats) {
+    const layout = scaleLayout()
+    const map = seat.neighborhood!
+    map.width = layout.width
+    map.height = layout.height
+    map.anchor = layout.anchor
+    map.streets = []
+    map.roads = layout.roads
+    for (const b of map.buildings) {
+      const site = layout.buildings.find(s => s.id === b.id)!
+      b.lots = site.lots
+      b.entrance = site.entrance
+    }
+    for (const offer of seat.offers) {
+      if (offer.id === 'street') offer.project = layout.extension
+      if (offer.project?.kind === 'building') {
+        offer.project.lots = layout.duplex.lots
+        offer.project.entrance = layout.duplex.entrance
+      }
     }
   }
   return opening

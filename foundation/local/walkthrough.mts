@@ -1,11 +1,11 @@
 import { nextOpening } from '../core/round.mts'
 import { digest, session } from './session.mts'
-import { neighborhoodOpening } from '../test/neighborhood.mts'
+import { roadOpening } from '../test/neighborhood.mts'
 
 // A scripted integration example. The scenario supplies deliveries, choices,
 // wages and taxes. No decision model or winning strategy is implied.
 export function walkthrough() {
-  let opening = neighborhoodOpening()
+  let opening = roadOpening()
   opening.balances.buyer = 1_000_000
   opening.balances.employer = 12_000
   opening.balances.shop = 0

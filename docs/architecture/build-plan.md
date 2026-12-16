@@ -1,5 +1,7 @@
 # Build decision · Prove a meaningful opening
 
+**Map experiment.** The [land study](land.md) replaces the 5×5 edge layout for the new walkthrough. Retain the original opening as a comparison. A street order can cover several cells. Its fixture price applies to the whole order.
+
 [Architecture](README.md) · [Simulation](simulation.md) · [Economy](economy.md) · [Player experience](player.md)
 
 **First deliverable.** A four-round local Fledgling rehearsal for one player and three scripted opponents. It offers a chance to respond after any heat-wave outcome. A rival win is possible but never scripted. It is a test of the opening, not a shortened championship. Label it “Opening rehearsal · 4 rounds · no winner.” Explain the intended two-hour goal separately using a paper scorecard. No player must follow a script or select a permanent specialty.

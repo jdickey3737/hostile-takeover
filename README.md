@@ -2,6 +2,8 @@
 
 Build a neighborhood people choose to live in. Compete for residents, visitors and influence.
 
+[Download the interactive land study](https://github.com/jdickey3737/hostile-takeover/raw/refs/heads/main/Roads.html) and open it in a browser. Compare [four neighborhood layouts](docs/architecture/land.md) with a one-cell street or a two-cell freeway.
+
 ## [Game architecture · Panel-reviewed build plan](docs/architecture/README.md)
 
 The [local round foundation](foundation/README.md) includes a scripted four-round neighborhood example covering access, household moves, taxes and trade obligations. It runs independently of the playable prototype.

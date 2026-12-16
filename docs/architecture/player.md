@@ -1,5 +1,7 @@
 # From neighborhood to region
 
+**Road layout update.** The [land study](land.md) supersedes the edge-based street examples below for new maps. A regular street occupies one cell across and a freeway occupies two. Grid dimensions and building sizes are under test.
+
 [Architecture home](README.md) · [Simulation contracts](simulation.md) · [Economy](economy.md)
 
 **Interaction goal.** On the first screen, a player can tell what their neighborhood needs, how to try a solution, what they are committing and how the game ends. At metropolitan scale the same controls operate on larger areas. The original lots and households remain accessible.
