@@ -2,6 +2,10 @@
 
 Build a neighborhood people choose to live in. Win enough trust to govern a city, or build the business every city depends on.
 
+## [City Grid prototype](city-grid/README.md)
+
+[Download the offline game](https://github.com/jdickey3737/hostile-takeover/raw/refs/heads/main/Hostile%20Takeover.html) and open it in a browser. Build on eight empty squares, expand after your neighborhood fills and test ten development stages. The **Your influence** report follows visits and spending from other towns. The prototype uses local opponents and has no assigned player character or election requirement.
+
 ## [Game Design v1.0](docs/game-design-v1.0.md)
 
 The main design specification for a persistent, nonviolent city-building competition. One daily deadline brings all player plans together. Citizens decide where to go, what to buy and whether to move. A season crowns a champion every 84 days while the world keeps going.
@@ -25,4 +29,4 @@ The main design specification for a persistent, nonviolent city-building competi
 
 [James’s provisional draft](docs/game-design.md) · [Nick’s Statehood proposal](docs/statehood.md) · [Statehood summary](docs/statehood-summary.md) · [Proposal comparison](docs/comparison.md) · [Unified draft 0.4](docs/unified-design.md)
 
-This repository contains the game design. Rules and numerical targets are awaiting playtesting.
+The prototype explores variations on the original design. Its progression rules and numerical targets are open for playtesting.
