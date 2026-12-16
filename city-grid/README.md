@@ -8,6 +8,18 @@ The browser now defaults to **Fledgling** in a separate save slot. Use the circu
 
 Each town starts with $30,000, 30 people and six occupied lots. Three housing blocks provide nine homes with room for 36 people. Town hall anchors five connected street segments. The market hall needs a private operator. The service center supports 45 residents. The remaining 19 lots are open. After round six, the journal compares population, cash, land use and satisfaction with the opening position.
 
+### Follow the money
+
+Open **Neighborhood economy** on Today or People, then pick a household. The opening census has 30 people in eight homes, with one vacancy. Five people work locally, nine commute to the region and two seek work. Nine students and five retirees round out the population. A house can have a spare bedroom while being unavailable to a new family. Selecting a residential lot also opens its household list.
+
+Each round represents one household budget period, using game dollars. Employers offer five base positions per town, four per operating firm and two per connected school, clinic or fire station. Workers weigh wages, commutes and continuity. The region supplies outside jobs and groceries. Existing firms operate before changes of tenant take effect. A market hall needs a retail tenant to sell groceries. Parks, festivals, hospitality and heat relief compete for outings.
+
+The local tax rate applies to wages. Pensions are exempt. Each occupied single home contributes $90 in property tax. Households pay rent and commuting costs, with higher utilities during heat waves. The spending report separates groceries and outings bought locally, in rival towns and in the wider region. The destination collects 8% of recorded sales rounded down once per town. A free gym visit earns no sales tax. Household savings can go negative when fixed bills exceed available funds.
+
+After settlement, a household may move together for better conditions, cheaper rent or a shorter commute. It needs $100 for moving costs, a suitable connected vacancy and room in the destination's service and travel networks. Regional arrivals fill remaining vacancies subject to satisfaction and affordability. New arrivals settle their first budget next round. Property and income taxes use the pre-migration population.
+
+This is a seeded simulation. Businesses offer jobs and attract spending but have no separate payroll or profit accounts yet. Rent, utilities and regional transactions leave the modeled household economy. The game uses local records for its journal. No live AI service is connected.
+
 ### First moves
 
 1. Choose **Streets** and select a dashed edge between two owned lots. A $700 segment uses one action, costs $70 in upkeep each round and occupies zero lots. Starting streets have no separate upkeep charge. Choose **Done** to leave street editing.

@@ -190,7 +190,7 @@ test('fledgling starts house all residents on the map and balance the opening bu
      assert.equal(C.choices(g,t.id,17).length,35)
      assert.deepEqual([t.pop,t.net.homes,t.net.civic,t.net.mobility],[30,36,45,40])
      assert.equal(t.net.offline.length,0)
-     assert.equal(C.propertyTax(t).income,630)
+     assert.equal(C.propertyTax(t).income,720)
      assert.equal(C.progress(g,t.id).goal.pop,36)
    }
    for(let i=0;i<6;i++){
@@ -238,4 +238,73 @@ test('a condo occupies two lots and conflicts with streets and other orders on e
  assert.equal(t.build.filter(k=>k===23).length,1)
  assert.equal(t.report.ledger.filter(([label])=>label===C.works[23]).length,1)
  assert.throws(()=>next(result,[road]),/spans/)
+})
+test('eight budgets occupy eight homes, with 30 residents and one vacancy',()=>{
+ const g=C.newGame(173,0,true),t=g.towns[0],s=C.households.census(t)
+ assert.deepEqual([s.local,s.away,s.seeking],[5,9,2])
+ assert.equal(t.households.length,8)
+ assert.equal(C.households.vacancies(g,t,C.homesByType).length,1)
+ assert.equal(C.propertyTax(t).occupied,8)
+ const a=next(g),b=C.resolve(g,{turn:1,orders:[],tax:0})
+ assert.equal(Object.fromEntries(b.towns[0].report.ledger)['Resident taxes'],0)
+ assert.ok(a.towns[0].report.economy.tax>0)
+ assert.equal(a.towns[0].households.length,9)
+ assert.equal(a.towns[0].report.economy.region,30*48)
+ assert.equal(g.towns[0].households.length,8)
+})
+test('a working market captures purchases from rivals and a cooling gym offers free visits',()=>{
+ let g=C.newGame(173,0,true)
+ g.towns[0].firms=[0]
+ g=next(g)
+ const e=g.towns[0].report.economy
+ assert.ok(e.local>0&&e.inbound>0)
+ assert.equal(e.inbound,g.towns.slice(1).reduce((n,t)=>n+t.report.economy.byTown[0],0))
+ g=next(g)
+ const hot=next(g,[{k:8}])
+ // Residents can all prefer a rival's gym even though the city paid for its own.
+ assert.equal(hot.towns[0].report.trips.filter(v=>v.cooling).length,0)
+ assert.ok(hot.towns[0].report.ledger.some(([k,v])=>k===C.works[8]&&v===-C.cost[8]))
+ const visits=hot.towns.flatMap(t=>t.report.trips).filter(v=>v.cooling)
+ assert.ok(visits.length&&visits.every(v=>v.spend===0))
+ const other=C.newGame(1,0,true)
+ other.towns[0].firms=[0]
+ assert.ok(next(next(next(other)),[{k:8}]).towns[0].report.trips.some(v=>v.cooling&&v.spend===0))
+ assert.equal(hot.towns[0].households.find(h=>h.id===0).last.utilities,131)
+})
+test('household migration, cash flows and dwelling assignments reconcile across whole matches',()=>{
+ let moves=0
+ for(let seat=0;seat<4;seat++){
+   let g=C.newGame(17+seat,seat,true)
+   for(let round=1;round<=20;round++){
+     const before=g
+     g=next(g)
+     if(round===6)assert.deepEqual(g,next(JSON.parse(JSON.stringify(before))))
+     const ids=new Set(),units=new Set()
+     let away=0,inbound=0
+     for(const t of g.towns){
+       const e=t.report.economy,ledger=Object.fromEntries(t.report.ledger)
+       away+=e.rivals;inbound+=e.inbound
+       assert.equal(ledger['Resident taxes'],e.tax)
+       assert.equal(ledger['Local & visitor sales tax']||0,Math.floor((e.local+e.inbound)*.08))
+       assert.equal(t.pop,t.households.reduce((n,h)=>n+h.members.length,0))
+       assert.ok(t.pop<=t.net.growth)
+       assert.equal(t.visits,C.tripCount(t.report.trips))
+       assert.equal(t.report.trips.reduce((n,v)=>n+v.spend,0),e.local+e.inbound)
+       for(const h of t.households){
+         assert.ok(!ids.has(h.id)&&!units.has(h.home.key))
+         ids.add(h.id);units.add(h.home.key)
+         assert.ok(h.members.length<=h.home.size)
+         assert.equal(g.sites[h.home.site].owner,t.id)
+         const b=h.last
+         if(!b)continue
+         if(b.moving)moves++
+         assert.equal(b.opening+b.income-b.tax-b.rent-b.utilities-b.travel-(b.moving||0)-b.purchases.reduce((n,p)=>n+p.cost,0),h.savings)
+         assert.equal(b.closing,h.savings)
+       }
+     }
+     assert.equal(ids.size,g.nextFamily)
+     assert.equal(away,inbound)
+   }
+ }
+ assert.ok(moves>0)
 })

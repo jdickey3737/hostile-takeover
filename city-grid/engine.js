@@ -1,5 +1,7 @@
 /* The engine has no DOM, network, clock or mutable global game state. */
 const City = (() => {
+  const households=typeof module!=='undefined'?require('./economy'):Economy
+  const tripCount=trips=>trips.reduce((n,v)=>n+(v.count??10),0)
   const towns = ['Elm Heights','Eastgate','Northside','West End']
   const colors = ['#08796a','#be4c2e','#665499','#94611c']
   const width=5, gap=15, margin=4, radius=(width-1)/2, size=width**2
@@ -79,6 +81,7 @@ const City = (() => {
       }
     }
     for(const t of g.towns)t.net=network(g,t.id)
+    if(fledgling)households.seed(g,homesByType)
     return g
   }
   function lock(g,id,q,full){
@@ -174,10 +177,10 @@ const City = (() => {
   function promote(g,t){
     t.reach.push(g.towns.map(origin=>{
       const trips=t.report.trips.filter(v=>v.from===origin.id)
-      return {visits:trips.length*10,sales:trips.reduce((sum,v)=>sum+v.spend,0)}
+      return {visits:tripCount(trips),sales:trips.reduce((sum,v)=>sum+v.spend,0)}
     }))
     if(t.reach.length>3)t.reach.shift()
-    t.history.push(t.report.trips.filter(v=>v.from!==t.id).length*10)
+    t.history.push(tripCount(t.report.trips.filter(v=>v.from!==t.id)))
     if(t.history.length>3)t.history.shift()
     const p=progress(g,t.id)
     if(!p)return
@@ -320,6 +323,11 @@ const City = (() => {
     return clamp((pop-base)/Math.max(1,net.homes-base),0,1)
   }
   function propertyTax(t){
+    if(t.households){
+      const occupied=t.households.filter(h=>h.home.k===6).length
+      const premium=t.households.reduce((n,h)=>n+(h.home.k===23?h.members.length:0),0)
+      return {occupied,total:t.net.singleHomes,income:occupied*90,condos:premium*8}
+    }
     const n=t.net,share=occupancy(n,t.pop)
     const occupied=Math.floor(n.singleHomes*share)
     return {occupied,total:n.singleHomes,income:occupied*90,condos:Math.floor(n.premiumPlaces*share)*8}
@@ -436,7 +444,7 @@ const City = (() => {
     if(t.due<60&&!contract(t,primary,g.turn))add(12+primary)
     if(g.turn===2&&t.net.stations===1)add(11)
     const target=t.pop+12
-    if(t.net.homes<target){
+    if(t.net.homes<target||g.fledgling&&households.vacancies(g,t,homesByType).length<3){
       if(!add(id===1?21:22))add(21)
     }
     for(const s of requirements(t.net,target))if(s.missing)add(s.k)
@@ -508,6 +516,7 @@ const City = (() => {
         if(won&&!was||was&&!won||(!won&&active(t,k)))t.report.news.push(owners[k]+' · '+reason)
       }
     }
+    if(g.fledgling)households.settle(g,active,heat(g),rand,traffic)
     // Existing tenants deliver before relocating. New arrivals start next round.
     for(let t of T){
       let out=t.report.output
@@ -520,7 +529,7 @@ const City = (() => {
         t.due+=10;t.delivered+=n
         pay(t,buyers[c.k]+' · '+n+'/10 units',n*160-(10-n)*55)
       }
-      pay(t,'Resident taxes',t.pop*t.tax*2)
+      pay(t,'Resident taxes',t.report.economy?.tax??t.pop*t.tax*2)
       const tax=propertyTax(t)
       if(tax.total)pay(t,'Single-home property tax',tax.income)
       if(tax.condos)pay(t,'Occupied condo levy',tax.condos)
@@ -530,8 +539,8 @@ const City = (() => {
       if(out.some(Boolean))pay(t,'Business taxes',out.reduce((a,b)=>a+b,0)*t.tax*4)
     }
     const congestion=T.map(t=>Math.max(0,traffic(g,t,t.net,0).peak-1)*4)
-    // Each cohort chooses one accessible destination or stays home.
-    for(let t of T){
+    // Classic mode uses cohorts. Fledgling purchases already generated trips.
+    if(!g.fledgling)for(let t of T){
       let groups=Math.floor(Math.min(t.pop,t.net.mobility)/10)
       for(let i=0;i<groups;i++){
         let needsCooling=heat(g)&&rand(g.seed,r,t.id,i,1)<.46
@@ -554,8 +563,17 @@ const City = (() => {
     for(let t of T){
       let rep=t.report
       const sales=rep.trips.reduce((sum,v)=>sum+v.spend,0)
-      if(sales)pay(t,'Visitor sales tax',Math.floor(sales*.08))
-      if(active(t,8))rep.news.push('Gym · '+rep.trips.filter(v=>v.cooling).length*10+' cooling visits.'+(conflict(g)?' Practice was canceled.':''))
+      if(sales)pay(t,g.fledgling?'Local & visitor sales tax':'Visitor sales tax',Math.floor(sales*.08))
+      if(rep.economy){
+        const e=rep.economy
+        rep.news.push(e.leakage+'% of household spending left town. Visitors spent $'+e.inbound+' here.')
+        const example=t.households.find(h=>h.last.purchases.some(p=>p.dest>=0&&p.dest!==t.id))
+        if(example){
+          const p=example.last.purchases.find(p=>p.dest>=0&&p.dest!==t.id)
+          rep.news.push(example.name+' household · '+p.reason+' in '+T[p.dest].name+' · $'+p.cost+' spent.')
+        }
+      }
+      if(active(t,8))rep.news.push('Gym · '+tripCount(rep.trips.filter(v=>v.cooling))+' cooling visits.'+(conflict(g)?' Practice was canceled.':''))
       if(t.cash<0){pay(t,'Emergency grant',-t.cash);rep.news.push('Emergency administration cut service coverage.')}
       let supply=Math.min(t.pop,Math.floor(supported(t)*(t.cash===0 ? .65 : 1)))
       t.need+=t.pop;t.served+=supply
@@ -568,19 +586,30 @@ const City = (() => {
       const mobility=clamp(Math.round(100-50*Math.max(0,load-.65)))
       const quality=k=>clamp(76+6*t.net.limits.find(s=>s.k===k).n)
       t.factors=[clamp(55+homesFree),clamp(99-t.tax*3+t.net.affordability),54+jobs,56+jobs,mobility,clamp(86-Math.max(0,load-1)*35),quality(CLINIC)-hot,quality(SCHOOL),quality(FIRE),clamp(78-10*noise),clamp(49+parks*14),service,active(t,10)?93:60,t.cash?78:42,65-hot]
+      if(rep.economy){
+        const e=rep.economy,w=e.work
+        t.factors[1]=clamp(t.factors[1]-Math.round(30*e.stress/t.households.length))
+        t.factors[2]=Math.round(100*(w.local+w.away)/Math.max(1,w.local+w.away+w.seeking))
+        t.factors[3]=clamp(Math.round(70+e.change/t.households.length/15))
+      }
       t.happy=clamp(Math.round(t.factors.reduce((a,b)=>a+b,0)/15+(9-t.tax)*1.45+jobs*.41-hot*.5-12*(1-supply/t.pop)+Math.min(6,green*2)-noise*2))
       t.wellbeing+=t.happy*t.pop;t.personTurns+=t.pop
       t.firms=incoming[t.id]
       rep.after=t.cash
     }
-    const places=T.map(t=>Math.max(0,t.net.growth-t.pop)),moves=T.map(()=>0)
-    for(let t of T){
-      let dest=T.filter(v=>v.happy>=t.happy+5&&places[v.id]>0).sort((a,b)=>b.happy-a.happy)[0]
-      if(dest){let n=Math.min(places[dest.id],Math.floor(t.pop*.035));moves[t.id]-=n;moves[dest.id]+=n;places[dest.id]-=n}
+    if(g.fledgling)households.migrate(g,homesByType,rand)
+    else {
+      const places=T.map(t=>Math.max(0,t.net.growth-t.pop)),moves=T.map(()=>0)
+      for(let t of T){
+        let dest=T.filter(v=>v.happy>=t.happy+5&&places[v.id]>0).sort((a,b)=>b.happy-a.happy)[0]
+        if(dest){let n=Math.min(places[dest.id],Math.floor(t.pop*.035));moves[t.id]-=n;moves[dest.id]+=n;places[dest.id]-=n}
+      }
+      for(let t of T){
+        const n=moves[t.id]+Math.min(places[t.id],Math.max(0,Math.floor((t.happy-62)/2)))
+        t.pop+=n;t.report.change=n
+      }
     }
-    for(let t of T){
-      const n=moves[t.id]+Math.min(places[t.id],Math.max(0,Math.floor((t.happy-62)/2)))
-      t.pop+=n;t.report.change=n
+    for(const t of T){
       const blockers=bottlenecks(t.net,t.pop+1)
       if(blockers.length)t.report.news.push('Growth paused at '+t.pop+' · Need '+blockers.join(', ')+'.')
       if(t.net.offline.length)t.report.news.push('No route to '+t.net.offline.map(v=>v.name).join(', ')+'.')
@@ -597,6 +626,6 @@ const City = (() => {
     g.turn++
     return g
   }
-  return {extensions,edges,edge,stagesFor,maintenance,traffic,propertyTax,homesByType,residential,homePlaces,zoning,network,services,requirements,bottlenecks,repeatable,drives,width,gap,readiness,coverage,rush,influence,operating,guarantee,stages,actions,land,progress,towns,colors,homes,side,size,fixed,plots,neighbors,lock,fill,layout,expanded,choices,firms,owners,buyers,works,cost,upkeep,events,rand,newGame,capacity,housing,held,heat,conflict,order,plan,estimate,contract,score,ranking,resolve}
+  return {households,tripCount,extensions,edges,edge,stagesFor,maintenance,traffic,propertyTax,homesByType,residential,homePlaces,zoning,network,services,requirements,bottlenecks,repeatable,drives,width,gap,readiness,coverage,rush,influence,operating,guarantee,stages,actions,land,progress,towns,colors,homes,side,size,fixed,plots,neighbors,lock,fill,layout,expanded,choices,firms,owners,buyers,works,cost,upkeep,events,rand,newGame,capacity,housing,held,heat,conflict,order,plan,estimate,contract,score,ranking,resolve}
 })()
 if(typeof module!=='undefined')module.exports=City
