@@ -1,3 +1,4 @@
+import { treasuryReport } from '../core/report.mts'
 import { createHash } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { apply, openRound, preview } from '../core/round.mts'
@@ -64,6 +65,7 @@ export function session(path: string, opening: Opening) {
   return {
     close: () => db.close(),
     inspect: () => structuredClone(replay()),
+    report: (seat: string) => treasuryReport(replay(), seat),
     preview: (seat: string, orders: string[]) => preview(replay(),seat,orders,digest),
     submit(request: string, command: Command) {
       if (!request.trim()) throw new Error('Missing request ID')

@@ -57,6 +57,12 @@ for (const [units, net] of [[10,420_000],[6,162_000],[0,-225_000]]) {
         assert.deepEqual(recovered.submit('settle', command), first)
         const state = recovered.inspect()
         const result = state.result!
+        const report = recovered.report('A')
+        assert.deepEqual(report.reservations, {
+          added:0, charged:(10-units)*5_500, released:units*5_500
+        })
+        assert.equal(report.payments.incoming, units*16_000)
+        assert.equal(report.closing.available, result.available['town-A'])
         const held = (4-turn)*55_000
         assert.equal(result.closing['town-A'] - result.available['town-A'], held)
         assert.equal(result.holds.length, held ? 1 : 0)

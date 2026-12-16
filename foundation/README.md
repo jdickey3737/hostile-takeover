@@ -10,6 +10,14 @@ From the repository root, using Node.js 26.8.2 with built-in TypeScript and SQLi
 node --test foundation/test/*.test.mts city-grid/engine.test.js
 ```
 
+## See a town's closing report
+
+Run `node foundation/local/example.mts` for an in-memory example. It prints the orders that ran, the cash remaining and the portion available for the next round.
+
+After a successful close, the trusted host can call `game.report('A')` to rebuild town A's report from the journal. The report checks the accepted revision, costs, payments and reserves against closing balances. A charge against a reserve appears in both the payment total and the change in reserves. Count it once as an expense.
+
+The [report](core/report.mts) lists the town's own orders and summarizes other payments without exposing rival order IDs. The local host selects the seat. A future online host must authenticate that choice and keep the full session, including `inspect()`, private.
+
 ## Follow one plan
 
 1. Supply an opening with a rules version, seats, balances, action limits and eligible offers. Players submit offer IDs. The opening supplies prices.
