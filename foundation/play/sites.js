@@ -5,6 +5,7 @@ function placeSite(id){
  const others=save.orders.filter(t=>t!==original)
  const p=draft(game,others),d=p.reserved
  const occupied=new Set([...approachCells,...d.map.buildings.flatMap(b=>b.lots),...d.map.roads.flatMap(r=>roadCells(layout,r))])
+ if(parkGame(game)){occupied.add(gate);occupied.add(87)}
  const template=footprint(order.project),base=template.cells[0]
  const w=template.cells.filter(i=>Math.floor(i/12)===Math.floor(base/12)).length,h=template.cells.length/w
  let cell=base,rotation=0,proposal
@@ -84,38 +85,28 @@ function placeSite(id){
  plot.focus({preventScroll:true})
 }
 
-function pickLayout(first=false){
- let selected=save.start??0
- dialog('Choose your neighborhood','<p>Each starts with $9,000, 30 residents and nine homes.</p>'+
-  starts.map((a,i)=>'<button class="choice" data-start="'+i+'"><svg viewBox="0 0 600 600" aria-hidden="true">'+grid(draft(startGame(42,i),[]).live,[])+'</svg><span>'+a.name+'<small>'+a.hint+'</small></span></button>').join('')+
-  (first?'':'<p>Starting over replaces this town and its orders.</p>'),first?'Start planning':'Start new game',()=>{
-   save={start:selected,seed:first?save.seed:Math.floor(Math.random()*999999),plays:[],orders:[],tax:9,extended:false}
-   readError=false;group='All';view='town';turn=0;dusk=false;zoom=false;recover();render();window.scrollTo(0,0)
-  },first?'Use default':'Keep town')
- function select(i){
-  selected=i
-  for(const btn of $('body').querySelectorAll('[data-start]')){
-   btn.setAttribute('aria-pressed',String(+btn.dataset.start===selected))
-   btn.onclick=()=>select(+btn.dataset.start)
-  }
- }
- select(selected)
+function pickLayout(){
+ dialog('Start at Central Park?','<p>Start with a 3×3 park, $9,000 and no buildings or residents. This replaces your current town and orders.</p>','Start new game',()=>{
+  save={start:parkStart,seed:Math.floor(Math.random()*999999),plays:[],orders:[],tax:9,extended:false}
+  readError=false;group='All';view='town';turn=0;dusk=false;zoom=false;recover();render();window.scrollTo(0,0)
+ },'Keep town')
 }
 
 function showGoals(){
  const a=progress(game,save.orders),m=game.opening.turn
  const item=(met,title,value)=>line((met?'✓ ':'○ ')+title,value)
- const goal=item(a.residents>=36,'Residents',a.residents+' / 36')+
+ const deadline=lastChallenge(game),target=parkGame(game)&&!save.extended?12:36
+ const goal=item(a.residents>=target,'Residents',a.residents+' / '+target)+
   item(a.net>0,'Monthly net above $0',a.net===undefined?'After month 1':cashText(a.net))
  const status=a.attempted?a.last:a.planned?'In your plan. Review the month to commit.':
-   m>2||game.finished?'Window closed. Start by month 2.':a.ready?'Ready. Choose Rivals to issue the challenge.':
-   m===1?(a.due===2?'Ramp planned. Keep $6,000 free for month 2.':'Order the access road and a ramp this month. Keep $6,000 free for month 2.'):'Last chance this month. The ramp must open by this close.'
- const rules=a.attempted||m>2||game.finished?'':'<div class="ledger">'+
-  item(m<=2,'Start by month 2','Month '+m)+item(a.access,'Access road',a.access?'Built or planned':'Needed')+
+   m>deadline||game.finished?'Window closed. Start by month '+deadline+'.':a.ready?'Ready. Choose Rivals to issue the challenge.':
+   m<deadline?'Connect the approach and order a ramp by month '+(deadline-1)+'. Keep $6,000 free.':'Last chance this month. The ramp must open by this close.'
+ const rules=a.attempted||m>deadline||game.finished?'':'<div class="ledger">'+
+  item(m<=deadline,'Start by month '+deadline,'Month '+m)+item(a.access,'Access road',a.access?'Built or planned':'Needed')+
   item(a.ramp,'Ramp by this close',a.due?'Opens M'+a.due:a.ramp?'Open':'Needed')+
   item(a.free>=600000,'$6,000 after bills',cashText(a.free))+
   item(a.actions>0,'One action',a.actions+' available')+'</div>'
- dialog('Goals & requirements','<h2>Neighborhood · Practice goal</h2><p>Meet both at the month 4 checkpoint or the optional month 6 finish.</p><div class="ledger">'+goal+'</div>'+
+ dialog('Goals & requirements','<h2>Neighborhood · Practice goal</h2><p>Meet both at '+(target===12?'month 4. Continue to month 6 for a 36-resident goal.':save.extended?'month 6.':'month 4 or month 6.')+'</p><div class="ledger">'+goal+'</div>'+
   '<h2>Challenge Northgate</h2><p>'+status+'</p>'+rules+
   '<p>Over three months, attract more of their residents than they attract of yours. Northgate keeps $6,000 on a loss or tie. A win leaves the fee held in this trial. Moves stand.</p>'+
   '<h2>Next promotion · Village</h2><p>Proposed targets from the earlier Ward prototype. Promotion is not awarded in this trial. Only finished, connected sites count here.</p>'+
@@ -137,8 +128,8 @@ function inspectMarket(){
  const highlight='<rect x="'+(b.x+3)+'" y="'+(b.y+3)+'" width="'+(b.w-6)+'" height="'+(b.h-6)+'" rx="6" stroke="#007765" stroke-width="7" fill="none"/>'
  const tip=queued('coop')?'The planned co-op will reserve this storefront when you end the month.':
   !a.connected?'Connect the entrance to a street to open for business.':
-  !a.available?'This storefront is already taken.':game.opening.turn===1?
-  'The grocer can use this building. No construction needed. A bid improves your chances. The grocer chooses one town at month end.':'A co-op could use this storefront.'
+  !a.available?'This storefront is already taken.':game.opening.turn<=bidMonth(game)?
+  'The grocer can use this building. No construction needed. A bid improves your chances. The grocer chooses one town at the end of month '+bidMonth(game)+'.':'A co-op could use this storefront.'
  dialog('Market Hall · '+f.range,'<svg viewBox="-37 -37 640 640" style="display:block;width:100%;max-height:43vh">'+axes()+grid(d,[],marketText())+highlight+'</svg>'+
   line('Storefront · '+f.size,marketText())+line('Street access',a.connected?'Connected':'Missing')+'<p>'+tip+'</p>','Done')
 }
@@ -152,11 +143,12 @@ function drawStreets(){
  const original=queued('street'),order=options(game).find(o=>o.id==='street')
  const others=save.orders.filter(t=>t!==original)
  const p=draft(game,others),d=p.reserved
+ const firstStreet=parkGame(game)&&!d.map.roads.length
  const selected=new Set(original?footprint(placedOrder(order,original).project).cells:[])
  const taken=new Set([...approachCells,...d.map.buildings.flatMap(b=>b.lots),...d.map.roads.flatMap(r=>roadCells(layout,r))])
  const pending=[...game.towns[0].work,...p.chosen.filter(o=>o.project).map(o=>({id:o.id,due:game.opening.turn+o.months-1}))]
  let proposal,cursor=null,erase=false
- dialog('Extend street','<div class="row"><b id="dimensions"></b><button id="clearCells">Clear</button></div>'+
+ dialog(firstStreet?'Connect the park':'Extend street','<div class="row"><b id="dimensions"></b><button id="clearCells">Clear</button></div>'+
   '<svg id="plot" tabindex="0" role="group" aria-label="Street grid. Arrow keys move, Space toggles a cell." viewBox="-37 -37 640 640">'+
   axes()+grid(d,pending,marketText())+'<g id="ghost"></g></svg>'+
   '<p>Tap or drag to add cells. Start on a selected cell to erase.</p><div id="fit" role="status"></div>'+
@@ -183,7 +175,7 @@ function drawStreets(){
     return rect(x+2,y+2,46,46,error?'#ad3927':access.includes(i)?'#007762':'#ac650e',6)+circle(x+25,y+25,5,'white')
   }).join('')+(cursor===null?'':'<rect x="'+(cursor%12*50+3)+'" y="'+(Math.floor(cursor/12)*50+3)+'" width="44" height="44" stroke="'+(blocked?'#bf2c24':'#132e35')+'" stroke-width="5" fill="none"/>')
   $('fit').style.color=error||blocked?'#a42c20':isolated?'#975008':'#006556'
-  $('fit').textContent=error||(blocked?'Occupied or reserved. Only open cells are added.':!n?'Choose open cells anywhere on the grid.':isolated?isolated+' isolated. Join amber cells to a connected street.':'All selected cells connect to the street network.')
+  $('fit').textContent=error||(blocked?'Occupied or reserved. Only open cells are added.':!n?(firstStreet?'Start at D7. Add D8 to reach the future access road.':'Choose open cells anywhere on the grid.'):isolated?isolated+' isolated. Join amber cells to a connected street.':'All selected cells connect to the street network.')
  }
  function mark(i){
   if(!taken.has(i)){if(erase)selected.delete(i);else selected.add(i)}
@@ -213,7 +205,7 @@ function drawStreets(){
   const dir={ArrowUp:'north',ArrowDown:'south',ArrowLeft:'west',ArrowRight:'east'}[e.key]
   if(!dir&&e.key!==' ')return
   e.preventDefault()
-  cursor??=layout.extension.from
+  cursor??=firstStreet?gate:layout.extension.from
   if(dir)cursor=neighbors(d.map,cursor).find(a=>a.direction===dir)?.to??cursor
   else{erase=selected.has(cursor);mark(cursor)}
   paint(taken.has(cursor))

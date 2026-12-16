@@ -33,7 +33,7 @@ No model can set prices, determine winners, reveal a pending plan or fabricate a
 
 ## The million-resident constraint
 
-The scale problem is as much about game design as processing power. At three actions for each of 24 rounds, a player has only 72 baseline actions. Even 100 fully occupied towers of 10,000 people would exceed that budget with one action per tower, before utilities and services. A million people cannot plausibly emerge from the original 30 within two years through natural growth.
+The scale problem is as much about game design as processing power. At three actions for each of 24 rounds, a player has only 72 baseline actions. Even 100 fully occupied towers of 10,000 people would exceed that budget with one action per tower, before streets and civic buildings. A million people cannot plausibly emerge from the original 30 within two years through natural growth.
 
 **Scenario proposal.** Generate a larger region containing already populated, independent towns, available workers, housing and outside firms. Place the four 12×12 founding neighborhoods inside it. Use the [regional trial](land.md) to compare compact six-cell gaps with the original 15-cell spacing. Use sparse map chunks outside the opening camera. Model routes to the wider region before players can incorporate territory. Publish approximate regional population and what counts as controlled population.
 

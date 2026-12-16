@@ -1,0 +1,74 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { parkStart,actionLimit } from '../play/founding.mts'
+import { activityNow,closeMonth,draft,marketStatus,options,progress,startGame } from '../play/game.mts'
+
+const fresh=()=>startGame(42,parkStart)
+test('a new town has a park and no phantom streets, population, income or tenant',()=>{
+  const g=fresh(),d=draft(g,[]).live
+  assert.deepEqual(d.map.buildings.map(b=>b.id),['park'])
+  assert.deepEqual(d.map.buildings[0].lots,[52,53,54,64,65,66,76,77,78])
+  assert.equal(d.vacantLots,135)
+  assert.deepEqual(d.access,[])
+  assert.equal(progress(g,[]).residents,0)
+  assert.equal(activityNow(g).occupied,0)
+  assert.equal(marketStatus(g).available,false)
+  assert.deepEqual(options(g).map(a=>a.id),['street'])
+  assert.equal(actionLimit(g),1)
+  assert.throws(()=>draft(g,['infill@60:3']))
+  assert.throws(()=>draft(g,['street@87']))
+  assert.throws(()=>closeMonth(g,[],12))
+  const m=closeMonth(g,['street@75,87'],9)
+  assert.equal(m.history[0].projects,30000)
+  assert.equal(m.history[0].tax,0)
+  assert.deepEqual(options(m).map(a=>a.id),['infill','market','street'])
+  assert.equal(actionLimit(m),2)
+  assert.throws(()=>draft(m,['infill@60:3','market@88:2','street@63']))
+  const next=closeMonth(m,['infill@60:3','market@88:2'],9)
+  assert.equal(actionLimit(next),3)
+  assert.equal(next.history[1].residents,12)
+  assert.equal(next.history[1].property,0)
+  assert.equal(draft(next,[]).base,5000+12*900)
+  assert.equal(draft(next,[]).bills,5000+12*900+5000+8500)
+  assert.equal(marketStatus(next).available,true)
+  assert.ok(options(next).some(a=>a.id==='guarantee'))
+  assert.equal(closeMonth(next,[],9).history[2].property,27000)
+})
+
+test('skipping the first plan can be repaired and an idle home pays no taxes',()=>{
+  const m=closeMonth(fresh(),[],9)
+  const idle=closeMonth(m,['infill@60:3'],9)
+  assert.equal(idle.history[1].residents,0)
+  const ready=closeMonth(idle,['street@75,87'],9)
+  assert.equal(ready.history[2].residents,12)
+  assert.equal(ready.history[2].property,0)
+  assert.equal(activityNow(ready).occupied,3)
+})
+
+test('six months allow both milestones and deterministic replay after a park start',()=>{
+  const plan=[['street@15,27,39,51,63,75,87'],['infill@60:3','market@88:2'],
+    ['duplex@0:3','connect','ramp-west'],['services@4:3','coop'],[],[]]
+  function play(){
+    let g=fresh()
+    for(const [i,orders] of plan.entries()){
+      g=closeMonth(g,orders,i<2?9:12)
+      activityNow(g)
+    }
+    return g
+  }
+  const g=play()
+  assert.deepEqual(play(),g)
+  assert.equal(g.history[3].residents,12)
+  assert.ok(g.history[3].net>0)
+  assert.equal(g.history[5].residents,36)
+  assert.ok(g.history[5].net>0)
+  assert.ok(g.finished&&!g.shortfall)
+})
+
+test('early ending records the actual shortfall and does not end a solvent game',()=>{
+  const g=fresh()
+  g.opening.balances['town-A']=18000
+  const next=closeMonth(g,[],9)
+  assert.equal(next.shortfall,2000)
+  assert.ok(next.finished)
+})

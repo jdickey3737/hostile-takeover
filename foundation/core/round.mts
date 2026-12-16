@@ -31,7 +31,7 @@ export type Command =
   | { kind: 'save'; seat: string; revision: number; orders: string[] }
   | { kind: 'lock'; seat: string; revision: number; hash: string }
   | { kind: 'cutoff' }
-  | { kind: 'settle'; due?: Due[]; transfers?: Transfer[]; activity?: Activity; moves?: Move[] }
+  | { kind: 'settle'; due?: Due[]; transfers?: Transfer[]; activity?: Activity; moves?: Move[]; arrivals?: Household[] }
 export type Digest = (value: unknown) => string
 type Plan = {
   seat: string; revision: number; hash: string; locked: boolean; orders: string[]
@@ -211,7 +211,12 @@ export function apply(state: Round, cmd: Command, digest: Digest): Round {
       const home = residents?.find(h => h.id === move.household)?.home.seat
       if (route && home && !route(home,move.to.seat)) throw new Error('No regional route for move')
     }
-    const households = residents && house(state.plans,residents,cmd.moves)
+    let households = residents && house(state.plans,residents,cmd.moves)
+    if(cmd.arrivals?.length){
+      if(!households||cmd.arrivals.some(h=>!Object.hasOwn(state.opening.balances,h.account)||
+         state.opening.seats.some(s=>s.account===h.account)))throw Error('Invalid applicant account')
+      households=house(state.plans,[...households,...cmd.arrivals])
+    }
     for (const shift of cmd.activity?.shifts ?? []) {
       const worker = residents?.find(h => h.account === shift.worker)
       if (worker && !state.opening.seats.some(s => s.id === worker.home.seat && s.account === shift.home))

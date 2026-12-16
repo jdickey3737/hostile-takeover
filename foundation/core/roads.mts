@@ -26,7 +26,7 @@ export function roadCells(grid:Grid, road:Road) {
   return cells.sort((a,b) => a-b)
 }
 
-export function roadNetwork(grid:Grid, roads:Road[], occupied:Set<number>, anchor:number) {
+export function roadNetwork(grid:Grid & {allowEmptyRoads?:boolean}, roads:Road[], occupied:Set<number>, anchor:number) {
   const streets = new Set<number>(), freeways = new Set<number>()
   for (const road of roads) {
     for (const cell of roadCells(grid,road)) {
@@ -36,9 +36,10 @@ export function roadNetwork(grid:Grid, roads:Road[], occupied:Set<number>, ancho
       else freeways.add(cell)
     }
   }
-  if (!streets.has(anchor)) throw new Error('Local access needs a street at the anchor')
-  const distance = new Map([[anchor,0]])
-  const queue = [anchor]
+  if (!streets.has(anchor) && !(grid.allowEmptyRoads && roads.length===0)) throw new Error('Local access needs a street at the anchor')
+  const distance = new Map<number,number>()
+  const queue = streets.has(anchor)?[anchor]:[]
+  if(queue.length)distance.set(anchor,0)
   const adjacent = (i:number) => [i-grid.width,i+grid.width,
     i%grid.width ? i-1 : -1, (i+1)%grid.width ? i+1 : -1]
   for (const i of queue) {

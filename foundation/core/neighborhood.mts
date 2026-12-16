@@ -13,6 +13,7 @@ export type Project = Street | Road | Building | Ramp | {kind:'streetPlan';cells
 export type Neighborhood = {
   width:number; height:number; anchor:number; streets:Street[]; buildings:Building[]
   upkeepRecipient?:string
+  allowEmptyRoads?:boolean
   roads?:Road[]
   gateway?:number
   ramp?:Ramp

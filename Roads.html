@@ -473,7 +473,7 @@ function routes(roads){
   if(i%12<11&&street.has(i+1))s+=rect(x+39,y+24,22,2,'#f3cb74')
   if(street.has(i+12))s+=rect(x+24,y+39,2,22,'#f3cb74')
  }
- return s+rect(159,260,11,22,'#e3ad4b',3)+rect(160,265,9,11,'#324049',2)+rect(272,331,22,11,'#f1edda',3)+rect(277,332,10,9,'#324049',2)
+ return s+(street.has(63)?rect(159,260,11,22,'#e3ad4b',3)+rect(160,265,9,11,'#324049',2):'')+(street.has(77)?rect(272,331,22,11,'#f1edda',3)+rect(277,332,10,9,'#324049',2):'')
 }
 const regions=JSON.parse($('region').textContent)
 let link='local',pending=null,mode='town',turn=0,dusk=false,zoomed=false,spacing='compact',shape='winding'
@@ -506,19 +506,19 @@ function activityMap(v){
      }
      out+=txt(x+w/2,y+133,count+'/'+site.units.length+' lived in','#213c3c',18)
    }else if(b.id==='market'){
-     out+=rect(x+3,y+3,w-6,h-6,'#273b47',9)+txt(100,41,'Market hall')
+     out+=rect(x+3,y+3,w-6,h-6,'#273b47',9)+txt(x+w/2,y+41,'Market hall')
      if(site.businesses.length){
        site.businesses.forEach((title,i)=>{
-        const top=58+i*62
-        out+=rect(15,top,170,54,'#ffcf80',6)+txt(100,top+35,title,'#482f13',22)
+        const top=y+58+i*62
+        out+=rect(x+15,top,w-30,54,'#ffcf80',6)+txt(x+w/2,top+35,title,'#482f13',22)
        })
-     }else out+=txt(100,112,'No tenant','#d9e2e1')
+     }else out+=txt(x+w/2,y+112,'No tenant','#d9e2e1')
    }else{
      const label={services:'Services',hall:'Town hall',park:'Park'}[b.id]
      out+=rect(x+3,y+3,w-6,h-6,b.id==='park'?'#658e5a':'#83949d',8)+txt(x+w/2,y+h/2+7,label)
    }
  }
- const peak=Math.max(...Object.values(data.loads))
+ const peak=Math.max(0,...Object.values(data.loads))
  for(const [cell,n] of Object.entries(data.loads)){
   const x=Number(cell)%12*50,y=Math.floor(Number(cell)/12)*50
   const color=n===0?'#526168':n/peak>.7?'#a6382d':n/peak>.35?'#e89938':'#fbdeb1'

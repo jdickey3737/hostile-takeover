@@ -6,7 +6,7 @@
 
 The first deliverable is a four-round rehearsal. The target below describes the full match. Follow the build plan for scope and acceptance if a broader example implies more features.
 
-A player starts with 30 people and a few occupied lots. They make a place that residents and businesses choose, compete for influence, and learn to run an increasingly complex municipality. By the end, managing a region should take about as much attention as managing the first neighborhood.
+The [park-first trial and ranked playtest priorities](playtest-priorities.md) supersede the original opening of 30 residents and six sites. New player towns begin with a single 3×3 park. They make a place that residents and businesses choose, compete for influence, and learn to run an increasingly complex municipality. By the end, managing a region should take about as much attention as managing the first neighborhood.
 
 **Recommendation.** Build one authoritative simulation per match. Divide it into independently testable modules with explicit inputs, outputs and ownership. Run tightly coupled decisions together so a household cannot spend twice, occupy two homes or disappear between cities. Give independent services to work that can safely finish later, such as writing a newspaper story. Scale across matches first.
 

@@ -98,11 +98,13 @@ export function renderTown(view,size=1280,turn=0,dusk=false) {
    }
   }
  }
+ if(!view.allowEmptyRoads){
  for(let j=0;j<6;j++){
   box(3.18+j*.11,6.98,.055,.062,.22,0,pale)
   box(5.01,6.2+j*.11,.055,.22,.062,0,pale)
  }
  car(3.32,5.25,brass,true);car(6.4,6.67,0xdf5431)
+ }
  if(view.regionalAccess){car(3.68,10.1,0x33a9b1,true);car(3.32,8.8,pale,true)}
  for(const r of view.roads.filter(r=>r.from===10&&r.to===34)){
   for(let j=0;j<(r.type==='freeway'?2:1);j++){
@@ -200,6 +202,13 @@ export function renderTown(view,size=1280,turn=0,dusk=false) {
   }
   if(b.type==='homes'||b.type==='duplex')houses(x,y,b.type==='homes'?3:4,b.type==='duplex',b.rotation??(x===0?3:y===7?2:0),y)
  }
+ const built=id=>view.buildings.find(b=>b.id===id&&!view.siteIds?.includes(id))
+ function relocate(b,first,x,y,w,h){
+  orient(first,x,y,w,h,b.rotation??0,b.lots[0]%12,Math.floor(b.lots[0]/12))
+ }
+ const market=built('market'),services=built('services')
+ if(market){
+ const first=triangles.length
  // Market hall. A steel canopy wraps a glazed concourse and timber food stalls.
  box(0,0,.022,4,4,.035,0xb7b7ab)
  for(let i=0;i<8;i++)for(let j=0;j<8;j++)
@@ -228,6 +237,9 @@ export function renderTown(view,size=1280,turn=0,dusk=false) {
  }
  tree(3.65,.56,.32,2);tree(3.62,1.7,.33,0)
  person(2.44,3.27,tile);person(2.78,3.48,ink);person(3.31,2.96,brass)
+ relocate(market,first,0,0,4,4)
+ }
+ if(built('hall')){
  // Town hall. Offset office floors over a recessed glass lobby and courtyard.
  box(4,0,.022,4,3,.04,stone)
  for(let j=0;j<4;j++)box(4.24+j*.08,2.82-j*.15,.054,2.83-j*.16,.16,.044+j*.05,pale)
@@ -248,6 +260,9 @@ export function renderTown(view,size=1280,turn=0,dusk=false) {
  for(let i=0;i<4;i++)ring(7.16,.61+i*.41,1.98,.15,.128,.2,0x55734c)
  for(const x of [4.23,7.68])tree(x,2.47,.31,0)
  box(7.11,2.5,.072,.4,.4,.08,0x658c98)
+ }
+ if(services){
+ const first=triangles.length
  // Community services, sheltered entry, green roof and narrow courtyard.
  box(7,7,.025,3,3,.035,0xc7c7bf)
  facade(7.33,7.53,.068,2.19,1.86,.46,8)
@@ -262,7 +277,22 @@ export function renderTown(view,size=1280,turn=0,dusk=false) {
  box(7.65,9.59,.54,1.07,.32,.061,0x417571)
  car(7.66,7.19,pale);car(8.35,7.19,steel);tree(9.66,7.35,.28,0)
  for(let j=0;j<5;j++)shrub(7.16,7.78+j*.41)
- if(view.plan==='park'&&!view.siteIds?.includes('park')){
+ relocate(services,first,7,7,3,3)
+ }
+ if(view.allowEmptyRoads){
+  // The founding green has a western entrance, shaded promenade and fountain.
+  box(4,4,.025,3,3,.035,0x6e995c)
+  box(4,6.35,.063,1.64,.3,.015,0xecd6ad)
+  box(5.35,4.38,.063,.3,2.26,.015,0xecd6ad)
+  box(4.37,5.35,.063,2.26,.3,.015,0xecd6ad)
+  ring(5.5,5.5,.08,.88,.88,.015,0xecd6ad,32)
+  ring(5.5,5.5,.10,.61,.61,.12,pale,32)
+  ring(5.5,5.5,.22,.53,.53,.016,0x44adbf,32)
+  ring(5.5,5.5,.24,.13,.04,.51,0xc4f6ff,12)
+  for(const [x,y,k] of [[4.4,4.45,4],[4.9,4.4,0],[6.53,4.48,2],[4.38,5.92,0],[6.58,6.52,4],[6.04,6.62,1]])tree(x,y,.37,k)
+  for(const x of [4.4,6.27])box(x,5.08,.09,.39,.14,.14,oak)
+  for(const y of [6.24,6.77]){box(4.1,y,.06,.045,.045,.49,ink);ring(4.12,y,.55,.085,.085,.09,lamp)}
+ }else if(view.plan==='park'&&!view.siteIds?.includes('park')){
   const first=triangles.length,park=view.buildings.find(b=>b.id==='park')
   box(8,4,.025,2,2,.04,0x749553)
   box(8.48,4.8,.07,.46,1.2,.02,0xf7dbac)
@@ -272,12 +302,14 @@ export function renderTown(view,size=1280,turn=0,dusk=false) {
   tree(8.34,4.3,.32,4);tree(9.72,4.4,.36,0);tree(9.6,5.66,.25,2)
   if(park)orient(first,8,4,2,2,park.rotation??0,park.lots[0]%12,Math.floor(park.lots[0]/12))
  }
+ if(!view.allowEmptyRoads){
  for(const [x,y] of [[3.09,5.5],[4.9,3.35],[5.5,6.91],[7.92,6.08],[3.91,7.85]]){
   box(x-.025,y-.025,.04,.05,.05,.58,ink)
   box(x-.06,y-.06,.62,.12,.12,.15,lamp)
   ring(x,y,.77,.112,0,.093,ink,4)
  }
  person(5.73,6.1,0xba4734);person(3.1,7.24,brass)
+ }
  if(view.regionalAccess){
   for(let j=0;j<2;j++)box(3.04+j*.88,11.12,.04,.05,.05,.83,ink)
   box(3,11.1,.87,1,.09,.4,0x157464)

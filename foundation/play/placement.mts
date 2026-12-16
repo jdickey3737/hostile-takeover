@@ -23,7 +23,7 @@ export function setStart(map:Neighborhood,index:number){
 }
 
 export const orderKey=(token:string)=>token.split('@')[0]
-export function movable(id:string){return ['infill','duplex','park','street'].includes(id)}
+export function movable(id:string){return ['infill','duplex','park','street','services','market'].includes(id)}
 
 // A saved placement refers to the catalog footprint, never to client-supplied lots or costs.
 export function positionProject(project:Project,cell:number,rotation:number):Project {

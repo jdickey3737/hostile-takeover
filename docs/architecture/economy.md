@@ -123,3 +123,9 @@ The [budget comparison](../../foundation/local/budget.mts) in Activity isolates 
 These cases use $90 per occupied single home, 9% withholding on $400 shifts, and 8% sales tax on $25 purchases. Jobs and sales are supplied examples. No tenant is guaranteed to produce a particular number of shifts or visits. The duplex comparison also charges $2,500 once for the building and street and $200 in recurring upkeep. Other proposed projects are outside this calculation.
 
 Without any tax receipts, $9,000 covers eight full rounds of baseline operations. With $900 already coming in, a $175 deficit could last 51 rounds. A smaller treasury alone gives little reason to act quickly in a 24-round match. Test a modest opening grant plus early opportunities to earn recurring revenue. Show the funding shortfall and forecast the effect of a player's next commitment. Do not count deposits, challenge prizes or construction subsidies as operating income.
+
+## Automatic utilities
+
+Water, power, sewer service and waste collection come with development. No utility tiles, pipe or wire placement, connection orders or separate unlocks. A player provides street access to a site. The economy includes basic utility costs once in municipal operating expenses. In the park trial, base services including utilities cost $50 per month plus $9 per opening resident. Building upkeep is separate. New households begin costing money and paying taxes in the following month. There is no simulated utility network or outage model.
+
+If growth later strains capacity, surface the cost, coverage and reliability in the budget. Any future policy choice should operate at the municipal level. See [resident needs and playtest priorities](playtest-priorities.md).
