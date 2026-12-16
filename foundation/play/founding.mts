@@ -3,14 +3,29 @@ import type { Opening } from '../core/round.mts'
 import type { Game } from './game.mts'
 import type { Household } from '../core/housing.mts'
 
-export const parkStart=-1
+// The original applicant roster is part of the replay rules for existing saves.
+export const originalPark=-1
+export const parkStart=-2
+export function practiceTarget(g:Game,extended:boolean){
+  if(g.opening.rules==='central-park-2')return extended?28:9
+  return parkGame(g)&&!extended?12:36
+}
+function applicantSizes(o:Opening){
+  if(o.rules==='central-park-1')return [4,4,4,3,3,3,3,3,3,3,3]
+  // Keep capacity and goals attainable independent of the draw.
+  const local=[2,3,4],outside=[1,2,2,2,3,3,3,3]
+  if(o.seed%2)local[1]=4
+  if(o.seed%3)outside[1]=3
+  const rotate=(a:number[],n:number)=>a.slice(n).concat(a.slice(0,n))
+  return [...rotate(local,o.seed%3),...rotate(outside,o.seed%8)]
+}
 export const gate=75 // D7 beside the southwest corner of E5–G7
-export function parkGame(g:Game){return g.opening.rules==='central-park-1'}
+export function parkGame(g:Game){return ['central-park-1','central-park-2'].includes(g.opening.rules)}
 export function actionLimit(g:Game,i=0){return !i&&parkGame(g)&&g.opening.turn<=2?2:3}
 export function bidMonth(g:Game){return parkGame(g)?3:1}
 export function lastChallenge(g:Game){return parkGame(g)?4:2}
-export function preparePark(o:Opening){
-  o.rules='central-park-1'
+export function preparePark(o:Opening,start:number){
+  o.rules=start===originalPark?'central-park-1':'central-park-2'
   const map:Neighborhood=o.seats[0].neighborhood!
   map.anchor=gate
   map.allowEmptyRoads=true
@@ -19,16 +34,16 @@ export function preparePark(o:Opening){
     homes:0,placesPerHome:0,upkeep:5000,servicePlaces:12}]
   o.households=o.households!.filter(h=>h.home.seat!=='A')
   // Applicants have their own funded accounts before the first close.
-  for(let i=0;i<11;i++)o.balances['applicant-'+i]=150000
+  for(const i of applicantSizes(o).keys())o.balances['applicant-'+i]=150000
 }
 
 // Local founding households can occupy the first three homes. The second wave
 // needs a regional route and service capacity. Never re-admit a family that left.
-export function settleApplicants(current:Household[],d:Development,news:string[]){
+export function settleApplicants(o:Opening,current:Household[],d:Development,news:string[]){
   const residents=[...current],locals=residents.filter(h=>h.home.seat==='A')
   let room=d.servicePlaces-locals.reduce((n,h)=>n+h.size,0),added=0
-  for(let i=0;i<11;i++){
-    const id='applicant-'+i,building=i<3?'infill':'duplex',size=i<3?4:3
+  for(const [i,size] of applicantSizes(o).entries()){
+    const id='applicant-'+i,building=i<3?'infill':'duplex'
     if(size>room||i>=3&&!d.regionalAccess||residents.some(h=>h.id===id))continue
     if(!d.sites.some(s=>s.id===building&&s.connected))continue
     const b=d.map.buildings.find(b=>b.id===building)!
@@ -38,6 +53,6 @@ export function settleApplicants(current:Household[],d:Development,news:string[]
     residents.push({id,account:id,size,home:{seat:'A',building,unit}})
     room-=size;added+=size
   }
-  if(added)news.push(added+' new residents moved into connected homes. They start paying taxes next month.')
+  if(added)news.push(added+(added===1?' new resident moved in.':' new residents moved into connected homes.')+' Taxes begin next month.')
   return residents.slice(current.length)
 }

@@ -100,7 +100,7 @@ function pickLayout(){
 function showGoals(){
  const a=progress(game,save.orders),m=game.opening.turn
  const item=(met,title,value)=>line((met?'✓ ':'○ ')+title,value)
- const deadline=lastChallenge(game),target=parkGame(game)&&!save.extended?12:36
+ const deadline=lastChallenge(game),target=practiceTarget(game,save.extended)
  const goal=item(a.residents>=target,'Residents',a.residents+' / '+target)+
   item(a.net>0,'Monthly net above $0',a.net===undefined?'After month 1':cashText(a.net))
  const status=a.attempted?a.last:a.planned?'In your plan. Review the month to commit.':
@@ -111,7 +111,7 @@ function showGoals(){
   item(a.ramp,'Ramp by this close',a.due?'Opens M'+a.due:a.ramp?'Open':'Needed')+
   item(a.free>=600000,'$6,000 after bills',cashText(a.free))+
   item(a.actions>0,'One action',a.actions+' available')+'</div>'
- dialog('Goals & requirements','<h2>Neighborhood · Practice goal</h2><p>Meet both at '+(target===12?'month 4. Continue to month 6 for a 36-resident goal.':save.extended?'month 6.':'month 4 or month 6.')+'</p><div class="ledger">'+goal+'</div>'+
+ dialog('Goals & requirements','<h2>Neighborhood · Practice goal</h2><p>Meet both at '+(parkGame(game)&&!save.extended?'month 4. Continue to month 6 for a '+practiceTarget(game,true)+'-resident goal.':save.extended?'month 6.':'month 4 or month 6.')+'</p><div class="ledger">'+goal+'</div>'+
   '<h2>Challenge Northgate</h2><p>'+status+'</p>'+rules+
   '<p>Over three months, attract more of their residents than they attract of yours. Northgate keeps $6,000 on a loss or tie. A win leaves the fee held in this trial. Moves stand.</p>'+
   '<h2>Next promotion · Village</h2><p>Proposed targets from the earlier Ward prototype. Promotion is not awarded in this trial. Only finished, connected sites count here.</p>'+

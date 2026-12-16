@@ -13,7 +13,7 @@ import type { Purchase,Shift } from '../core/households.mts'
 import type { Transfer } from '../core/ledger.mts'
 import { activityView } from '../core/activity.mts'
 import { setStart,orderKey,placedOrder } from './placement.mts'
-import { parkStart,parkGame,preparePark,settleApplicants,actionLimit,bidMonth,lastChallenge,gate } from './founding.mts'
+import { originalPark,parkStart,parkGame,preparePark,settleApplicants,actionLimit,bidMonth,lastChallenge,gate } from './founding.mts'
 import { townEvents } from './log.mts'
 import type { TownEvent } from './log.mts'
 import { workPlan } from './construction.mts'
@@ -41,7 +41,8 @@ export type Game={opening:Opening;towns:TownState[];history:Summary[];finished:b
 type Summary={events:TownEvent[];month:number;residents:number;cash:number;net:number;property:number;tax:number;sales:number;operations:number;projects:number;other:number;news:string[];visits:number;orders:string[];delivered:number}
 export function startGame(seed:number,start=0):Game{
   const opening=roadOpening()
-  if(start!==parkStart)setStart(opening.seats[0].neighborhood!,start)
+  const park=start===parkStart||start===originalPark
+  if(!park)setStart(opening.seats[0].neighborhood!,start)
   opening.seed=seed
   opening.rules='six-month-playtest-1'
   Object.assign(opening.balances,{buyer:5000000,employers:50000000,shops:0})
@@ -50,7 +51,7 @@ export function startGame(seed:number,start=0):Game{
     opening.balances[h.account]=150000
     h.size=Number(h.id.slice(-1))<2?3:4
   }
-  if(start===parkStart)preparePark(opening)
+  if(park)preparePark(opening,start)
   return {opening,towns:ids.map(()=>({work:[],tenant:'',tax:9,guarantee:false,trips:[]})),history:[],finished:false,lastMove:{}}
 }
 export function options(g:Game,i=0):Order[]{
@@ -278,7 +279,7 @@ export function closeMonth(input:Game,orders:string[],tax:number):Game{
     g.towns[winner].tenant='Grocer'
     news.unshift(names[winner]+' secured the grocer for month '+(bid+1)+'. '+(scores.filter(s=>s===scores[winner]).length>1?'A draw settled equal offers.':'The supply guarantee tipped the bid.'))
   }
-  const arrivals=parkGame(g)?settleApplicants(house(state.plans,people,moves),projects[0],news):[]
+  const arrivals=parkGame(g)?settleApplicants(o,house(state.plans,people,moves),projects[0],news):[]
   state=apply(state,{kind:'settle',activity:{shifts,purchases},transfers,due,moves,arrivals},hash)
   const r=treasuryReport(state,'A')
   const operations=plans[0].bills

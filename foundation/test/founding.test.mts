@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { parkStart,actionLimit } from '../play/founding.mts'
+import { originalPark,parkStart,practiceTarget,actionLimit } from '../play/founding.mts'
 import { activityNow,closeMonth,draft,marketStatus,options,progress,startGame } from '../play/game.mts'
 
 const fresh=()=>startGame(42,parkStart)
@@ -26,10 +26,10 @@ test('a new town has a park and no phantom streets, population, income or tenant
   assert.throws(()=>draft(m,['infill@60:3','market@88:2','street@63']))
   const next=closeMonth(m,['infill@60:3','market@88:2'],9)
   assert.equal(actionLimit(next),3)
-  assert.equal(next.history[1].residents,12)
+  assert.equal(next.history[1].residents,9)
   assert.equal(next.history[1].property,0)
-  assert.equal(draft(next,[]).base,5000+12*900)
-  assert.equal(draft(next,[]).bills,5000+12*900+5000+8500)
+  assert.equal(draft(next,[]).base,5000+9*900)
+  assert.equal(draft(next,[]).bills,5000+9*900+5000+8500)
   assert.equal(marketStatus(next).available,true)
   assert.ok(options(next).some(a=>a.id==='guarantee'))
   assert.equal(closeMonth(next,[],9).history[2].property,27000)
@@ -40,7 +40,7 @@ test('skipping the first plan can be repaired and an idle home pays no taxes',()
   const idle=closeMonth(m,['infill@60:3'],9)
   assert.equal(idle.history[1].residents,0)
   const ready=closeMonth(idle,['street@75,87'],9)
-  assert.equal(ready.history[2].residents,12)
+  assert.equal(ready.history[2].residents,9)
   assert.equal(ready.history[2].property,0)
   assert.equal(activityNow(ready).occupied,3)
 })
@@ -58,9 +58,12 @@ test('six months allow both milestones and deterministic replay after a park sta
   }
   const g=play()
   assert.deepEqual(play(),g)
-  assert.equal(g.history[3].residents,12)
+  assert.equal(g.history[3].residents,9)
   assert.ok(g.history[3].net>0)
-  assert.equal(g.history[5].residents,36)
+  assert.equal(g.history[5].residents,29) // A three-person household also came from Fairview.
+  assert.ok(g.history[5].residents>=practiceTarget(g,true))
+  assert.ok(g.history[4].events.some(e=>e.text.includes('(1 person) moved in')))
+  assert.ok(g.history[4].events.some(e=>e.text.includes('moved in from Fairview')))
   assert.ok(g.history[5].net>0)
   assert.ok(g.finished&&!g.shortfall)
 })
@@ -78,7 +81,7 @@ test('first-turn homes and streets work in either order, with taxes starting in 
     const g=fresh()
     assert.equal(draft(g,orders).live.homes,3)
     const m=closeMonth(g,orders,9)
-    assert.equal(m.history[0].residents,12)
+    assert.equal(m.history[0].residents,9)
     assert.equal(m.history[0].projects,145000)
     assert.equal(m.history[0].property,0)
     assert.deepEqual(options(m).map(a=>a.id),['market','street'])
@@ -96,10 +99,33 @@ test('town log tracks individual arrivals, later taxes, replay and street edits 
   const families=m.history[0].events.filter(e=>e.category==='Residents')
   assert.equal(families.length,3)
   assert.equal(new Set(families.map(e=>e.text)).size,3)
-  assert.ok(families.every(e=>e.text.includes('A family of 4 moved in')))
+  assert.deepEqual(families.map(e=>e.text.match(/[(](\d+) people[)] moved in/)?.[1]),['2','3','4'])
+  assert.equal(new Set(families.map(e=>e.text.split(' household')[0])).size,3)
   const second=closeMonth(m,['street@87'],9)
   assert.deepEqual(second.history[0],m.history[0])
   assert.ok(second.history[1].events.some(e=>e.text.includes('$270 property tax')))
   assert.ok(second.history[1].events.every(e=>!e.text.includes('moved in')))
   assert.deepEqual(second.history,closeMonth(closeMonth(fresh(),orders,9),['street@87'],9).history)
+})
+
+test('new rosters vary by seed and preserve housing limits and per-home property tax',()=>{
+  const mixes=new Set()
+  for(const seed of [0,1,2,3,4,5]){
+    const g=closeMonth(startGame(seed,parkStart),['infill@60:3','street@75'],9)
+    const sizes=g.opening.households!.filter(h=>h.home.seat==='A').map(h=>h.size)
+    assert.equal(new Set(sizes).size>=2,true)
+    assert.ok(sizes.every(n=>n>=2&&n<=4))
+    assert.equal(sizes.reduce((a,b)=>a+b),g.history[0].residents)
+    assert.ok(g.history[0].residents>=practiceTarget(g,false))
+    assert.equal(closeMonth(g,[],9).history[1].property,27000)
+    mixes.add(sizes.join(','))
+  }
+  assert.ok(mixes.size>1)
+})
+
+test('original park saves replay the former population and goals',()=>{
+  const g=closeMonth(startGame(42,originalPark),['infill@60:3','street@75'],9)
+  assert.equal(g.history[0].residents,12)
+  assert.equal(practiceTarget(g,false),12)
+  assert.equal(practiceTarget(g,true),36)
 })

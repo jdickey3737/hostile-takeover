@@ -4,7 +4,22 @@ import type { Shift,Purchase } from '../core/households.mts'
 import type { treasuryReport } from '../core/report.mts'
 import { roadCells } from '../core/roads.mts'
 
-export type TownEvent={category:string;text:string}
+export type TownEvent={category:string;text:string;move?:boolean}
+
+// Derive a stable, distinct display name from the original household identity.
+// Moving to another town or changing homes must not rename a household.
+const surnames=['Rivera','Chen','Bennett','Patel','Brooks','Okafor','Kim','Dubois',
+  'Rossi','Singh','Lopez','Reed','Nakamura','Silva','Khan','Olsen','Tran','Campbell',
+  'Diaz','Shah','Clark','Nguyen','Haddad','Garcia','Martin','Choi','Gomez','Miller',
+  'Moore','Santos','Murphy','Wilson','Kaur','Ibrahim','Ortiz','Ellis','Morgan','Park',
+  'Walsh','Foster','Ahmed','Evans','Sato']
+export function householdLabel(h:Household,seed:number){
+  const applicant=h.id.startsWith('applicant-')
+  const serial=Number(h.id.split('-').at(-1))
+  const index=serial+(applicant?0:11+8*(h.id.charCodeAt(0)-65))
+  const surname=surnames[(seed+index*17)%surnames.length]
+  return 'The '+surname+' household ('+h.size+(h.size===1?' person)':' people)')
+}
 
 // Project only local activity and public results from a settled month.
 export function townEvents(before:Game,after:Game,plan:ReturnType<typeof draft>,
@@ -26,11 +41,11 @@ export function townEvents(before:Game,after:Game,plan:ReturnType<typeof draft>,
   if(after.shortfall)add('Budget','Game over. Next month’s obligations exceed available cash by '+cash(after.shortfall)+'.')
   for(const h of now){
     const old=origin.find(a=>a.id===h.id)
-    const family='A family of '+h.size
+    const family=householdLabel(h,before.opening.seed)
     if(h.home.seat===local.id&&old?.home.seat!==local.id)
-      add('Residents',family+' moved in'+(old?' from '+townName(old.home.seat):'')+' · '+address(h)+'.')
+      events.push({category:'Residents',move:true,text:family+' moved in'+(old?' from '+townName(old.home.seat):'')+' · '+address(h)+'.'})
     if(old?.home.seat===local.id&&h.home.seat!==local.id)
-      add('Residents',family+' moved from '+address(old)+' to '+townName(h.home.seat)+'.')
+      events.push({category:'Residents',move:true,text:family+' moved from '+address(old)+' to '+townName(h.home.seat)+'.'})
   }
   if(!events.some(e=>e.category==='Residents')&&row.residents)
     add('Residents','No moves this month. '+row.residents+' residents stayed.')
