@@ -1,4 +1,4 @@
-import { neighbors } from './neighborhood.mts'
+import { neighbors,frontage } from './neighborhood.mts'
 import type { Development } from './neighborhood.mts'
 import type { Household } from './housing.mts'
 
@@ -10,9 +10,10 @@ export function activityView(town:Development, seat:string, residents:Household[
   const map=town.map
   const streets=new Set(town.access)
   const local=residents.filter(h=>h.home.seat===seat)
-  const occupied=new Set(local.map(h=>JSON.stringify([h.home.building,h.home.unit])))
+  const occupied=new Map(local.map(h=>[JSON.stringify([h.home.building,h.home.unit]),h.size]))
   const sites=map.buildings.map(b=>({
     id:b.id,units:Array.from({length:b.homes},(_,i)=>occupied.has(JSON.stringify([b.id,i]))),
+    residents:Array.from({length:b.homes},(_,i)=>occupied.get(JSON.stringify([b.id,i]))??0),
     businesses:tenants.filter(t=>t.site===b.id).map(t=>t.business).sort()
   }))
   const loads:Record<number,number>={}
@@ -20,7 +21,7 @@ export function activityView(town:Development, seat:string, residents:Household[
   function doors(site:string){
     if(site==='outside')return town.regionalAccess && map.gateway!==undefined?[map.gateway]:[]
     const b=map.buildings.find(b=>b.id===site)
-    return b?neighbors(map,b.entrance).map(n=>n.to).filter(i=>streets.has(i)):[]
+    return b?frontage(map,b).filter(i=>streets.has(i)):[]
   }
   const ids=new Set<string>()
   for(const trip of trips){

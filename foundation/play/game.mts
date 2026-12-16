@@ -69,7 +69,7 @@ export function options(g:Game,i=0):Order[]{
   if(market.available&&m===bid)add('guarantee','Bid for the grocer','Opens in month '+(bid+1)+' if chosen. Hold $1,650 for three deliveries. Lose the bid and still pay penalties.',600,1)
   if(market.available&&m>bid)add('coop','Lease to a co-op','A smaller local shop. Up to four jobs when it opens.',900,2)
   if(!has('infill')){
-    add('infill','Build three homes','Three homes for up to four people each. $85 monthly upkeep.',1300,fresh?1:2,
+    add('infill','Build three homes','Cottage, two-storey and three-storey. Up to four people each. $85 monthly upkeep.',1300,fresh?1:2,
       building('infill',layout.infill.entrance,{lots:layout.infill.lots,type:'homes',homes:3,placesPerHome:4,upkeep:8500}))
   }
   if(fresh){
@@ -115,16 +115,16 @@ export function draft(g:Game,orders:string[],i=0){
   }
   if(!i&&parkGame(g)){
     for(const {project} of chosen){
-      if(project?.kind==='building'&&project.lots.some(c=>c===gate||c===87))throw Error('Leave D7 and D8 open for streets.')
+      if(project?.kind==='building'&&project.lots.some(c=>c===87||!map.streetFrontage&&c===gate))throw Error('Leave D8 open for highway access.')
     }
-    if(!map.roads?.length&&chosen.some(a=>a.id==='street')){
+    if(!map.streetFrontage&&!map.roads?.length&&chosen.some(a=>a.id==='street')){
       const road=chosen.find(a=>a.id==='street')!.project!
       if(!(road.kind==='streetPlan'?road.cells.includes(gate):road.kind==='road'&&road.from===gate))throw Error('Include D7 at the park gate.')
     }
   }
   const co=chosen.find(o=>o.id==='coop')
   const work=workPlan(map,m,town.work,chosen)
-  if(!i&&parkGame(g)&&orders.includes('connect')&&!work.live.approachReady)throw Error('Extend the street from D7 through D8 first.')
+  if(!i&&parkGame(g)&&orders.includes('connect')&&!work.live.approachReady)throw Error('Extend a connected street to D8 first.')
   if(orders.includes('challenge-C')&&!work.live.regionalAccess)throw Error('Open a ramp first.')
   const cost=chosen.reduce((n,o)=>n+o.price,0),reserve=chosen.reduce((n,o)=>n+o.liability,0)
   const held=g.opening.holds?.filter(h=>h.account===seat.account).reduce((n,h)=>n+h.amount,0)??0
@@ -182,7 +182,7 @@ export function closeMonth(input:Game,orders:string[],tax:number):Game{
     if(i===0){
       for(const w of p.pending)news.push(w.id+' is being built. Due month '+w.due+'.')
       for(const w of p.finished)news.push(w.id+' finished this month.')
-      for(const site of p.live.sites.filter(a=>!a.connected))news.push(site.id+' is idle. Connect the entrance to a street.')
+      for(const site of p.live.sites.filter(a=>!a.connected))news.push(site.id+' is idle. Run a connected street along any side.')
       if(t.lease)news.push('Co-op lease signed. Trading starts next month.')
     }
   }

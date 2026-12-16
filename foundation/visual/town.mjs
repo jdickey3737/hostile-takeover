@@ -135,19 +135,27 @@ export function renderTown(view,size=1280,turn=0,dusk=false) {
     box(x+.013+.32*i,y+.01+.45*j,z+.041,.28,.402,.01,0x253d50)
   }
  }
- function house(x,y,k,duplex){
+ function house(x,y,k,duplex,style){
   const wall=[0xe3dfd3,0xc5b7a2,0xf1eae0,0xb8b9b4][k%4]
-  const z=duplex?1.21:.83+(k%3)*.045
+  const z=duplex?1.21:style===2?1.27:.83+(k%3)*.045
   const side=k%2?1:-1
   box(x-.435,y-.78,.04,.87,1.54,.06,stone)
   facade(x-.36,y-.64,.1,.72,1.18,.34,4)
   box(x-.38,y+.5,.1,.25,.09,.34,oak)
   box(x-.41,y-.69,.44,.82,1.37,.055,pale)
-  if(duplex){
+  if(style===0){
+   // Single-storey cottage with a planted roof and shaded porch.
+   terrace(x-.36,y-.66,.495,.72,1.22,oak)
+   box(x-.29,y-.57,.595,.58,.97,.032,0x779756)
+   box(x-.35,y+.50,.424,.7,.31,.065,steel)
+   box(x-.1,y+.6,.055,.2,.88,.018,stone)
+   return
+  }
+  if(duplex||style===2){
    facade(x-.36,y-.64,.495,.72,1.12,.34,4)
    box(x-.41,y-.69,.835,.82,1.37,.05,wall)
   }
-  const bottom=duplex?.885:.495
+  const bottom=duplex||style===2?.885:.495
   facade(x-.346,y-.61,bottom,.692,1.02,z-bottom,4)
   box(x+side*.27-.13,y-.68,bottom,.26,1.17,z-bottom,wall)
   for(let i=0;i<6;i++)box(x+side*.27-.127+i*.045,y+.49,bottom,.023,.032,z-bottom,oak)
@@ -169,7 +177,7 @@ export function renderTown(view,size=1280,turn=0,dusk=false) {
   const first=triangles.length
   box(x,y,.021,w,3,.012,0x8da365)
   for(let j=0;j<w;j++){
-   house(x+j+.5,y+1.44,j+k,duplex)
+   house(x+j+.5,y+1.44,j+k,duplex,duplex?null:j)
    if(j%2===0)tree(x+j+.22,y+.31,.25,j===0?4:0)
    box(x+j+.04,y+.02,.04,.92,.07,.2,0x475d39)
    box(x+j+.02,y+2,.04,.045,.83,.14,pale)

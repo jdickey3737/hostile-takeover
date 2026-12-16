@@ -1,5 +1,5 @@
 import { money } from './ledger.mts'
-import { roadNetwork } from './roads.mts'
+import { roadNetwork,roadCells } from './roads.mts'
 import type { Road } from './roads.mts'
 
 // Lots use row-major local indices. A shared street consumes an edge, not a lot.
@@ -14,6 +14,7 @@ export type Neighborhood = {
   width:number; height:number; anchor:number; streets:Street[]; buildings:Building[]
   upkeepRecipient?:string
   allowEmptyRoads?:boolean
+  streetFrontage?:boolean
   roads?:Road[]
   gateway?:number
   ramp?:Ramp
@@ -32,6 +33,12 @@ export function neighbors(map: Neighborhood, lot: number) {
     {direction:'south',to:lot+map.width},
     {direction:'west',to:x === 0 ? -1 : lot-1}
   ].filter(n => valid(map,n.to))
+}
+
+// One shared access rule for placement, settlement and route endpoints.
+export function frontage(map:Neighborhood,b:Building){
+  const lots=map.streetFrontage?b.lots:[b.entrance]
+  return [...new Set(lots.flatMap(i=>neighbors(map,i).map(n=>n.to)))].filter(i=>!b.lots.includes(i))
 }
 
 function distances(start: number, links: (lot:number) => number[]) {
@@ -86,6 +93,14 @@ export function develop(base: Neighborhood, projects: Project[]) {
     if (road.from > road.to) [road.from,road.to] = [road.to,road.from]
   }
   map.roads?.sort((a,b) => a.from-b.from || a.to-b.to)
+  if(map.streetFrontage&&map.allowEmptyRoads&&!base.roads?.length&&map.roads?.length){
+    const park=map.buildings.find(b=>b.id==='park')!
+    const perimeter=new Set(frontage(map,park))
+    const starts=map.roads.filter(r=>r.type==='street').flatMap(r=>roadCells(map,r)).filter(c=>perimeter.has(c))
+    if(!starts.length)throw Error('Place at least one street cell beside the park.')
+    // Prefer the original anchor when available. Keep the first network on later turns.
+    if(!starts.includes(map.anchor))map.anchor=Math.min(...starts)
+  }
   const network = map.roads && roadNetwork(map,map.roads,new Set(occupied.keys()),map.anchor)
   if (map.gateway !== undefined && (!network || !valid(map,map.gateway) ||
       neighbors(map,map.gateway).length === 4)) throw new Error('Regional gateway must be a boundary cell')
@@ -106,7 +121,8 @@ export function develop(base: Neighborhood, projects: Project[]) {
       !['west','east'].includes(map.ramp.side))) throw new Error('Ramp requires a connected approach road')
   let homes = 0, housingPlaces = 0, servicePlaces = 0, upkeep = 0
   const sites = map.buildings.map(b => {
-    const distance = network ? network.entrance(b.entrance) : reached.get(b.entrance)
+    const steps=network?frontage(map,b).flatMap(i=>reached.has(i)?[reached.get(i)!+1]:[]):[]
+    const distance=network?(steps.length?Math.min(...steps):undefined):reached.get(b.entrance)
     const connected = distance !== undefined
     const places = money(money(b.homes) * money(b.placesPerHome))
     money(b.servicePlaces)

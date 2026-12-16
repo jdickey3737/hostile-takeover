@@ -6,7 +6,7 @@ The first test exposed unclear prices, repeated taps deleting plans, difficulty 
 
 | Rank | Work and owner | Acceptance check |
 |---|---|---|
-| P0 · 1 | **Teach the first complete cycle.** The scenario sets available orders and action limits. The map and construction engines own access, rotation and completion. | Starting from the park alone, a new player connects a street, places homes, sees a move-in and identifies the first tax receipt without verbal help. Test a misplaced entrance and a skipped month too. |
+| P0 · 1 | **Teach the first complete cycle.** The scenario sets available orders and action limits. The map and construction engines own access, rotation and completion. | Starting from the park alone, a new player connects a street, places homes, sees a move-in and identifies the first tax receipt without verbal help. Test a diagonal street connection and a skipped month too. |
 | P0 · 2 | **Make spending and failure legible.** Treasury and reports own balances and holds. Keep placement previews, edit without deletion, item totals and the whole plan total. Explain the ending beside the result and show the shortfall. | Reconcile the displayed and charged amounts. Distinguish a normal checkpoint, final result and cash shortfall. Before commitment, flag cash risk. Next, include newly due upkeep and the remaining hold schedule in the warning. |
 | P0 · 3 | **Calibrate the opening.** Economy owns recurring bills, taxes and construction prices. Compare street prices and fixed costs with the same seeds and plans. | Compare time to first surplus, free cash, frequency of early endings and paths to both practice goals. Include a low-spend control, poor access and losing the merchant bid. Check that funding a challenge can coexist with a viable town. |
 | P1 · 4 | **Make growth depend on choices.** Housing, household and business modules own arrivals, rents, shop viability, jobs and spending. | Replace the tutorial applicant queue with choices among suitable homes and routes. Test a vacant shop, an unprofitable tenant and shoppers crossing a boundary. Explain why someone stayed or moved using actual results. |
@@ -19,7 +19,7 @@ The first test exposed unclear prices, repeated taps deleting plans, difficulty 
 
 - A zero-resident town has no property-tax base. Test the proposed 5–10% operating margin **after first occupancy**, and measure how many months the initial treasury can fund before then. Keep one-time projects, deposits and guarantees separate from operating income.
 - The park trial uses $150 per street cell, $9,000 cash and reduced overhead. Treat those as experimental values. The old $700 street and 30-resident scenario remain useful comparisons. Avoid repricing every asset in the same test.
-- The first two months allow two orders each. Homes and streets open together, Market Hall follows in month two, and the full three-action menu opens in month three. The gate at D7 is a tutorial constraint. Try more entrance options if players read it as a required city design.
+- The first two months allow two orders each. Homes and streets open together, Market Hall follows in month two, and the full three-action menu opens in month three. Any edge of the park may start the street network. Any side of a building can receive street access.
 - A park supplies a common landmark. The starter allowance of 12 service places stands in for basic coverage. Later, evaluate clinics and fire stations by travel time and capacity, with administration shared at the municipal level.
 - Keep simultaneous resolution and one authoritative ledger. Show certain costs and prerequisites before settlement. Reveal demand, migration and rival decisions afterward. Generated stories can describe recorded results without deciding them.
 
@@ -37,7 +37,7 @@ See the [simulation contracts](simulation.md), [economy rules](economy.md), [pri
 
 | When | What residents need | First meaningful choice | Evidence to show |
 | --- | --- | --- | --- |
-| Before occupancy | Suitable housing, reliable access and basic utilities | Place connected homes and keep enough cash for upkeep | Entrance, occupancy, next month's cost and first tax date |
+| Before occupancy | Suitable housing, reliable access and basic utilities | Place connected homes and keep enough cash for upkeep | Street access, occupancy, next month's cost and first tax date |
 | First households | Groceries and access to work | Offer retail space to a grocer or co-op, or allow outside shopping where a route exists | Unfilled shopping trips, purchases leaving town, jobs and vacancies |
 | From day one | Emergency medical and fire response | Begin with contracted regional coverage. Improve access, coordinate mutual aid or fund a local station as routes slow | Travel time, calls exceeding the response target and contract cost |
 | As routine care demand grows | Primary care | Share a nearby clinic, contract visiting care or build a local clinic | Appointment waits, travel time and healthcare access by neighborhood |

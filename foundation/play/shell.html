@@ -67,6 +67,8 @@ dialog.placing{width:min(96vw,590px);max-height:96dvh;padding:14px}
 #logFilter{display:flex;justify-content:space-between;align-items:center;background:white;position:sticky;top:0;padding:6px 0}
 #logList h3{font-size:15px;background:#e2eee9;padding:8px;border-radius:6px}
 dialog:has(#logList) .top{position:sticky;bottom:0;background:white;padding:6px 0}
+#housing{margin:6px 0;font-size:13px;background:#e9efeb;border-radius:8px;padding:9px 11px}
+#housing summary{color:#155c51}#housing .row{font-size:12px;margin:6px 0}#housing b{text-align:right}
 </style>
 <header><strong>HOSTILE TAKEOVER</strong><div class="line"><button id="help">How to play</button><button id="reset">Restart</button></div></header>
 <main>
@@ -78,6 +80,7 @@ dialog:has(#logList) .top{position:sticky;bottom:0;background:white;padding:6px 
 <aside>
 <div class="line"><div><div class="sub" id="month"></div><h1>Elm Heights</h1><button id="layoutName"></button></div><button id="reports">Reports</button></div>
 <div id="numbers" class="metrics"></div>
+<details id="housing" hidden></details>
 <div id="goal" class="info"></div><div class="loglinks"><button id="goals">Goals &amp; requirements ↗</button><button id="logButton">Town log ↗</button></div>
 <section id="latest" aria-label="Latest town events" aria-live="polite"></section><div id="event"></div><div id="work"></div>
 <div id="planning">

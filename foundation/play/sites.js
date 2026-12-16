@@ -5,16 +5,16 @@ function placeSite(id){
  const others=save.orders.filter(t=>t!==original)
  const p=draft(game,others),d=p.reserved
  const occupied=new Set([...approachCells,...d.map.buildings.flatMap(b=>b.lots),...d.map.roads.flatMap(r=>roadCells(layout,r))])
- if(parkGame(game)){occupied.add(gate);occupied.add(87)}
+ if(parkGame(game))occupied.add(87)
  const template=footprint(order.project),base=template.cells[0]
  const w=template.cells.filter(i=>Math.floor(i/12)===Math.floor(base/12)).length,h=template.cells.length/w
  let cell=base,rotation=0,proposal
  function preview(at,r){
   const project=positionProject(order.project,at,r)
   const f=footprint(project),blocked=f.cells.filter(i=>occupied.has(i))
-  const entry=project.entrance
-  const connected=neighbors(d.map,entry).some(a=>d.access.includes(a.to))
-  return {f,blocked,entry,connected}
+  const edges=frontage(d.map,project)
+  const connected=edges.some(i=>d.access.includes(i))
+  return {f,blocked,edges,connected}
  }
  // Prefer a site with access. An old save can still contain a bare catalog ID.
  if(original?.includes('@'))[cell,rotation]=original.split('@')[1].split(':').map(Number)
@@ -25,7 +25,7 @@ function placeSite(id){
    const a=preview(i,r)
    if(a.blocked.length)continue
    // A west-side block can face the park gate even before the first street is drawn.
-   const besideGate=parkGame(game)&&id==='infill'&&a.entry===gate-1
+   const besideGate=parkGame(game)&&id==='infill'&&i===60&&r===3
    const score=(a.connected?8:0)+(besideGate?4:0)+(i===base?2:0)+(r===0?1:0)
    if(score>best){cell=i;rotation=r;best=score}
   }
@@ -33,7 +33,7 @@ function placeSite(id){
  const pending=[...game.towns[0].work,...p.chosen.filter(o=>o.project).map(o=>({id:o.id,due:game.opening.turn+o.months-1}))]
  const markup='<div class="row"><b id="dimensions"></b>'+'<button id="spin" title="Rotate clockwise (R)">↻ Rotate</button>'+'</div>'+
   '<svg id="plot" tabindex="0" role="group" aria-label="Placement grid. Move with arrow keys, rotate with R." viewBox="-37 -37 640 640">'+axes()+grid(d,pending,marketText())+'<g id="ghost"></g></svg>'+
-  '<p>Drag to move or tap to set the top-left corner. The dot marks the entrance.'+'</p><div id="fit" role="status"></div>'
+  '<p>Drag to move or tap to set the top-left corner. Any side can touch a connected street.'+'</p><div id="fit" role="status"></div>'
  dialog(order.name,markup,(original?'Update':'Plan')+' · '+orderPrice(order),()=>{
   draft(game,proposal);save.orders=proposal;render()
  },'Cancel')
@@ -43,11 +43,11 @@ function placeSite(id){
   rotation=r
   const width=r%2?h:w,height=r%2?w:h
   cell=Math.max(0,Math.min(12-width,x))+12*Math.max(0,Math.min(12-height,y))
-  const {f,blocked,entry,connected}=preview(cell,r)
+  const {f,blocked,edges,connected}=preview(cell,r)
   const token=id+'@'+cell+':'+r
   proposal=original?save.orders.map(t=>t===original?token:t):[...others,token]
   let issue=''
-  if(blocked.length)issue=blocked.some(i=>approachCells.includes(i))?'D9–D12 are reserved for the highway access road.':'Red cells are taken. Move to open land.'
+  if(blocked.length)issue=blocked.includes(87)&&parkGame(game)?'Keep D8 open for the highway link.':blocked.some(i=>approachCells.includes(i))?'D9–D12 are reserved for the highway access road.':'Red cells are taken. Move to open land.'
   else try{draft(game,proposal)}catch(e){issue=e.message}
   $('accept').disabled=!!issue
   $('dimensions').textContent=f.size+' · '+f.range
@@ -55,12 +55,12 @@ function placeSite(id){
   $('ghost').innerHTML=f.cells.map(i=>{
     const c=blocked.includes(i)?'#bc221b':tone
     return '<rect x="'+(i%12*50+2)+'" y="'+(Math.floor(i/12)*50+2)+'" width="46" height="46" rx="4" stroke="'+c+'" stroke-width="4" fill="'+c+'" fill-opacity=".52"/>'
-  }).join('')+circle(entry%12*50+25,Math.floor(entry/12)*50+25,15,'white')+circle(entry%12*50+25,Math.floor(entry/12)*50+25,9,tone)
+  }).join('')+edges.filter(i=>d.access.includes(i)).map(i=>'<rect x="'+(i%12*50+4)+'" y="'+(Math.floor(i/12)*50+4)+'" width="42" height="42" fill="none" stroke="#52fed8" stroke-width="5"/>').join('')
   $('fit').style.color=issue?'#a42c20':tone
   const starter=parkGame(game)&&id==='infill'
   $('fit').textContent=issue||(connected
    ?starter?'Connected. Three families can move in this month.':'Connected to the street network.'
-   :starter?'Plan a street from D7 to the dot so families can move in.':'Idle until a street reaches the dot. Upkeep still applies.')
+   :starter?'Run a street beside the park and homes for move-in.':'Idle until a street reaches a side. Upkeep still applies.')
  }
  function spin(){update(cell%12,Math.floor(cell/12),(rotation+1)%4)}
  $('spin').onclick=spin
@@ -132,7 +132,7 @@ function inspectMarket(){
  const d=develop(game.opening.seats[0].neighborhood,[])
  const highlight='<rect x="'+(b.x+3)+'" y="'+(b.y+3)+'" width="'+(b.w-6)+'" height="'+(b.h-6)+'" rx="6" stroke="#007765" stroke-width="7" fill="none"/>'
  const tip=queued('coop')?'The planned co-op will reserve this storefront when you end the month.':
-  !a.connected?'Connect the entrance to a street to open for business.':
+  !a.connected?'Connect any side to a street to open for business.':
   !a.available?'This storefront is already taken.':game.opening.turn<=bidMonth(game)?
   'The grocer can use this building. No construction needed. A bid improves your chances. The grocer chooses one town at the end of month '+bidMonth(game)+'.':'A co-op could use this storefront.'
  dialog('Market Hall · '+f.range,'<svg viewBox="-37 -37 640 640" style="display:block;width:100%;max-height:43vh">'+axes()+grid(d,[],marketText())+highlight+'</svg>'+
@@ -180,7 +180,7 @@ function drawStreets(){
     return rect(x+2,y+2,46,46,error?'#ad3927':access.includes(i)?'#007762':'#ac650e',6)+circle(x+25,y+25,5,'white')
   }).join('')+(cursor===null?'':'<rect x="'+(cursor%12*50+3)+'" y="'+(Math.floor(cursor/12)*50+3)+'" width="44" height="44" stroke="'+(blocked?'#bf2c24':'#132e35')+'" stroke-width="5" fill="none"/>')
   $('fit').style.color=error||blocked?'#a42c20':isolated?'#975008':'#006556'
-  $('fit').textContent=error||(blocked?'Occupied or reserved. Only open cells are added.':!n?(firstStreet?'Start at D7. Add D8 to reach the future access road.':'Choose open cells anywhere on the grid.'):isolated?isolated+' isolated. Join amber cells to a connected street.':'All selected cells connect to the street network.')
+  $('fit').textContent=error||(blocked?'Occupied or reserved. Only open cells are added.':!n?(firstStreet?'Start on any outlined cell beside the park.':'Choose open cells anywhere on the grid.'):isolated?isolated+' isolated. Join amber cells to a connected street.':'All selected cells connect to the street network.')
  }
  function mark(i){
   if(!taken.has(i)){if(erase)selected.delete(i);else selected.add(i)}

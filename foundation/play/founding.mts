@@ -29,6 +29,7 @@ export function preparePark(o:Opening,start:number){
   const map:Neighborhood=o.seats[0].neighborhood!
   map.anchor=gate
   map.allowEmptyRoads=true
+  map.streetFrontage=true
   map.roads=[]
   map.buildings=[{kind:'building',id:'park',type:'park',lots:[52,53,54,64,65,66,76,77,78],entrance:76,
     homes:0,placesPerHome:0,upkeep:5000,servicePlaces:12}]

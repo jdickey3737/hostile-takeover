@@ -4,12 +4,12 @@ Open [Play.html](../../Play.html) in a browser. Choose up to three orders, revie
 
 ## Central Park opening
 
-New games begin with $9,000, a 3×3 park at E5–G7 and no residents or roads. A 12×12 grid has four nearest central positions for an odd-width park. This one keeps D7 beside the entrance and the highway approach at D9–D12. In-progress older saves retain their rules until Restart.
+New games begin with $9,000, a 3×3 park at E5–G7 and no residents or roads. A 12×12 grid has four nearest central positions for an odd-width park. The first street may touch any side of the park. D8 is reserved for a street leading to the highway approach at D9–D12. Older turns replay under their original rules.
 
 | Month | Available actions | What to try |
 | --- | --- | --- |
-| 1 | Two orders, homes and a street plan | Place either first. Connect the entrance to D7 for the first arrivals at month end. Multiple street cells use one action. |
-| 2 | Two orders across homes, streets and Market Hall | Turn entrance dots toward a connected street. The first homes and market each take one close. |
+| 1 | Two orders, homes and a street plan | Place either first. Link the park and homes with a street for the first arrivals at month end. Multiple street cells use one action. |
+| 2 | Two orders across homes, streets and Market Hall | Place any side alongside a connected street. The first homes and market each take one close. |
 | 3 | Three orders and wage tax controls | A connected market can bid for the grocer. Duplexes take three closes. Services and ramps take two. |
 | 4 | First checkpoint | Reach 9 residents with positive recurring income. A co-op can lease an empty market. This is the last possible Northgate start, requiring the optional months to finish. |
 | 5–6 | Optional extension | Aim for 28 residents with a surplus. Add service capacity, connected duplexes and a highway ramp. |
@@ -18,7 +18,7 @@ Water, power, sewer and waste collection need no map tiles or actions. Budget in
 
 New games have three local applicant households of two to four people and eight outside households of one to three. Their mix and surnames follow the game seed. Each household keeps its name when moving. Older games with completed rounds keep their original roster and goals. These are separate from rival migration. The first households require connected homes. Outside applicants also require a ramp, duplexes and service capacity. They pay taxes starting the month after arrival. A connected park provides a provisional service allowance for 12 residents. A service center adds 33 places. Rival towns keep established layouts in this training scenario. These are experimental rules for rehearsing construction and cash flow. See [playtest priorities](../../docs/architecture/playtest-priorities.md).
 
-Select homes (3×3), duplexes (4×3), Market Hall (4×4), a service center (3×3) or a street (one cell wide). Tap the grid or drag the footprint. Rotate a building with R or the Rotate button. Arrow keys move one cell. The entrance dot must be next to a connected street for the site to operate. Amber warns of idle upkeep. Red blocks placement. Use Edit site to revise an order before ending the month.
+Select homes (3×3), duplexes (4×3), Market Hall (4×4), a service center (3×3) or a street (one cell wide). Tap the grid or drag the footprint. Rotate a building with R or the Rotate button. Arrow keys move one cell. One cell sharing an edge with a connected street serves the entire block, regardless of rotation. A diagonal corner or isolated road does not count. Amber warns of idle upkeep. Red blocks placement. Use Edit site to revise an order before ending the month.
 
 Goals & requirements checks the practice goal and Northgate challenge against the current game. The [earlier Ward benchmarks](../../docs/architecture/land.md) are shown as provisional Village targets. Satisfaction and promotions are outside this rehearsal.
 
@@ -31,3 +31,5 @@ Run `node foundation/play/build.mts` with Node 26 to recreate the offline page. 
 **Extend street** opens the current street plan. Tap or drag to add cells anywhere, including separate branches. Begin on a selected cell to erase. With the grid focused, use arrows and Space to toggle cells. All selected cells take one action together at $150 per cell in new games. Review the total and confirm to update the draft. Cancel keeps the previous selection. Remove street plan drops the entire pending order.
 
 **Town log** lists settled events by month, newest month first. Filter by residents, construction, business, services, rivals or budget when present. Household moves are individual entries. Repeated trips, purchases and shifts are summarized. Replaying a saved game rebuilds the log without duplicating entries. Restart starts a separate history.
+
+**Residents per home** shows the named household in each finished unit. Grid and Activity show the resident count per home and a dash for vacancies. Each 3×3 home block contains a cottage, a two-storey house and a three-storey house. Each holds up to four residents. Appearance stays fixed when households move.

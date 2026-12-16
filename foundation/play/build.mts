@@ -14,7 +14,8 @@ const section=(a:string,b:string)=>{
   return study.slice(start,end)
 }
 const map=section('const circle=(x,y,r,c)','const regions=JSON.parse')+
-  'function activityMap(v,data){\n'+section(' const txt=(x,y,t,c=', ' const b=budgets.find')+' return out\n}\n'
+  'function activityMap(v,data){\n'+section(' const txt=(x,y,t,c=', '     const duplex=b.type')+
+  '     out+=homeTiles(b,site.residents,x,y,w,h)\n'+section("   }else if(b.id==='market'){", ' out+=rect(217,516,365,68')+' return out\n}\n'
 const renderer=read('../visual/town.mjs').replace('export function renderTown','function renderTown')
 const source=[game,renderer,map,read('sites.js'),read('ui.js')].join('\n').replace(/[ \t]+$/gm,'')
 writeFileSync(new URL('../../Play.html',import.meta.url),read('shell.html').replace('/* GAME */',()=>source))

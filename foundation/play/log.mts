@@ -57,7 +57,7 @@ export function townEvents(before:Game,after:Game,plan:ReturnType<typeof draft>,
   }
   for(const w of plan.pending)add('Construction',titles[w.id]+(w.started===m?' started':' under construction')+' · due month '+w.due+'.')
   for(const id of report.construction?.restored??[])add('Construction',titles[id]+' gained street access.')
-  for(const id of report.construction?.disconnected??[])add('Construction',titles[id]+' is idle. Connect its entrance to a street.')
+  for(const id of report.construction?.disconnected??[])add('Construction',titles[id]+' is idle. Run a connected street along any side.')
   if(plan.co)add('Business','Co-op signed a lease. Trading starts in month '+(m+1)+'.')
   if(town.tenant&&(town.tenant==='Co-op'?before.towns[0].lease===m:before.towns[0].tenant==='Grocer'&&before.history.at(-1)?.news.some(s=>s.includes('secured the grocer'))))
     add('Business','The '+town.tenant.toLowerCase()+' opened in Market Hall.')

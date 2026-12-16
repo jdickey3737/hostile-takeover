@@ -129,3 +129,35 @@ test('original park saves replay the former population and goals',()=>{
   assert.equal(practiceTarget(g,false),12)
   assert.equal(practiceTarget(g,true),36)
 })
+
+test('all rotations of a home block work on each of the four park edges and route trips',()=>{
+  // A single street cell touches both blocks. No special entrance alignment.
+  for(const [street,home] of [[75,60],[55,56],[41,4],[89,100]]){
+    for(let turn=0;turn<4;turn++){
+      const first=closeMonth(fresh(),['street@'+street,'infill@'+home+':'+turn],9)
+      assert.equal(first.history[0].residents,9)
+      const second=closeMonth(first,[],9)
+      assert.equal(second.history[1].property,27000)
+      const activity=activityNow(second)
+      assert.equal(activity.loads[street],3)
+      assert.deepEqual(activity.sites.find(s=>s.id==='infill')?.residents,[2,3,4])
+    }
+  }
+})
+
+test('corners and isolated streets do not supply access, adding the missing link restores it',()=>{
+  // A4–C6 touches D7 diagonally. C3 lies on a separate street.
+  const idle=closeMonth(fresh(),['street@26,75','infill@36:0'],9)
+  assert.equal(idle.history[0].residents,0)
+  const now=closeMonth(idle,['street@63'],9)
+  assert.equal(now.history[1].residents,9)
+  assert.equal(activityNow(closeMonth(now,[],9)).loads[63],3)
+})
+
+test('market, service center and duplexes use the entire edge',()=>{
+  let g=closeMonth(fresh(),['street@15,27,39,51,63,75,87'],9)
+  g=closeMonth(g,['market@88:0'],9)
+  assert.ok(marketStatus(g).available)
+  const view=draft(g,['services@4:2','duplex@0:1']).reserved
+  for(const id of ['services','duplex'])assert.ok(view.sites.find(s=>s.id===id)?.connected)
+})
