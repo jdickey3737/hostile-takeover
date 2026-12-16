@@ -4,13 +4,43 @@ Open **Hostile Takeover.html** from the repository root in a browser. The game r
 
 ## Build first, then expand
 
-Four towns begin with protected 5 × 5 neighborhoods on a 33 × 33 map. Adjacent town halls are 20 squares apart, leaving exactly 15 unclaimed squares between the edges of the nearest allotments. Town hall occupies the center. Tap any + square to place a permanent project. Housing beside a park improves satisfaction. A neighboring workshop creates noise. Transit improves the prospects of nearby private businesses. A market without customers can remain empty. Each permanent project yields $85 in property taxes each round and carries its own upkeep.
+Four towns begin with protected 5 × 5 neighborhoods on a 33 × 33 map. Adjacent town halls are 20 squares apart, leaving exactly 15 unclaimed squares between the edges of the nearest allotments. Town hall occupies the center. Tap any + square to place a permanent project. Housing beside a park improves satisfaction. A neighboring workshop creates noise. Transit improves the prospects of nearby private businesses. A market without customers can remain empty. All projects on the grid carry upkeep. Streets produce no property tax. Single homes pay by occupancy. Each other permanent project generates $85 per round.
 
 Finish all 25 home squares before expanding. The following planning round opens unclaimed land sharing an edge with your territory. No diagonal jumps, building chains in one turn or entering a rival’s allotment. A program, contract or planned order never fills a square. Outside construction includes a land fee, any early expansion fee and an optional premium. Highest premium wins with a seeded tiebreak. Losing bids release all reserved money.
 
+## Housing, services and traffic
+
+The first 200 residents already have homes, services and local travel. Try single homes, a service center and a street on three different squares sharing an edge with town hall. Tap **Population limit** to compare the planned capacities and choose a target. Migration stops at the lowest of connected housing, civic capacity and transport capacity. People still decide whether to come.
+
+| Block | Cost | Places | Tradeoff |
+|---|---:|---:|---|
+| Single homes | $1,300 | 12 | Three homes pay up to $270 per round |
+| Duplexes | $1,800 | 24 | Lower rents improve affordability |
+| Apartments | $3,000 | 56 | Need town hall or an existing business building within two blocks |
+| Luxury condos | $5,100 | 84 | From City, need both town hall and an existing station within two blocks. Reduce affordability and earn a levy |
+
+Ward adds five places per housing square. After the initial 200 places fill, estimate occupancy proportionally across connected new housing before migration. Each whole occupied single home pays $90 per round, independent of the local tax rate. Condos pay an extra $8 per estimated resident. The budget shows current estimates and the journal records actual collections.
+
+| Service | Covered initially | Added per connected building |
+|---|---:|---:|
+| Service center | 200 | 45, then 55 from Borough |
+| School | 220 | 120 |
+| Clinic | 240 | 100 |
+| Fire station | 280 | 150 |
+
+Every row must cover the target. At 341 people a Borough needs three centers, two schools, two clinics and one fire station. Duplicate facilities count. A disconnected building costs upkeep and provides no capacity.
+
+### Reading the grid
+
+Each street costs $700 and adds 40 trips. Connect streets by shared edges back to town hall or a station. Buildings can face town hall or any connected street. Each $2,800 transit station connects directly to the center, adds 85 trips and serves buildings within two horizontal or vertical steps, including one step each way. Streets still need a continuous connection.
+
+Select **Traffic** on the map. Green lots have building access. An exclamation mark identifies disconnected construction. Percentages show planned routes at current occupancy using recent visits. Click a road or station for counts. The planner can also estimate traffic at a target population up to supported capacity.
+
+The model routes new residents to the nearest hub, gives priority to direct walking or station access, and splits equal routes. Visits are spread across connected parks and business sites. Flows merge along shared streets. A fully occupied 56-place apartment feeding a single street creates 140% load. Two equally short routes carry 28 trips each at 70%. The worse of citywide travel demand and the busiest link affects mobility and road safety. Residential congestion makes destinations less appealing to visitors. This is a daily estimate with no individual vehicle simulation.
+
 ## When is expansion affordable?
 
-You start zoomed in. Use **Fit map** to compare all four towns, or **Find home** to return. The new board uses a separate browser save slot so previous 3 × 3 saves remain untouched.
+You start zoomed in. Use **Fit map** to compare all four towns, or **Find home** to return. The new board uses a separate browser save slot so previous saves remain untouched.
 
 Even with unlimited money, filling 24 lots takes at least eight planning rounds. After filling, hold at least 95% service capacity relative to the closing population and $4,000 cash for two consecutive full rounds. Count cash after costs and before the promotion grant. A lapse resets the streak. The town can pay a $3,000 early fee per new square while unprepared. This fee is independent of the stage-based land price and any bid premium. Rivals wait for readiness.
 

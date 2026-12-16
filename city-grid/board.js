@@ -29,6 +29,22 @@ function structure(k,accent){
      poly([[x+13,y-35],[x+23,y-39],[x+39,y-25],[x+29,y-21]].join(' '),'#f38a52')
    }
    tree(69,82)
+ }else if(k===21){
+   for(const x of [10,41]){
+     block(x,80,31,12,33,'#f5bd80','#b16e46','#855b55')
+     poly([[x,47],[x+15,30],[x+31,47]].join(' '),'#964934')
+     block(x+11,80,9,2,15,'#34575c','#253c47','#fff',false)
+   }
+ }else if(k===22||k===23){
+   const luxe=k===23
+   block(16,86,48,18,luxe?71:52,luxe?'#73c5d1':'#d99161','#396475')
+   if(luxe)block(26,15,22,8,8,'#d6f5ed','#548092','#fff',false)
+   for(let y=76;y>(luxe?16:35);y-=20)block(13,y,54,4,3,'#f5e4ba','#725c4a','#fff',false)
+ }else if(k>=18&&k<=20){
+   block(12,82,56,17,41,['#e0ae53','#299887','#bc4635'][k-18],'#55606a')
+   if(k===18)poly('9,41 40,21 70,41','#6a5046')
+   if(k===19)shapes.push('<path d="M40 46v29M26 60h28" stroke="white" stroke-width="8"/>')
+   if(k===20)for(let x of [18,43])block(x,82,19,2,23,'#ebdfa9','#635456','#fff',false)
  }else if(k===11){
    block(13,76,57,19,29,'#76a6ad','#406474','#265567')
    block(20,53,40,8,8,'#fed35c','#c98735','#ffed93',false)
@@ -51,7 +67,17 @@ function structure(k,accent){
  }
  return '<svg class="building" viewBox="0 0 100 100" aria-hidden="true">'+shapes.join('')+'</svg>'
 }
-function board(g,orders,labels,selected){
+function street(g,q,id,orders){
+ const endpoints=City.neighbors(g,q).filter(v=>{
+   const planned=id===g.seat&&orders.find(a=>a.site===v.i)
+   return planned?City.fixed(planned.k):v.owner===id&&v.k!==null
+ })
+ const path=endpoints.map(v=>'M50 50L'+(50+50*(v.x-q.x))+' '+(50+50*(v.y-q.y))).join('')||'M35 50H65'
+ return '<svg class="building" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="'+path+'" stroke="#4e5960" stroke-width="31" stroke-linecap="square"/><path d="'+path+'" stroke="#f8d571" stroke-width="3" stroke-dasharray="8 5"/></svg>'
+}
+function board(g,orders,labels,selected,traffic){
+ const net=City.network(g,g.seat,orders)
+ const loads=new Map(traffic?City.traffic(g,g.towns[g.seat],net).links.map(e=>[e.i,e.load]):[])
  const active=g.seat,free=City.expanded(g,active)
  return g.sites.map(q=>{
    let queued=orders.find(a=>a.site===q.i),k=queued?queued.k:q.k
@@ -65,7 +91,14 @@ function board(g,orders,labels,selected){
       if(side?.owner!==id)style+='border-'+edge+':max(1px,calc(3px * var(--inv))) solid '+color+';'
    }
    let name=q.name+' · '+(owned?City.towns[id]+' · ':'')+type
-   let mark=k!==null?structure(k,color):open?'<i>+</i>':''
+   let mark=k===17?street(g,q,id,orders):k!==null?structure(k,color):open?'<i>+</i>':''
+   if(seat&&net.offline.some(v=>v.i===q.i)){mark+='<b class="jam">!</b>';name+=' · No access'}
+   if(loads.has(q.i)){
+     const load=loads.get(q.i),pct=Math.round(load*100)+'%'
+     mark+='<b class="jam '+(load>1?'':load>.8?'busy':'clear')+'">'+pct+'</b>'
+     name+=' · Traffic '+pct
+   }
+   if(traffic&&open&&net.access.includes(q.i))classes+=' reachable'
    let tag=k===-1&&g.turn<4?'<span class="tag">'+City.towns[id]+(seat?' · YOU':'')+'</span>':''
    return '<button class="'+classes+'" data-act="site:'+q.i+'" title="'+name+'" aria-label="'+name+'" style="'+style+'">'+mark+tag+(labels?'<small>'+q.name+'</small>':'')+'</button>'
  }).join('')

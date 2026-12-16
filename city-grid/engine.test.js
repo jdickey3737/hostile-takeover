@@ -44,7 +44,7 @@ test('no expansion until close 8, then two complete stable rounds remove the fee
  assert.throws(()=>next(g,[at(6,9,26),at(6,10,26)]),/edge/)
  const outside=at(6,9,26),early=next(g,[outside])
  assert.equal(early.sites[outside.site].owner,0)
- assert.equal(early.towns[0].report.ledger[0][1],-2600-C.land(g.towns[0])-3000)
+ assert.equal(early.towns[0].report.ledger[0][1],-C.cost[6]-C.land(g.towns[0])-3000)
  g=next(g)
  assert.equal(g.towns[0].ready,1)
  const poor=structuredClone(g)
@@ -52,24 +52,31 @@ test('no expansion until close 8, then two complete stable rounds remove the fee
  assert.equal(C.resolve(poor,{turn:10,tax:0,orders:[]}).towns[0].ready,0)
  g=next(g)
  assert.equal(C.rush(g.towns[0]),0)
- assert.equal(C.order(g,0,outside).fee,2600+C.land(g.towns[0]))
+ assert.equal(C.order(g,0,outside).fee,C.cost[6]+C.land(g.towns[0]))
  const strained=structuredClone(g)
  strained.towns[0].pop=1000
  strained.towns[0].build.push(...Array(20).fill(6))
  assert.equal(next(strained).towns[0].ready,0)
 })
 test('a self-financed neighborhood can qualify, expand and reach all ten stages',()=>{
- const layout=[[6,7,5,6,7],[6,11,0,6,7],[7,6,-1,7,6],[5,7,6,5,7],[7,6,7,7,7]]
- const queue=layout.flatMap((row,y)=>row.map((k,x)=>at(k,x+4,y+24))).filter(a=>a.k>=0)
- queue.splice(8,0,{k:12})
+ const queue=[
+   at(11,5,26),at(22,5,25),at(5,4,25),
+   at(11,7,26),at(18,6,25),at(7,5,24),
+   at(19,7,27),at(0,5,27),{k:12},
+   at(5,6,27),at(21,7,25),at(7,7,24),
+   at(17,8,26),at(5,8,25),at(6,5,28),
+   at(17,4,26),at(17,4,27),at(17,8,27),
+   at(7,4,28),at(7,4,24),at(7,6,28),
+   at(11,6,24),at(20,8,28),at(7,8,24),at(11,7,28)
+ ]
  let g=C.newGame(),levels=new Set([0])
  while(g.turn<=20){
-   let orders=[8,12,16].includes(g.turn)?[{k:12}]:[]
+   let orders=[7,11,15].includes(g.turn)?[{k:12}]:[]
    while(queue.length&&orders.length<C.actions(g.towns[0])){
-     if(C.order(g,0,queue[0]).fee+C.plan(g,0,orders).reduce((n,o)=>n+o.fee,0)>g.towns[0].cash)break
+     if(C.order(g,0,queue[0]).fee+C.plan(g,0,orders).reduce((n,o)=>n+o.fee,0)+1000>g.towns[0].cash)break
      orders.push(queue.shift())
    }
-   if(g.turn===17){
+   if(g.turn===19){
      assert.equal(C.rush(g.towns[0]),0)
      orders.push(at(5,9,26))
    }
@@ -118,4 +125,47 @@ test('influence follows actual away trips, excludes locals and expires',()=>{
  g=next(next(next(g)))
  assert.equal(g.towns[0].reach.length,3)
  assert.equal(C.influence(g,0,1).visits,g.towns[0].reach.reduce((a,r)=>a+r[1].visits,0))
+})
+test('connected services are cumulative and each threshold is inclusive',()=>{
+ const g=C.newGame(),base=g.towns[0].net
+ assert.deepEqual(C.requirements(base,200).map(s=>s.required),[0,0,0,0])
+ for(const s of base.limits){
+   assert.equal(C.requirements(base,s.base).find(v=>v.k===s.k).missing,0)
+   assert.equal(C.requirements(base,s.base+1).find(v=>v.k===s.k).missing,1)
+ }
+ const n=C.network(g,0,[at(11,5,26),at(5,5,25),at(5,4,26),at(22,6,25),at(19,4,24)])
+ assert.equal(n.growth,220)
+ assert.deepEqual(C.requirements(n,341).map(s=>s.missing),[2,2,2,1])
+ assert.equal(n.offline[0].k,19)
+ const open=C.network(g,0,[at(11,5,26),at(5,5,25),at(5,4,26),at(22,6,25),at(18,5,27)])
+ assert.equal(open.growth,240)
+})
+test('housing zoning, affordability and occupied single-home tax',()=>{
+ let g=C.newGame()
+ assert.match(C.order(g,0,at(22,4,24)).error,/business/)
+ assert.match(C.order(g,0,at(23,6,25)).error,/City/)
+ assert.equal(C.network(g,0,[at(21,6,25)]).affordability,5)
+ assert.equal(C.network(g,0,[at(6,4,24)]).singleHomes,0)
+ g=next(g,[at(6,6,25),at(5,7,26),at(17,5,26)])
+ const t=g.towns[0],ledger=Object.fromEntries(t.report.ledger)
+ assert.equal(ledger['Single-home property tax'],0)
+ assert.equal(ledger['Other property taxes'],85)
+ t.pop=t.net.homes
+ assert.equal(C.propertyTax(t).income,270)
+ assert.equal(Object.fromEntries(next(g).towns[0].report.ledger)['Single-home property tax'],270)
+ t.stage=3
+ assert.match(C.order(g,0,at(23,6,27)).error,/transit/)
+ g=next(g,[at(11,5,27)])
+ assert.equal(C.order(g,0,at(23,6,27)).error,undefined)
+})
+test('equal routes split traffic, gaps break streets and a station bypasses congestion',()=>{
+ const g=C.newGame(),t=g.towns[0],street=at(17,5,26),home=at(22,5,25)
+ const flow=orders=>C.traffic(g,t,C.network(g,0,orders),0,256)
+ assert.equal(flow([home,street]).peak,1.4)
+ assert.deepEqual(flow([home,street,at(17,6,25)]).links.map(e=>e.trips),[28,28])
+ assert.equal(flow([home,street,at(11,5,24)]).links.find(e=>e.k===17).trips,0)
+ const tail=[at(17,4,26),at(7,4,25)]
+ assert.equal(C.network(g,0,tail).offline.length,2)
+ assert.deepEqual(flow([...tail,street]).links.map(e=>e.trips),[0,0])
+ assert.deepEqual(C.traffic(g,t,C.network(g,0,[...tail,street]),60).links.map(e=>e.trips),[60,60])
 })

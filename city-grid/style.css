@@ -161,3 +161,13 @@ h1{font-size:25px}
 #markers .cell .building{filter:none}
 #world.overview .cell small{font-size:1.7cqw}
 #atlas .toolbar,#atlas .key,#atlas .zooms{z-index:6}
+.capacity{background:#e7efef}
+.capacities{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:8px 0}
+.capacities span{padding:7px 2px;background:#f8faf6;text-align:center;border-radius:6px;font-size:11px;color:#345951}
+.capacities b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
+.capacities .limit{background:#ffe4ac;color:#694010}
+#markers .cell.reachable{background:#86dbae}
+.cell .jam{position:absolute;top:0;left:0;transform:scale(var(--inv));transform-origin:top left;background:#a02d22;color:white;border-radius:5px;font-size:12px;line-height:1.5;padding:0 4px;z-index:2}
+.cell .jam.clear{background:#11665c}
+.cell .jam.busy{background:#ffe396;color:#604516}
+.overview .cell .jam{display:none}
