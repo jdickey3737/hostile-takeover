@@ -1,6 +1,19 @@
 # Design decisions
 
-**First discussion for James and Nick**
+## Working rules for the next test
+
+These are proposals in the [unified draft](unified-design.md). Record joint decisions separately below.
+
+| Question | Proposed rule | Test |
+|---|---|---|
+| Who wins? | Seven ranked categories plus Legacy points and crisis deductions. | Can the mayor lose to a successful supplier? |
+| Who controls a purchased block? | Ownership transfers under the bid rules. Residents vote on jurisdiction. | Trace fees, taxes and votes after a sale. |
+| What follows an election loss? | The outgoing leader keeps assets and loses half a turn of actions, rounded in the player’s favor. | Can the former leader recover next round? |
+| What can rivals risk? | Equal cash stakes capped by free reserves. | Compare percentage growth with total population. |
+| What can a mayor decide? | Allocate the shared fund. Districts approve obligations. | Can one leader shift costs to a neighbor? |
+| What survives a season? | Turf identity, honors and archived maps. | Can newcomers compete on equal terms? |
+
+## James and Nick’s review
 
 Each of us can fill in a column independently. Compare the answers, then record a rule or an experiment in the last column. An empty cell means we haven’t decided yet.
 
@@ -26,4 +39,4 @@ Add a proposal with the player choice it creates and one way someone could abuse
 
 ## Agreed changes
 
-Record the date, the rule we chose, why we chose it and the result that would make us reconsider. Update the design draft once we agree.
+Record the date, the rule we chose, why we chose it and the result that would make us reconsider. Update the unified draft once we agree.
