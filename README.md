@@ -2,6 +2,10 @@
 
 Build a neighborhood people choose to live in. Compete for residents, visitors and influence.
 
+## [Game architecture · Design for review](docs/architecture/README.md)
+
+Start with the [map and City Hall](docs/architecture/player.md), then trace [simultaneous turns](docs/architecture/simulation.md), [money and employment](docs/architecture/economy.md) and [scaling to a million residents](docs/architecture/operations.md). These proposals are separate from the playable prototype.
+
 ## [First release · Two-hour match](docs/two-hour-match.md)
 
 Start fresh and crown a winner in one sitting. The first timing experiment uses 24 simultaneous rounds, including time for negotiation, citizen decisions and a final comparison. The persistent world is a later edition.

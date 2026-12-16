@@ -1,0 +1,88 @@
+# Economic conditions, public finance and quality of life
+
+[Architecture home](README.md) · [City Hall](player.md) · [Round order](simulation.md)
+
+**Goal.** Residents have independent reasons to spend, work, save or move. A city needs reliable recurring revenue to sustain services. A city that attracts spending from elsewhere can raise both municipal receipts and local earnings, with different timing and beneficiaries.
+
+## Common regional conditions
+
+These are **proposed gameplay defaults**, not observed current statistics or inflation and employment targets for every city. Publish them in City Hall before the first order. Store them in the match's versioned scenario. All competitors use the same regional values at each opening.
+
+| Parameter | Initial playtest value | Interpretation |
+|---|---:|---|
+| Annual inflation | 2.0% | Baseline annual change in the general price level |
+| Regional unemployment | 5.0% | Share of the regional labor force seeking work without a job |
+| Budget periods per year | 12 | One round settles one monthly household budget. Development and construction have an explicitly accelerated clock |
+| Price index | 100 at the opening | One common base for comparing nominal and real amounts |
+| Employment search rate | 40% per round | Trial chance of a suitable unemployed regional worker finding outside work under normal conditions |
+
+### Inflation
+
+With annual rate *i*, multiply the prior index by *(1 + i)^(1/12)* at each monthly close. At 2%, that is about 0.1652% per round. The index reaches 102 after 12 closes and 104.04 after 24. A base $2,500 project quoted after 12 closes costs $2,550 before local modifiers. Calculate from the base price and full-precision index. Round once at the transaction boundary. Keep the accepted quote fixed during its validity window.
+
+- Index new construction bids, materials, replacement parts, groceries and utility inputs. Use commodity-specific temporary multipliers for shocks. A one-period energy shock must expire unless the event explicitly changes the long-run rate.
+- Keep existing fixed-price contracts, fixed debt principal, approved project prices and cash balances nominal. Leases and wages reprice only at disclosed renewal or wage-review dates. Use a trial three-round wage review with a labor-market adjustment. Show a household's purchasing power when prices rise faster than pay.
+- Property tax uses assessed value and the rate at the assessment date. Never multiply the tax again for inflation if the assessment already reflects it. Compare financial victory measures in constant purchasing power so inflation alone cannot create progress.
+- At close show the price index, change in grocery and construction costs, affected commitments and next renewal. Hide unrevealed future shocks. A zero-inflation scenario must keep all fixed base prices unchanged.
+
+### Employment
+
+Count employed residents and actively seeking residents exactly once. Exclude people outside the labor force, including students or retirees who are not seeking work. A commuter is employed at home for unemployment statistics and fills a job at the workplace. Report filled local positions, residents employed locally, inbound workers, outbound workers and unemployment separately.
+
+**Local unemployment = residents seeking work ÷ resident labor force.** With five local workers, nine commuters and two job seekers, the starting neighborhood has 2/16 or **12.5%**, even with regional unemployment at 5%. Display both the counts and the rate. An empty labor force shows “No labor force” rather than perfect employment.
+
+A simple outside-market benchmark uses a hiring probability *h* and job separation probability *s*. Set *s = h × u / (1 − u)*. With *h* at 40% and regional unemployment *u* at 5%, *s* is approximately 2.105% per month. In a stable, isolated two-state market this tends toward 5% unemployment. Draw transitions from opening employment status only once. Cap valid probabilities and handle extreme scenarios explicitly. Only outside opportunities follow this benchmark. Local firms create and remove actual funded shifts. Test the benchmark on a large synthetic region before applying commuting, skill constraints, migration and shocks. Never force a local quota or fire someone solely to hit the displayed rate.
+
+A downturn may raise outside unemployment, reduce outside demand and slow hiring. Local firms can resist the downturn through cash reserves, diversified customers or established contracts. Each effect needs an explicit channel to prevent a single shock being applied twice.
+
+## City Hall and the ledger
+
+Show the last settled value, proposed policy and affected payer. Rate changes are private until lock. Estimate from recorded tax bases and label changes in behavior as uncertain. Tax types and rates are independently configurable.
+
+| Instrument | Tax base and recipient | Pressure |
+|---|---|---|
+| Income tax | Taxable wages to the municipality of residence. Employers withhold on payroll | Reduces disposable income. Employment and commuting change the base |
+| Property tax | Occupied single homes in the opening scenario, then assessed taxable property by approved class. Site jurisdiction receives it | Affects owners and eventually lease renewal. Avoid taxing a public facility as private property |
+| Sales tax | Eligible purchases at the point of sale. Report the city's retained share separately from regional remittances | Higher checkout prices can send spending elsewhere. A free visit yields zero |
+| Business tax | Defined positive taxable operating surplus at the establishment | Reduces cash available for new hiring or investment. Do not tax gross receipts as profit |
+| Fees and intergovernmental transfers | Actual service use or a documented transfer | Keep one-off grants, debt proceeds, asset sales and intercity payments distinct from sustainable operating income |
+
+Recurring operating surplus equals recurring taxes, fees and recurring transfers less public payroll, recurring services, maintenance, interest and continuing obligations. Show capital projects, loan principal, one-time guarantees, debt proceeds, emergency aid and promotion grants on separate lines. Cash available for new orders equals settled cash minus active reservations and protected amounts. Releasing a reservation cannot create income.
+
+An approved staff position links one assignment, one payroll line, one worker and one scope. A public employee's salary must appear once in government spending and once as earned household income. Local staff and external contractors have explicit counterparties. Vacancies reduce throughput. Management skill can reduce delays or waste within the funded capacity of the department. Adding a manager cannot manufacture new hospital beds.
+
+### Trace one visitor purchase
+
+Illustrative rates for a ledger test. Assume $100 in pretax dining sales, an 8% tax fully retained by the host for this scenario, and a later $30 additional gross shift paid to a resident taxed at 9%.
+
+| Moment | Debit from payer | Credits to recipients |
+|---|---:|---|
+| Resident of A shops in B | Household A pays $108 | Merchant B receives $100. Treasury B receives $8 |
+| Merchant funds an extra shift after sustained demand | Merchant B pays $30 | Worker receives $27.30. Worker's home treasury receives $2.70 |
+
+If the worker lives in A, B retains $8 and A collects $2.70. If the worker lives in B, B receives $10.70 in total. The $30 is part of the merchant's costs. It is never an automatic reward for every sale. Subtract inventory, rent, existing labor and other costs before treating the balance as profit.
+
+Firms compare a rolling demand estimate with staffed capacity and margins. First use spare capacity, then add shifts within available cash, then consider hiring or higher wage offers. Repeated weak sales can reverse those decisions. Competition for workers, congestion, limited stock, rent and wage pressure slow runaway growth. A sales tax should influence checkout affordability before a household buys. Cross-border income arrives only through actual visitors, commuters, buyers or recorded external flows.
+
+## Living conditions and independent choice
+
+Keep the [15 citizen factors](../game-design-v1.0.md#how-residents-decide) individually inspectable.
+
+| Cluster | Inputs | Example evidence |
+|---|---|---|
+| Home and work | Housing, affordability, job access, earnings | Suitable vacancy, disposable funds, accessible jobs and real after-tax pay |
+| Movement and safety | Mobility, road safety, public safety | Travel effort, intersection stress and emergency response |
+| Public goods | Health, education, environment, public space, basic services | Waits, school places, pollution, park access, reliable utilities |
+| Community | Culture and belonging, trust, resilience | Reachable activities, fulfilled commitments, time to restore essential services |
+
+Filter impossible choices first, including unavailable homes, closed venues, insufficient funds and incompatible shifts. Rank feasible options by household preferences, costs, travel, familiarity and a seeded preference component. Include staying home or choosing a regional supplier. Compare in the same units and keep the winning evidence. A household's satisfaction is a weighted view of its realized conditions. Report the distribution across areas as well as the population-weighted average.
+
+Tax rates affect affordability through real costs and services through funded provision. Avoid a second flat satisfaction penalty for the same tax payment. Keep housing occupancy hard. Trial graduated service queues and declining reliability when overloaded. Explicit physical and safety limits remain hard. Separate demand served, spare capacity and people turned away. A low-population town should not win simply because its roads are empty.
+
+**Heat wave example.** Publish only the event and options the player can discover. Show that the gym consumes one action and $1,200. Do not reveal attendance. Allocate actual visits, including to competing cities. If nobody uses the gym, host expenditure still settles. Apply personal cooling relief to people who actually accessed it. Any separate preparedness benefit needs its own defined cause. A journal item may identify a closer station or a closed venue if the decision record confirms it.
+
+## Calibration and experiments
+
+Store each real-world reference with year, place, currency, denominator, source link, affected parameter and transformation. Use [FiSC](https://www.lincolninst.edu/data/fiscally-standardized-cities/) for comparable city accounts, [BLS expenditure surveys](https://www.bls.gov/cex/) for budget categories and [Census employment flows](https://lehd.ces.census.gov/data/) for commuting. These are calibration candidates. Neither municipal tax rates nor response probabilities transfer directly between cities.
+
+For each rules version, test a low-tax suburb, high-service city, employer, visitor destination and diversified city across identical seeds and seats. Vary inflation and outside unemployment independently before combining stress scenarios. Track real household income, operating balance before aid, withheld taxes, employment, service access, migration, visitor retention and victories. An economically plausible result still needs to create a meaningful decision.
