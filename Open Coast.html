@@ -1,0 +1,819 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102f34">
+<title>Hostile Takeover · The Open Coast</title>
+<style>:root{--ink:#183837;--green:#076658;--muted:#596960;--paper:#fcfaf2;--line:#dedfce;--sea:#102f34;--mint:#deefe6;color:var(--ink);background:#f5f1e5;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}
+body,h1,h2,h3,p{margin:0}
+button,select,input{font:inherit;color:inherit}
+button{background:none;border:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:620;transition:background .15s,filter .15s;min-height:40px;padding:0}
+button:hover:not(:disabled){filter:brightness(.92)}
+button:focus-visible{outline:3px solid #eb9c36;outline-offset:2px}
+button:disabled{cursor:default;opacity:.45}
+svg{display:block;flex-shrink:0}
+header,.brand,#metrics,.line,nav,.inline,.key,.toolbar,.zooms,.heading,.statlabel{display:flex;align-items:center}
+header{height:78px;background:var(--sea);color:#fffcf0;padding:0 24px;gap:13px;border-bottom:3px solid #17444a}
+.brand{gap:10px;font-weight:900;font-size:18px;letter-spacing:-.6px;line-height:1.1;white-space:nowrap}
+.brand em{color:#f5c562;font-style:normal}
+.brand small{display:block;letter-spacing:2.5px;text-transform:uppercase;color:#adcdc4;margin-top:5px;font-size:10px;font-weight:650}
+.round,.initials{height:39px;width:39px;flex-shrink:0;border-radius:50%;background:#25494a;color:#fffcf3}
+.initials{background:#f5c561;color:var(--sea);font-size:13px}
+#metrics{flex:1;justify-content:center}
+#metrics button{padding:0 clamp(12px,2.3vw,42px);font-size:19px;align-items:flex-start;flex-direction:column;gap:0;line-height:1.4;border-left:1px solid #fff2}
+#metrics button:first-child{border:none}
+.statlabel{color:#b6d1c9;font-size:12px;gap:5px;font-weight:500}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(360px,31vw,457px);height:calc(100dvh - 78px);min-height:570px}
+#atlas{position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(#b7cb85 0 65%,#488ba2 65%);touch-action:none;cursor:grab}
+#atlas:active{cursor:grabbing}
+#world{position:absolute;inset:0;transform-origin:0 0}
+canvas,#markers{position:absolute;inset:0;width:100%;height:100%}
+#markers button{position:absolute;transform:translate(-50%,-50%) scale(var(--inv,1));border-radius:50%;background:#fff8e3;color:#2f5f4b;width:36px;height:36px;min-height:0;box-shadow:0 3px 6px #0a392e52,0 0 0 1px #42532c38;border:2px solid #fffae9}
+#markers button:hover,#markers button.selected{z-index:5;box-shadow:0 0 0 4px #f8c150,0 4px 12px #142f3290;filter:none}
+#markers .town{width:auto;white-space:nowrap;border-radius:8px;color:#fffef1;background:#243e3a;padding:0 12px;font-size:13px;gap:6px;border:1px solid #fff6dc87;letter-spacing:.1px;font-weight:650}
+#markers .town:after{content:'';position:absolute;bottom:-5px;left:calc(50% - 5px);width:10px;height:10px;background:inherit;transform:rotate(45deg);z-index:-1}
+#markers .town.mine{background:#035848;border:2px solid #fff6cc}
+.town span{color:#ffe193;font-size:10px;letter-spacing:.6px}
+.dot{height:9px;width:9px;display:inline-block;background:var(--color);border-radius:50%}
+#markers .res0,.fish{color:#176989;background:#e4f8fa}
+#markers .res1,.timber{color:#1a6032;background:#e2efd0}
+#markers .res2,.crops{color:#a6601a;background:#fff0c2}
+#markers .resource:after{content:'';position:absolute;inset:-5px}
+#markers .resource.owned{border-color:var(--color);box-shadow:0 0 0 2px #fff7da,0 3px 5px #19393566}
+#markers .resource.owned.selected{box-shadow:0 0 0 5px #ffce55}
+.toolbar,.compass,.zooms,.key{position:absolute}
+.toolbar{top:18px;left:18px;gap:7px}
+.toolbar button,.zooms,.key{background:#fffcf0;box-shadow:0 2px 10px #22373338;border-radius:10px}
+.toolbar button{min-width:42px;font-size:13px;padding:0 12px}
+.zooms{right:18px;bottom:18px;flex-direction:column;overflow:hidden}
+.zooms button{width:43px;font-size:21px}
+.zooms button+button{border-top:1px solid var(--line)}
+.compass{top:15px;right:21px;text-align:center;font:700 13px Georgia;color:#233c36;text-shadow:0 0 3px #fff}
+.key{left:18px;bottom:18px;gap:14px;padding:0 15px}
+.key button{font-size:12px;gap:5px}
+.key .muted{opacity:.5}
+aside{position:relative;display:flex;flex-direction:column;min-height:0;background:var(--paper);box-shadow:-4px 0 16px #12302218}
+nav{flex-shrink:0;border-bottom:1px solid var(--line);background:#f3f1e6}
+nav button{font-size:11.5px;font-weight:600;flex-direction:column;flex:1;gap:4px;min-height:66px;color:#586a64;border-bottom:3px solid transparent;padding-top:4px}
+nav button.active{color:var(--green);border-color:var(--green);background:#e3efe4}
+#content{flex:1;overflow-y:auto;scrollbar-width:thin;padding:23px 23px 15px}
+footer{border-top:1px solid var(--line);padding:14px 22px 19px;background:#f5f3e8}
+footer .line{margin-bottom:10px;font-size:13px}
+.line,.heading{justify-content:space-between;gap:10px}
+.inline{gap:8px;flex-wrap:wrap}
+.eyebrow{text-transform:uppercase;font-weight:750;letter-spacing:1.6px;color:var(--green);font-size:10.5px}
+h1,h2{font-family:Georgia,serif;letter-spacing:-.7px;line-height:1.15}
+h1{font-size:29px;margin:5px 0 13px}
+h2{font-size:21px;margin:7px 0 10px}
+h3{font-size:15px;margin:20px 0 6px}
+p{color:var(--muted);margin:7px 0 13px;font-size:14px}
+small{font-size:12px;color:var(--muted);display:block}
+.primary,.secondary{width:100%;border-radius:10px;min-height:46px;padding:10px;font-size:14px}
+.primary{background:var(--green);color:#fffdf6}
+.secondary{background:var(--mint);color:#075e52;margin-top:8px}
+.text{font-size:13px;color:var(--green)}
+.entry{display:flex;align-items:center;gap:11px;border-bottom:1px solid var(--line);width:100%;padding:13px 0;text-align:left;font-size:14px;justify-content:flex-start}
+.entry:hover{background:#18383706}
+.entry small{font-weight:450;margin-top:3px}
+.entry strong{font-size:13px;color:var(--green)}
+.grow{flex:1;min-width:0}
+.icon{background:var(--mint);border-radius:11px;color:var(--green);display:grid;place-items:center;width:40px;height:40px;flex-shrink:0}
+.feature{position:relative;overflow:hidden;display:block;width:100%;text-align:left;background:#ffdfac;border-radius:13px;padding:17px;color:#422c24;min-height:150px}
+.feature svg{position:absolute;inset:0;width:100%;height:100%}
+.feature div{position:relative;max-width:63%}
+.feature .eyebrow{color:#834223;font-size:10px}
+.feature h2{font-size:23px;line-height:1.04;margin:9px 0 17px}
+.feature b{font-size:12px}
+.note,.quote{padding:13px 15px;background:#f0efe3;border-radius:10px;margin:13px 0;font-size:14px}
+.quote{background:#e3eee2;font:17px/1.4 Georgia}
+.quote small{font:12px/1.55 -apple-system,BlinkMacSystemFont,sans-serif;margin:9px 0 0}
+.warn{color:#984221;background:#fcdfbd}
+.meter{height:6px;background:#e5e4d6;margin:6px 0 13px;border-radius:6px;overflow:hidden}
+.meter i{display:block;background:var(--green);height:100%;border-radius:6px}
+.dots i{display:inline-block;margin-right:4px;height:9px;width:13px;border-radius:2px;background:var(--green)}
+.dots{margin-right:5px}
+dialog{width:min(462px,95vw);border:0;padding:0;background:var(--paper);border-radius:18px;color:var(--ink);box-shadow:0 12px 80px #05141240;max-height:88dvh}
+#details{padding:23px}
+dialog::backdrop{background:#102e3591;backdrop-filter:blur(3px)}
+.close{height:36px;width:36px;font-size:23px;background:#ebeade;border-radius:50%}
+label{display:block;margin-top:12px;font-size:13px;font-weight:600}
+select,input{display:block;background:white;width:100%;border-radius:8px;border:1px solid #c7cdbb;min-height:44px;padding:8px;margin:5px 0 12px;font-size:16px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--sea);color:white;padding:12px 18px;border-radius:12px;max-width:95vw;pointer-events:none;text-align:center;z-index:20;box-shadow:0 3px 9px #17373333}
+#toast:empty{display:none}
+.details{padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.details b{white-space:nowrap}
+@media(max-width:1000px){
+header{padding:0 12px;gap:9px}
+.brand{font-size:15px}
+#metrics button{padding:0 13px;font-size:17px}
+.statlabel svg{display:none}
+#markers .town{padding:0 7px;font-size:11px}
+}
+@media(max-width:830px){
+header{height:auto;display:grid;grid-template-columns:1fr auto auto;gap:9px;padding:11px 13px}
+.brand{font-size:16px}
+.brand svg{width:30px;height:30px}
+#metrics{grid-row:2;grid-column:1/4;justify-content:space-between}
+#metrics button{padding:0 0 0 2vw;font-size:16px}
+#metrics button:first-child{padding:0}
+.statlabel{font-size:11px}
+main{display:flex;flex-direction:column;height:auto;min-height:0}
+#atlas{height:clamp(360px,84vw,540px);flex-shrink:0;touch-action:pan-y}
+.toolbar{top:8px;left:8px}
+.toolbar button{min-height:36px;font-size:12px;padding:0 9px}
+.compass{top:6px;right:8px;font-size:11px}
+.compass svg{height:30px}
+.zooms{right:8px;bottom:10px;flex-direction:row}
+.zooms button+button{border-left:1px solid var(--line);border-top:0}
+.zooms button{width:38px}
+.key{bottom:10px;left:8px;padding:0 8px;gap:9px}
+.key button{font-size:11px;gap:3px}
+#markers .resource{width:30px;height:30px}
+#markers .resource svg{width:17px}
+#markers .town{min-height:26px;height:27px;font-size:10px;gap:4px}
+.town span{display:none}
+aside{display:block}
+#content{padding:17px;overflow:visible;min-height:285px}
+footer{position:sticky;bottom:0;padding:10px 16px max(12px,env(safe-area-inset-bottom));z-index:8;box-shadow:0 -4px 12px #102f3414}
+footer .line{margin-bottom:6px}
+nav{position:sticky;top:0;z-index:9}
+nav button{min-height:56px}
+.feature{min-height:135px}
+h1{font-size:25px}
+}
+@media(max-width:400px){#metrics button:nth-child(4){display:none}.key button{font-size:0}.key{gap:3px}.key button{width:33px}}
+</style>
+</head>
+<body>
+<header>
+<div class="brand"><svg viewBox="0 0 40 40" width="37" height="37" fill="#f8c668" aria-hidden="true"><path d="M2 32V16l8-5v21zm12 0V8l9-6v30zm13 0V15l9-5v22zM2 35h34v2H2z"/></svg><div>HOSTILE <em>TAKEOVER</em><small>The Open Coast</small></div></div>
+<div id="metrics"></div>
+<button data-act="rules" aria-label="How to play" class="round">?</button>
+<button data-act="new" aria-label="New match" class="initials">JD</button>
+</header>
+<main>
+<section id="atlas" aria-label="Open Coast map">
+<div id="world"><canvas aria-label="Open Coast landscape"></canvas><div id="markers"></div></div>
+<div class="toolbar"><button data-act="layers" id="layer"></button><button data-act="focus" aria-label="Find home" id="locate"></button></div>
+<div class="compass"><b>N</b><svg width="38" height="48" viewBox="0 0 38 48"><path d="M19 2 7 42 19 33 31 42Z" fill="#fffbdd" stroke="#243d37" stroke-width="2"/><path d="M19 2 19 33 31 42Z" fill="#243d37"/></svg></div>
+<div class="zooms"><button data-act="plus" aria-label="Zoom in">+</button><button data-act="minus" aria-label="Zoom out">−</button><button data-act="reset" aria-label="Fit map">⤢</button></div>
+<div class="key"></div>
+</section>
+<aside>
+<nav></nav>
+<section id="content" aria-live="polite"></section>
+<footer></footer>
+</aside>
+</main>
+<dialog><div id="details"></div></dialog>
+<div id="toast" role="status"></div>
+<script>/* The engine has no DOM, network, clock or mutable global game state. */
+const Coast = (() => {
+  const towns = ['Harbor Heights','Eastgate','Northbank','West End']
+  const leaders = ['James','Nick','Maya','Lou']
+  const colors = ['#08796a','#be4c2e','#665499','#94611c']
+  const homes = [[297,523],[711,493],[664,223],[225,232]]
+  const resources = ['Fish','Timber','Crops']
+  const firms = ['Fishing','Forestry','Farming','Food processing','Hospitality']
+  const owners = ['Mara Silva','Finn Wells','Nora Bell','Sam Cho','Imani Reed']
+  const buyers = ['Seafarers Co-op','Vale Builders','County Schools','Bay Grocers','Rail Tours']
+  const works = ['Public dock','Forest access','Irrigation','Shared kitchen','Visitor pier','Service grid','New homes','Public park','Cooling gym','Water station','Festival','Transit link']
+  const cost = [6600,4800,5100,4600,5000,4200,3500,2700,1200,550,1200,3400]
+  const upkeep = [510,390,460,320,430,340,180,210,0,0,0,300]
+  const renew = [7,4,10]
+  const events = {
+    3:'A heat wave is coming.',5:'The trade fleet is delayed.',7:'The regional fair opens tomorrow.',
+    9:'The river is running low.',11:'A heat wave is coming.',13:'A storm is approaching the coast.',
+    15:'The regional fair opens tomorrow.',17:'A heat wave is coming.',19:'The trade fleet is delayed.'
+  }
+  const waves = [3,11,17]
+  const clamp = (x,l=0,h=100)=>Math.min(h,Math.max(l,x))
+  function rand(seed,...keys){
+    let n=seed|0
+    for(const k of keys){ n=Math.imul(n^(k+0x91e10da5),0x45d9f3b);n^=n>>>16 }
+    n=Math.imul(n^(n>>>16),0x45d9f3b)
+    return ((n^(n>>>16))>>>0)/4294967296
+  }
+  function coast(x,seed){
+    return 677+67*Math.sin(x*.008)+35*Math.sin(x*.021+seed%5)+14*Math.cos(x*.046)+8*Math.cos(x*.094)
+  }
+  function river(y,seed){return 486+51*Math.sin(y*.011+seed%4)+19*Math.sin(y*.033)}
+  function newGame(seed=173,seat=0){
+    const sites=[]
+    for(let [i,x] of [116,316,616,842].entries()){
+      x+=Math.round(rand(seed,i,99)*44-22)
+      sites.push({x,y:Math.round(coast(x,seed))-8,type:0,name:['Seal Point','Lantern Cove','Reef Bay','Cape Rose'][i]})
+    }
+    const land=[[104,374],[354,327],[597,386],[864,360],[379,144],[814,127],[165,597],[846,553],[543,514],[536,125]]
+    for(let [i,[x,y]] of land.entries()){
+      x+=Math.floor(rand(seed,i,41)*50)-25
+      y=Math.min(coast(x,seed)-61,y+Math.floor(rand(seed,i,43)*36)-18)
+      const type=1+((i%2)^Math.floor(rand(seed,Math.floor(i/2),42)*2))
+      sites.push({x,y,type,name:['Willow Bend','Maple Hollow','Fox Run','Stone Hill','High Vale','The Ridge','Sage Plain','Orchard Hill','Riverbend','North Fork'][i]})
+    }
+    sites.forEach((v,j)=>Object.assign(v,{stock:68+Math.floor(rand(seed,j,17)*33),owner:-1,open:0,rest:false}))
+    return {seed,seat,turn:1,sites,logs:[],towns:towns.map((name,id)=>({
+      name,id,cash:30000,pop:200,tax:9,happy:65,build:[],firms:[],contracts:[],decisions:{},visits:0,
+      delivered:0,due:0,personTurns:0,wellbeing:0,served:0,need:0,level:1,
+      report:null
+    }))}
+  }
+  function distance(id,q){return Math.round(Math.hypot(homes[id][0]-q.x,homes[id][1]-q.y))}
+  function reach(g,id,q){
+    const origins=[{x:homes[id][0],y:homes[id][1]},...g.sites.filter(s=>s.owner===id)]
+    return Math.round(Math.min(...origins.map(v=>Math.hypot(v.x-q.x,v.y-q.y))))
+  }
+  const capacity=t=>200+45*t.build.filter(k=>k===5).length
+  const housing=t=>220+40*t.build.filter(k=>k===6).length
+  const held=(g,id,k)=>g.sites.find(q=>q.owner===id&&q.type===k)
+  const heat=g=>waves.includes(g.turn)
+  const conflict=g=>g.turn===3||g.turn===17
+  function order(g,id,a){
+    const t=g.towns[id],q=g.sites[a.site],k=a.k
+    if(!Number.isInteger(k)||k<0||k>16)return {error:'Unknown order'}
+    if(k>=12){
+      let f=k-12
+      if(t.contracts.some(c=>c.k===f&&c.end>=g.turn))return {error:'Agreement already in force'}
+      if(g.turn===20)return {error:'No delivery rounds left'}
+      return {k,name:buyers[f],fee:600,detail:'10 units per round · From round '+(g.turn+1)}
+    }
+    if(k<3){
+      if(!q||q.type!==k||q.owner!==-1||held(g,id,k))return {error:'Site unavailable or already developed'}
+      let d=reach(g,id,q)
+      if(d>470)return {error:'Beyond reach. Expand to a closer site first.'}
+      if(![0,1000,2000].includes(a.premium??0))return {error:'Invalid bid'}
+      return {k,site:a.site,premium:a.premium||0,name:works[k],fee:cost[k]+d*5+(a.premium||0),detail:q.name+' · '+d+'m access road'}
+    }
+    if(![5,6,7,8,9,10].includes(k)&&t.build.includes(k))return {error:'Already built'}
+    if([8,9].includes(k)&&!heat(g))return {error:'Only during a heat wave'}
+    return {k,name:works[k],fee:cost[k],detail:upkeep[k]?'Ongoing upkeep $'+upkeep[k]:'This round only'}
+  }
+  function plan(g,id,orders){
+    if(g.turn>20)throw Error('Match complete')
+    if(!Array.isArray(orders)||orders.length>3)throw Error('Three orders per round')
+    const result=orders.map(a=>order(g,id,a))
+    if(result.some(a=>a.error))throw Error(result.find(a=>a.error).error)
+    if(new Set(result.map(a=>a.k)).size!==result.length)throw Error('One order of each kind per round')
+    if(result.reduce((x,a)=>x+a.fee,0)>g.towns[id].cash)throw Error('Insufficient funds')
+    return result
+  }
+  function hasFacility(g,t,k){return k<3?!!held(g,t.id,k):t.build.includes(k)}
+  function contract(t,k,r){return t.contracts.find(c=>c.k===k&&c.end>=r)}
+  function estimate(g,id,k){
+    const t=g.towns[id],q=held(g,id,k),buyer=contract(t,k,g.turn)
+    const blocked=!hasFacility(g,t,k)?'I need '+works[k].toLowerCase()+' access.':k===3&&!t.firms.some(f=>f===0||f===2)?'I need a local fish or crop supplier.':k===4&&!held(g,id,0)?'I need an operating waterfront dock.':q&&(q.rest||q.stock<12)?'The site needs time to recover.':''
+    const demand=Math.floor(t.pop/40)+(buyer?10:0)+(t.build.includes(11)?3:0)
+    const margin=demand*100-800-t.tax*20-(q?Math.floor(distance(id,q)/2):0)+(t.firms.includes(k)?590:0)
+    return {blocked,margin,reason:blocked||(margin<=0?(buyer?'My costs still exceed expected sales.':'Local demand is too small. I need a buyer like '+buyers[k]+'.'):'The numbers work. I will compare offers before I commit.')}
+  }
+  function bot(g,id){
+    let t=g.towns[id],list=[],primary=(id+g.seed)%3
+    function add(a){try {plan(g,id,[...list,a]);list.push(a)}catch{}}
+    for(let f of t.firms)if(!contract(t,f,g.turn)&&t.due<60)add({k:12+f})
+    if(t.pop>=capacity(t)-5&&g.turn>1)add({k:5})
+    if(heat(g))add({k:id%2?9:8})
+    if(t.pop>=housing(t)-9)add({k:6})
+    for(let k of [primary,(primary+1)%3,(primary+2)%3]){
+      if(t.firms.length>=2||t.firms.includes(k))continue
+      if(!held(g,id,k)){
+        let q=g.sites.filter(v=>v.owner<0&&v.type===k).sort((a,b)=>reach(g,id,a)-reach(g,id,b))[0]
+        if(q && reach(g,id,q)<=470)add({k,site:g.sites.indexOf(q),premium:g.turn>1&&id===2?1000:0})
+      }
+      if((held(g,id,k)||list.some(a=>a.k===k))&&(g.turn>2||k!==0))add({k:k+12})
+      break
+    }
+    if(g.turn%4===id%4&&t.cash>5400)add({k:7})
+    if(g.turn>4&&t.cash>8000)add({k:11})
+    if(g.turn%5===0&&t.cash>6000)add({k:10})
+    return plan(g,id,list)
+  }
+  function score(t){
+    const a=t.wellbeing/(t.personTurns||1),b=t.due>=20?100*t.delivered/t.due:0,c=100*t.served/(t.need||1)
+    return {id:t.id,a,b,c,total:(a+b+c)/3}
+  }
+  const ranking=g=>g.towns.map(score).sort((a,b)=>b.total-a.total||b.a-a.a)
+  function resolve(original,request){
+    const g=JSON.parse(JSON.stringify(original)),T=g.towns,r=g.turn,me=T[g.seat]
+    if(request.turn!==r||r>20)throw Error('Turn no longer open')
+    const plans=T.map(t=>t.id===g.seat?plan(g,t.id,request.orders):bot(g,t.id))
+    if(!Number.isInteger(request.tax)||request.tax<0||request.tax>15)throw Error('Invalid tax rate')
+    me.tax=request.tax
+    me.level=clamp(Math.floor(request.level||0),0,3)
+    if(heat(g)&&me.level>=(conflict(g)?3:2)&&!request.veto&&!plans[me.id].some(a=>a.k===8||a.k===9)){
+      try{plans[me.id]=plan(g,me.id,[...plans[me.id],{k:8}])}catch{}
+    }
+    const active=(t,k)=>plans[t.id].some(a=>a.k===k)
+    for(let t of T){
+      t.report={before:t.cash,ledger:[],news:[],trips:[],change:0,output:[0,0,0,0,0]}
+      t.visits=0
+      t.contracts=t.contracts.filter(c=>c.end>=r)
+    }
+    function pay(t,label,n){t.cash+=n;t.report.ledger.push([label,n])}
+    const wins=new Map()
+    for(let i=0;i<g.sites.length;i++){
+      const bids=plans.flatMap((p,id)=>p.filter(a=>a.site===i).map(a=>({id,bid:a.premium,tie:rand(g.seed,r,i,id)})))
+      bids.sort((a,b)=>b.bid-a.bid||b.tie-a.tie)
+      if(bids.length)wins.set(i,bids[0].id)
+    }
+    for(let t of T)for(let a of plans[t.id]){
+      let k=a.k
+      if(k<3){
+        if(wins.get(a.site)!==t.id){t.report.news.push(a.detail+' went to '+towns[wins.get(a.site)]+'. Bid released.');continue}
+        Object.assign(g.sites[a.site],{owner:t.id,open:r})
+      }
+      if(k>=12)t.contracts.push({k:k-12,start:r+1,end:Math.min(r+3,20)})
+      else if(k<8||k===11)t.build.push(k)
+      pay(t,a.name,-a.fee)
+    }
+    // One mobile venture per industry chooses among viable hosts, including its incumbent.
+    const incoming=T.map(()=>[])
+    for(let k=0;k<5;k++){
+      let candidates=T.map(t=>({id:t.id,...estimate(g,t.id,k),tie:rand(g.seed,k,r,t.id)}))
+      let best=candidates.filter(x=>!x.blocked&&x.margin>0).sort((a,b)=>b.margin-a.margin||b.tie-a.tie)[0]
+      for(let v of candidates){
+        let t=T[v.id],was=t.firms.includes(k),won=best?.id===v.id
+        let reason=won?'I chose '+t.name+'. '+(contract(t,k,r)?'A signed buyer covers my costs.':'My local customers cover my costs.'):v.blocked||v.margin<=0?v.reason:'I chose '+towns[best.id]+' for a better operating margin.'
+        t.decisions[k]=reason
+        if(won)incoming[t.id].push(k)
+        if(won&&!was||was&&!won||(!won&&active(t,k)))t.report.news.push(owners[k]+' · '+reason)
+      }
+    }
+    // Existing tenants deliver before relocating. New arrivals start next round.
+    for(let t of T){
+      let out=t.report.output
+      for(let k of t.firms){
+        let q=held(g,t.id,k)
+        if(k<3){
+          let limit=k===0&&r===13?4:k===2&&r===9?5:14
+          out[k]=q.rest?0:Math.min(limit,q.stock)
+          q.stock-=out[k]
+        }
+        if(k===4)out[k]=12
+      }
+      if(t.firms.includes(3)){
+        let extra=[0,2].map(k=>Math.max(0,out[k]-(t.contracts.some(c=>c.k===k&&c.start<=r)?10:0)))
+        out[3]=Math.min(12,2*(extra[0]+extra[1]))
+        let consume=out[3]/2
+        for(let k of [0,2]){let n=Math.min(extra[k===0?0:1],consume);consume-=n;out[k]-=n}
+      }
+      for(let c of t.contracts.filter(c=>c.start<=r)){
+        let n=Math.min([5,19].includes(r)&&!t.build.includes(11)?7:10,out[c.k])
+        t.due+=10;t.delivered+=n
+        pay(t,buyers[c.k]+' · '+n+'/10 units',n*160-(10-n)*55)
+      }
+      pay(t,'Resident taxes',t.pop*t.tax*2)
+      pay(t,'Public services & upkeep',-t.pop*9-t.build.reduce((v,k)=>v+upkeep[k],0))
+      if(out.some(Boolean))pay(t,'Business taxes',out.reduce((a,b)=>a+b,0)*t.tax*4)
+    }
+    for(let q of g.sites)q.stock=clamp(q.stock+renew[q.type],0,100)
+    // Each cohort chooses one accessible destination or stays home.
+    for(let t of T){
+      let groups=Math.floor(t.pop/10)
+      for(let i=0;i<groups;i++){
+        let needsCooling=heat(g)&&rand(g.seed,r,t.id,i,1)<.46
+        let winner=-1,utility=4+rand(g.seed,r,t.id,i,6)*6
+        for(let v of T){
+          let trip=Math.hypot(homes[t.id][0]-homes[v.id][0],homes[t.id][1]-homes[v.id][1])/(v.build.includes(11)?220:125)
+          let late=i%2===1
+          let relief=needsCooling?(active(v,8)&&!late?10:active(v,9)?5:0):0
+          let choice=relief+v.build.filter(k=>k===7).length*1.2+(v.firms.includes(4)?5:0)+(active(v,10)?(r%8===7?9:5):0)+rand(g.seed,r,t.id,i,v.id,4)*5-trip-v.visits/45
+          if(choice>utility){winner=v.id;utility=choice}
+        }
+        if(winner!==-1){
+          let dest=T[winner];dest.visits+=10
+          let spend=rand(g.seed,r,t.id,i,9)<.48?0:200
+          dest.report.trips.push({from:t.id,spend,cooling:needsCooling&&active(dest,8)&&i%2===0})
+        }
+      }
+    }
+    for(let t of T){
+      let rep=t.report
+      const sales=rep.trips.reduce((sum,v)=>sum+v.spend,0)
+      if(sales)pay(t,'Visitor sales tax',Math.floor(sales*.08))
+      if(active(t,8))rep.news.push('Gym · '+rep.trips.filter(v=>v.cooling).length*10+' cooling visits.'+(conflict(g)?' Practice was canceled.':''))
+      if(t.cash<0){pay(t,'Emergency grant',-t.cash);rep.news.push('Emergency administration cut service coverage.')}
+      let supply=Math.min(t.pop,Math.floor(capacity(t)*(t.cash===0 ? .65 : 1)))
+      t.need+=t.pop;t.served+=supply
+      let parks=t.build.filter(k=>k===7).length,homesFree=housing(t)-t.pop
+      let jobs=t.firms.length*7,service=100*supply/t.pop,hot=heat(g)?(active(t,8)?4:active(t,9)?6:11):0
+      let depleted=g.sites.filter(q=>q.owner===t.id&&q.stock<30).length
+      t.factors=[clamp(55+homesFree),clamp(99-t.tax*3),54+jobs,56+jobs,t.build.includes(11)?85:58,clamp(81-t.visits/10),78-hot,77,75,78-10*depleted,clamp(49+parks*14),service,active(t,10)?93:60,t.cash?78:42,65-hot]
+      t.happy=clamp(Math.round(t.factors.reduce((a,b)=>a+b,0)/15+(9-t.tax)*1.45+jobs*.41-hot*.5-12*(1-supply/t.pop)-depleted*3))
+      t.wellbeing+=t.happy*t.pop;t.personTurns+=t.pop
+      t.firms=incoming[t.id]
+      rep.after=t.cash
+    }
+    const places=T.map(t=>housing(t)-t.pop),moves=T.map(()=>0)
+    for(let t of T){
+      let dest=T.filter(v=>v.happy>=t.happy+5&&places[v.id]>0).sort((a,b)=>b.happy-a.happy)[0]
+      if(dest){let n=Math.min(places[dest.id],Math.floor(t.pop*.035));moves[t.id]-=n;moves[dest.id]+=n;places[dest.id]-=n}
+    }
+    for(let t of T){
+      const n=moves[t.id]+Math.min(places[t.id],Math.max(0,Math.floor((t.happy-62)/2)))
+      t.pop+=n;t.report.change=n
+    }
+    g.logs.push({turn:r,news:me.report.news.slice(),balance:me.cash,happy:me.happy,plans:plans.map(p=>p.map(a=>a.name))})
+    g.turn++
+    return g
+  }
+  return {towns,leaders,colors,homes,resources,firms,owners,buyers,works,cost,upkeep,renew,events,rand,coast,river,newGame,reach,capacity,housing,held,heat,conflict,order,plan,estimate,contract,score,ranking,resolve}
+})()
+if(typeof module!=='undefined')module.exports=Coast
+</script><script>// Paint geography separately from controls. All coordinates are world units.
+function landscape(canvas,g,layer){
+ const ctx=canvas.getContext('2d'),S=g.seed
+ canvas.width=2000;canvas.height=1800;ctx.scale(2,2)
+ let seed=(S+7)%2147483647
+ const r=()=>((seed=seed*16807%2147483647)/2147483647)
+ const sample=a=>a[Math.floor(r()*a.length)]
+ const coast=x=>Coast.coast(x,S),river=y=>Coast.river(y,S)
+ const shore=Array.from({length:507},(_,i)=>[i*2-6,coast(i*2-6)])
+ function line(points,fill,stroke,w=1){
+   ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y))
+   if(fill){ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
+   if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=w;ctx.stroke()}
+ }
+ function oval(x,y,a,b,c){
+   ctx.beginPath();ctx.ellipse(x,y,a,b,0,0,7);ctx.fillStyle=c;ctx.fill()
+ }
+ const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+ ctx.lineJoin='round';ctx.lineCap='round'
+ let ocean=ctx.createLinearGradient(0,530,0,900)
+ ocean.addColorStop(0,'#8cd7c3');ocean.addColorStop(1,'#267e9d')
+ rect(0,0,1000,900,ocean)
+ for(let i=0;i<6;i++)line(shore.map(([x,y])=>[x,y+22+i*27+9*Math.sin(x/47+i)]),null,'#bceadd42',2)
+ for(let i=0;i<2100;i++){
+  let x=r()*1000,y=coast(x)+r()*320
+  oval(x,y,1+r()*10,r()*1.25,sample(['#cff7e46e','#1c69853b','#d4ffe442']))
+ }
+ for(let [offset,c,w] of [[22,'#7bd3c4',42],[19,'#a7e6d4',18],[18,'#fff7dc',5],[7,'#e8c583',19],[4,'#f6dea1',17]]){
+   line(shore.map(([x,y])=>[x,y+offset]),null,c,w)
+ }
+ line([[-5,-10],...shore,[1008,-10]],'#a7bf73','#b5ab5f',2)
+ ctx.save();ctx.clip()
+ for(let i=0;i<800;i++){
+  let x=r()*1000,y=r()*765
+  let a=ctx.createRadialGradient(x,y,0,x,y,25+r()*110)
+  a.addColorStop(0,sample(['#49845155','#f6dc8544','#e3db6c44','#4a8c7055']));a.addColorStop(1,'#afc47600')
+  rect(x-140,y-140,280,280,a)
+ }
+ for(let i=0;i<24000;i++)oval(r()*1000,r()*800,r()*2.6,r()*1.4,sample(['#ffefaa50','#437b5238','#fff8b433']))
+ for(let i=0;i<80;i++){
+   let x=r()*1050,y=r()*700
+   ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+40,y-34,x+85,y-2);ctx.lineWidth=2;ctx.strokeStyle='#f7f0a844';ctx.stroke()
+ }
+ function mountain(x,y,h){
+   let w=h*.71
+   oval(x,y,w,9,'#47745344')
+   line([[x-w,y],[x-w*.6,y-h*.31],[x-w*.42,y-h*.63],[x,y-h],[x+w*.45,y-h*.55],[x+w,y],[x,y+5]],'#afa583','#716e55',1.5)
+   line([[x,y-h],[x+w*.45,y-h*.55],[x+w,y],[x+6,y+5],[x-4,y-h*.5],[x+7,y-h*.68]],'#687c6e')
+   line([[x-w*.66,y-h*.22],[x,y-h],[x-w*.27,y-h*.32]],'#d7c59e')
+   if(h>62)line([[x-w*.48,y-h*.56],[x,y-h],[x+w*.41,y-h*.59],[x+w*.14,y-h*.69],[x+2,y-h*.54],[x-6,y-h*.73]],'#fff5dc')
+ }
+ for(let i=0;i<36;i++)mountain(r()*1050,r()*80,42+r()*87)
+ const riverPts=Array.from({length:350},(_,i)=>[river(i*2),i*2])
+ for(let [w,color] of [[46,'#5e91544d'],[33,'#779957'],[28,'#efe1a1'],[24,'#488f94'],[20,'#72c3b5'],[12,'#61b2b0']])line(riverPts,null,color,w)
+ for(let i=0;i<180;i++){let y=r()*680;oval(river(y)+r()*18-9,y,1+r()*2.7,.9,'#b1e5c9')}
+ function tree(x,y,h,pine){
+   oval(x+3,y+1,h*.48,h*.19,'#37593435')
+   rect(x-1,y-h*.44,2,h*.48,'#725138')
+   if(pine){
+     for(let k=0;k<2;k++){
+       let w=h*(.34-k*.09),b=y-h*(.15+k*.28)
+       line([[x-w,b],[x,b-h*.6],[x+w,b],[x,b+2]],k?'#286849':'#245c43')
+       line([[x-w,b],[x,b-h*.6],[x-1,b]],k?'#67994a':'#498849')
+     }
+   }else{
+     oval(x,y-h*.53,h*.43,h*.47,'#35714b')
+     oval(x-1,y-h*.61,h*.37,h*.38,'#639642')
+     oval(x-2,y-h*.74,h*.26,h*.23,'#99b84d')
+   }
+ }
+ let forest=[]
+ for(let i=0;i<115;i++){
+  let x=r()*1000,y=r()*740
+  for(let j=0;j<19;j++){
+    let X=x+(r()+r()-1)*105,Y=y+(r()+r()-1)*58
+    if(Math.abs(X-river(Y))>26&&Y<coast(X)-14&& !Coast.homes.some(([a,b])=>Math.hypot(a-X,b-Y)<75)&&!g.sites.some(v=>Math.hypot(v.x-X,v.y-Y)<58))forest.push([X,Y,10+r()*17,y<340])
+  }
+ }
+ for(let q of g.sites){
+   let {x,y,type,stock}=q
+   if(type===1)for(let j=0;j<stock*.72;j++)forest.push([x+(r()+r()-1)*89,y+(r()+r()-1)*49,16+r()*25,true])
+   if(type===2){
+     ctx.save();ctx.translate(x,y);ctx.rotate((r()-.5)*.65)
+     for(let j=0;j<4;j++){
+       let X=j%2*54-54,Y=Math.floor(j/2)*33-32
+       rect(X,Y,53,31,'#b79a4d');rect(X+1,Y+1,51,29,sample(['#eebc50','#dba049','#e8cf65']))
+       for(let l=1;l<12;l++)line([[X+l*4.4,Y+3],[X+l*4.4,Y+28]],null,'#a7763299',1.4)
+     }
+     ctx.restore()
+   }
+ }
+ forest.sort((a,b)=>a[1]-b[1]).forEach(a=>tree(...a))
+ function path(a,b){
+  let pts=[a,[(a[0]+b[0])/2+12,(a[1]+b[1])/2+9],b]
+  line(pts,null,'#91684480',10);line(pts,null,'#ead5a1',7)
+ }
+ for(let [x,y] of Coast.homes){
+   path([x-54,y+12],[x+45,y-20]);path([x-35,y-27],[x+43,y+28])
+ }
+ for(let q of g.sites)if(q.owner>=0)path(Coast.homes[q.owner],[q.x,q.y])
+ function house(x,y,a,k){
+   const roof=['#bd542f','#d27139','#3e7380','#9b4227','#756480'][k]
+   oval(x+3,y+2,a*1.2,a*.36,'#4b503c40')
+   rect(x-a,y-a,a*2,a,'#f9e6bf');rect(x+.2*a,y-a,a*.8,a,'#c7af8c')
+   line([[x-a-2,y-a],[x-a*.35,y-1.8*a],[x+a*.5,y-1.8*a],[x+a+2,y-a]],roof,'#674b3b',1)
+   line([[x+.14*a,y-a],[x+.5*a,y-a*1.8],[x+a+2,y-a]],'#733c2e77')
+   rect(x-.6*a,y-a*.66,.32*a,.66*a,'#584638');rect(x+.36*a,y-.72*a,.29*a,.36*a,'#315769')
+   rect(x-a*.1,y-a*1.93,a*.24,a*.44,'#74574b')
+ }
+ for(let i=0;i<4;i++){
+   const [x,y]=Coast.homes[i]
+   for(let j=0;j<14;j++){let a=j*2.39;tree(x+Math.cos(a)*65,y+Math.sin(a)*33,14+r()*15,false)}
+   let count=9+Math.min(10,g.towns[i].build.length)
+   for(let j=0;j<count;j++){
+    let a=j*2.39;house(x+Math.cos(a)*(35+j),y+Math.sin(a)*(19+j*.6),7+r()*6,j%4)
+   }
+   house(x,y+8,17,2)
+   line([[x,y-18],[x,y-52]],null,'#443628',2)
+   line([[x,y-52],[x+23,y-48],[x,y-39]],Coast.colors[i],'#fff4dc',1)
+ }
+ ctx.restore()
+ for(let q of g.sites)if(q.owner>=0){
+    const {x,y}=q
+    if(q.type===0){
+      for(let j=0;j<11;j++)rect(x-8,y+3+j*4,16,3.7,j%2?'#906339':'#bb8449')
+      rect(x-15,y+40,36,7,'#89552e')
+    }
+    house(x-8,y,12,2)
+ }
+ for(let i=0;i<8;i++){
+   let x=50+r()*900,y=coast(x)+57+r()*94
+   oval(x,y,18,4,'#124c6f66')
+   line([[x-14,y-4],[x+15,y-4],[x+8,y+2],[x-9,y+2]],'#8c4c2d')
+   line([[x,y-4],[x,y-31]],null,'#463d30',1.7)
+   line([[x-2,y-28],[x-12,y-7],[x-2,y-7]],'#fff4d3')
+   line([[x+2,y-24],[x+13,y-7],[x+2,y-7]],i%2?'#ed8045':'#fffde8')
+ }
+ ctx.fillStyle='#12485fa8';ctx.font='italic 25px Georgia';ctx.textAlign='center';ctx.fillText('T h e   O p e n   C o a s t',494,824)
+}
+</script><script>'use strict'
+const C=Coast,$=selector=>document.querySelector(selector),storage='open-coast-v1'
+const paths={
+ fish:'M2 12q8-12 17 0-9 12-17 0Zm17 0 3-5v10Zm-12 0h.4M9 7l4-4 2 5',
+ timber:'m12 2 7 9h-3l5 7H3l5-7H5Zm0 16v4',
+ crops:'M12 22V6m0 2Q6 4 12 1q6 3 0 7m0 6Q4 14 4 7q8 0 8 7m0 6Q4 20 4 13q8 0 8 7m0-6q8 0 8-7-8 0-8 7m0 6q8 0 8-7-8 0-8 7',
+ paper:'M6 3h15v16q0 2-2 2H5q-2 0-2-2V7h3Zm4 5h7m-7 4h7m-7 4h4',
+ trade:'M3 7h18l-5-5m5 15H3l5 5',
+ build:'M3 21V9h6v12m0 0V3h7v18m0 0V12h5v9M2 21h20M12 7h1m-1 4h1m-1 4h1',
+ people:'M16 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M9 3a4 4 0 1 0 .01 0M16 4q6 3 0 7m2 4q4 1 4 6',
+ heart:'M12 21 3 12C-2 4 7 0 12 6c5-6 14-2 9 6Z',
+ cup:'M7 3h10v7a5 5 0 0 1-10 0ZM7 5H2q0 6 5 6m10-6h5q0 6-5 6m-5 4v6m-5 0h10',
+ next:'m9 6 6 6-6 6',arrow:'M3 12h18m-6-6 6 6-6 6',
+ layers:'m2 7 10-5 10 5-10 5Zm0 5 10 5 10-5M2 17l10 5 10-5',
+ focus:'M12 4a8 8 0 1 0 .01 0M12 1v6m0 10v6M1 12h6m10 0h6',
+ cash:'M20 7H5a2 2 0 0 1 0-4h13v4M3 5v14a2 2 0 0 0 2 2h15V7m0 5h-6v5h6',
+ anchor:'M12 3a3 3 0 1 0 .01 0M12 9v12M7 11h10M3 14q0 6 9 7 9-1 9-7m-18 0 3 2m15-2-3 2',
+ sun:'M12 7a5 5 0 1 0 .01 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1'
+}
+const icons=['fish','timber','crops','build','anchor','sun','build','timber','heart','sun','people','trade']
+const ic=(n,size=20)=>'<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[n]+'"/></svg>'
+const cash=v=>(v<0?'−':'')+'$'+Math.abs(v).toLocaleString('en-US')
+const btn=(act,label,cls='',disabled=false)=>'<button data-act="'+act+'" class="'+cls+'" '+(disabled?'disabled':'')+'>'+label+'</button>'
+const row=(a,i,t,s,v='')=>btn(a,(i?'<span class="icon">'+ic(i)+'</span>':'')+'<span class="grow">'+t+'<small>'+s+'</small></span>'+(v?'<strong>'+v+'</strong>':ic('next',16)),'entry')
+const title=(n,t)=>'<div class="eyebrow">'+n+'</div><h1>'+t+'</h1>'
+const line=(k,v)=>'<div class="line details"><span>'+k+'</span><b>'+v+'</b></div>'
+const note=(s,c='')=>'<div class="note '+c+'">'+s+'</div>'
+const meter=(k,v)=>line(k,Math.round(v)+'%')+'<div class="meter"><i style="width:'+v+'%"></i></div>'
+const primary=(a,t,off=false)=>btn(a,t,'primary',off)
+const names=['Housing','Affordability','Job access','Earnings','Mobility','Road safety','Health','Education','Safety','Environment','Public space','Basic services','Culture','Trust','Resilience']
+let g,orders=[],tab='paper',tax=9,level=1,veto=false,zoom=1,tx=0,ty=0,filter=-1,labels=false,selected=-1,timer
+try{
+ let data=JSON.parse(localStorage.getItem(storage))
+ if(data?.g?.turn){g=data.g;orders=g.turn>20?[]:C.plan(g,g.seat,data.orders);if(g.turn>20)tab='cup';tax=data.tax;level=data.level;veto=data.veto}
+}catch{g=null}
+if(!g)g=C.newGame()
+const me=()=>g.towns[g.seat],done=()=>g.turn>20,has=k=>orders.find(a=>a.k===k),spent=()=>orders.reduce((s,a)=>s+a.fee,0)
+function save(){
+ try{localStorage.setItem(storage,JSON.stringify({g,orders,tax,level,veto}))}catch{toast('Storage unavailable. Keep this tab open.')}
+}
+function toast(msg){$('#toast').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('#toast').textContent='',3200)}
+function modal(label,html){
+ $('#details').innerHTML='<div class="heading"><b class="eyebrow">'+label+'</b>'+btn('close','×','close')+'</div>'+html
+ if(!$('dialog').open)$('dialog').showModal()
+ $('dialog').scrollTop=0
+}
+function close(){ $('dialog').close() }
+function transform(){
+ const el=$('#world')
+ tx=Math.max(1-zoom,Math.min(0,tx));ty=Math.max(1-zoom,Math.min(0,ty))
+ el.style.transform='translate('+tx*100+'%,'+ty*100+'%) scale('+zoom+')'
+ el.style.setProperty('--inv',1/zoom)
+ $('#atlas').style.touchAction=zoom>1?'none':'pan-y'
+}
+function focus(x,y,z){zoom=z;tx=.5-zoom*x/1000;ty=.5-zoom*y/900;transform()}
+function map(paint=false){
+ if(paint)landscape($('canvas'),g)
+ $('#layer').innerHTML=ic('layers',16)+(labels?'Resource stock':'Resource map')
+ $('#locate').innerHTML=ic('focus',17)
+ $('.key').innerHTML=C.resources.map((n,k)=>'<button aria-label="Filter '+n+'" data-act="filter:'+k+'" class="'+(filter>=0&&filter!==k?'muted':'')+'">'+ic(icons[k],17)+n+'</button>').join('')
+ $('#markers').innerHTML=g.sites.map((q,i)=>{
+   const k=q.type
+   if(filter>=0&&filter!==k)return ''
+   return '<button class="resource res'+k+(q.owner>=0?' owned':'')+(orders.some(a=>a.site===i)||selected===i?' selected':'')+'" data-act="site:'+i+'" aria-label="'+q.name+', '+C.resources[k]+', '+(q.owner<0?'open':C.towns[q.owner])+'" style="left:'+q.x/10+'%;top:'+q.y/9+'%;--color:'+C.colors[q.owner]+'">'+(labels?q.stock:ic(icons[k]))+'</button>'
+ }).join('')+C.homes.map(([x,y],i)=>'<button data-act="town:'+i+'" style="left:'+x/10+'%;top:'+(y-(i>1?5:58))/9+'%;--color:'+C.colors[i]+'" class="town '+(i===g.seat?'mine':'')+'"><i class="dot"></i>'+C.towns[i]+(i===g.seat?'<span>YOU</span>':'')+'</button>').join('')
+ transform()
+}
+const picture='<svg viewBox="0 0 340 150" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><defs><linearGradient id="sky"><stop stop-color="#fce5b6"/><stop offset="1" stop-color="#f9bb70"/></linearGradient></defs><path fill="url(#sky)" d="M0 0h340v150H0z"/><circle cx="267" cy="52" r="35" fill="#fff3ba"/><path fill="#deb279" d="m140 108 56-21 21 3 35-18 28 9 60-22v67z"/><path fill="#74abad" d="M120 150q44-5 63-43l157-6v49Z"/><path fill="#347b81" d="m175 150 54-15 47 1 64-13v27z"/><path fill="#305751" d="m183 126 59-10 26-20 34-2 38-21v48Z"/><path fill="#fdf1d5" d="M270 100l5-60h17l5 60z"/><path fill="#d65936" d="m271 86 2-16h21l2 16zm3-28 1-16h17l1 16z"/><path fill="#244947" d="M271 44h25v4h-25zm3-12h19v11h-19zM280 89h6v11h-6z"/><path fill="#ffda6c" d="M278 34h11v7h-11z"/><path fill="#9a4328" d="m270 32 13-11 14 11z"/><path d="M219 43q6-4 13 1 3-7 11-7m-47 24q6-2 10 1 3-6 9-6" stroke="#563f30" stroke-width="2" fill="none"/><path d="M177 150v-8h20v-6h30v-6h44v5h-38v7h-27v8M221 129h5v21h-5m43-27h4v24h-4" fill="#4c3830"/><path fill="#224f45" d="m310 102 14-54 15 54zM289 117l17-47 13 46z"/></svg>'
+function stage(k,site){
+ if(done())return ''
+ if(has(k))return btn('remove:'+k,'Remove from plan','secondary')
+ const a=C.order(g,g.seat,{k,site})
+ if(a.error)return note(a.error)
+ let full=orders.length>=3,expensive=a.fee>me().cash-spent()
+ return primary('add:'+k+(site!=null?':'+site:''),full?'All actions reserved':expensive?'Insufficient funds':'Add to plan · '+cash(a.fee),full||expensive)
+}
+function site(i){
+ let q=g.sites[i],k=q.type,a=C.order(g,g.seat,{k,site:i}),d=C.reach(g,g.seat,q)
+ selected=i;map()
+ let h='<h1>'+q.name+'</h1>'+meter(['Fish stock','Forest cover','Soil yield'][k],q.stock)+line('Access distance',d+' m')+line('Natural recovery','+'+C.renew[k]+' / round')+'<p>'+['A public dock lets fishing crews land here. A buyer can make the difference between a working harbor and an empty wharf.','A forest road opens logging access. Timber grows back slowly. Intensive harvest can hurt local living conditions.','Irrigation brings farms within reach. Dry years reduce yields.'][k]+'</p>'
+ if(q.owner<0){
+  h+='<h2>'+C.works[k]+'</h2>'+line('Build + road',cash(C.cost[k]+d*5))+line('Upkeep each round',cash(C.upkeep[k]))
+  if(!done()&&!a.error&&!has(k))h+='<label>Extra bid for this site<select id="premium"><option value="0">Base offer</option><option value="1000">Add $1,000</option><option value="2000">Add $2,000</option></select></label><small>Highest premium wins. Ties use a seeded draw. Lost bids cost nothing.</small><br>'
+  h+=stage(k,i)
+ }else h+=note(C.works[k]+' · '+C.towns[q.owner]+'<br>Opened in round '+q.open)
+ h+=btn('talk:'+k,'Meet '+C.owners[k],'text')
+ modal(C.resources[k]+' · '+(q.owner<0?'Open site':'Developed'),h)
+}
+function talk(k,topic=0){
+ const t=me(),current=C.estimate(g,t.id,k),customer=C.contract(t,k,g.turn)
+ let response=topic===0?(t.decisions[k]||current.reason):topic===1?(
+ has(k)?'I see the plan for '+C.works[k].toLowerCase()+'. I can only invest once it actually opens.':current.reason)
+ :topic===2?'I can serve '+C.buyers[k]+'. They need ten units a round. If I just signed on, my first shipment leaves next round.':'I compare expected sales, road length, tax rate and whether I have to relocate. A transit link helps me reach more customers.'
+ modal('Meet an entrepreneur','<h1>'+C.owners[k]+'</h1><small>'+C.firms[k]+' · '+(t.firms.includes(k)?'Based in your town':'Independent operator')+'</small><div class="quote">“'+response+'”<small>Simulated conversation · Business records</small></div>'+row('talk:'+k+':1','build','What would bring you here?','Review actual conditions')+row('talk:'+k+':2','trade','Who would buy from you?',C.buyers[k])+row('talk:'+k+':3','cash','How do you compare towns?','Ask about rival offers')+btn('deal:'+k,customer?'View agreement':'Review buyer agreement','secondary'))
+}
+function deal(k){
+ const t=me(),c=C.contract(t,k,g.turn),who=g.towns.find(v=>v.firms.includes(k))
+ let h='<h1>'+C.buyers[k]+'</h1>'+line('Product',C.firms[k])+line('Operator',C.owners[k])+line('Current base',who?.name||'No tenant yet')
+ if(c)h+=note('Signed · Rounds '+c.start+'–'+c.end)
+ else if(!done())h+=note('10 units per round · Rounds '+(g.turn+1)+'–'+Math.min(20,g.turn+3)+'. Pay $600 now to guarantee the order.','')
+ h+='<p>Earn $160 per delivered unit in local fees. Pay $55 per missing unit. A buyer helps attract a firm but delivery is your risk.</p>'
+ if(!t.firms.includes(k))h+=note('No local operator yet. Your contract counts even if no one opens.','warn')
+ if(!c)h+=stage(k+12)
+ modal('Independent buyer',h+btn('talk:'+k,'Speak with '+C.owners[k],'text'))
+}
+const desc=['Access to fish stocks','Timber harvest rights','Grow local crops','Needs a local farm or fishing firm','Needs a public dock','Serve 45 additional residents','Room for 40 residents','Improve public space and draw visitors','Open the gym for daytime cooling','Hand out water this round','Attract regional visitors for one round','Reach customers and avoid freight delays']
+function project(k){
+ if(k<3){let owned=C.held(g,g.seat,k)
+ if(owned)return site(g.sites.indexOf(owned))
+ return modal(C.resources[k]+' · Expansion','<h1>'+C.works[k]+'</h1><p>Choose an open site. Roads extend from your closest developed property.</p>'+g.sites.map((q,i)=>q.type===k&&q.owner<0?row('site:'+i,icons[k],q.name,q.stock+'% stock · '+C.reach(g,g.seat,q)+' m',cash(C.cost[k]+C.reach(g,g.seat,q)*5)):'').join('')||'')}
+ modal('Public investment','<h1>'+C.works[k]+'</h1><p>'+desc[k]+'.</p>'+line('Construction / setup',cash(C.cost[k]))+line('Upkeep',cash(C.upkeep[k]))+(k===8&&C.conflict(g)?note('Opening the gym cancels practice.','warn'):'')+'<br>'+stage(k)+(k<5?btn('talk:'+k,'Meet '+C.owners[k],'text'):''))
+}
+function taxPanel(){
+ modal('Finance','<h1>Town budget</h1>'+line('Treasury',cash(me().cash))+line('Planned spending',cash(spent()))+'<label>Local tax rate<select id="tax" '+(done()?'disabled':'')+'>'+Array.from({length:16},(_,i)=>'<option value="'+i+'" '+(i===tax?'selected':'')+'>'+i+'%</option>').join('')+'</select></label><p>Each percentage point raises $2 per resident each round. Higher taxes reduce affordability and business margins.</p>'+line('Residential tax',cash(me().pop*tax*2))+line('Existing upkeep',cash(me().pop*9+me().build.reduce((x,k)=>x+C.upkeep[k],0)))+btn('close','Done','secondary'))
+}
+function town(i){
+ const t=g.towns[i]
+ modal('Settlement · '+(i===g.seat?'You':C.leaders[i]),'<h1>'+t.name+'</h1>'+line('Population',t.pop)+line('Satisfaction',t.happy+'%')+line('Tax rate',t.tax+'%')+line('Services',C.capacity(t)+' places')+'<h3>Private firms</h3>'+(t.firms.map(k=>row('talk:'+k,icons[k],C.owners[k],C.firms[k])).join('')||'<p>Still seeking investment.</p>')+'<h3>Public projects</h3><p>'+(t.build.map(k=>C.works[k]).join(' · ')||'Home settlement')+'</p>'+btn('center:'+i,'Center map','secondary'))
+}
+function officials(){
+ modal('Recreation director','<h1>Elena Park</h1><div class="quote">“I can open the gym during a heat wave. Moving a booked practice needs extra authority.”</div>'+line('Budget limit','$1,500')+'<label>Authority<select id="authority" '+(done()?'disabled':'')+'>'+['Advise','Routine only','Local changes','Major changes'].map((s,i)=>'<option value="'+i+'" '+(level===i?'selected':'')+'>'+i+' · '+s+'</option>').join('')+'</select></label><p>Level 2 opens an idle gym, level 3 can cancel practice. The director uses one available action and $1,200 only when both are available. Your explicit cooling orders take priority.</p>'+ (C.heat(g)?note(C.conflict(g)?'Practice is booked. Level 3 required.':'The gym is free. Level 2 required.')+btn('veto',veto?'Allow delegation':'Block delegation this round','secondary'):'')+btn('close','Done','primary'))
+}
+function automatic(){return C.heat(g)&&!veto&&!has(8)&&!has(9)&&level>=(C.conflict(g)?3:2)&&orders.length<3&&me().cash-spent()>=1200}
+function review(){
+ let reserved=spent()+(automatic()?1200:0)
+ modal('Round '+g.turn+' / 20','<h1>Review your plan</h1><p>All four towns act together. Signed deliveries begin next round. This close is final.</p>'+orders.map(a=>row('remove:'+a.k,icons[a.k]||'trade',a.name,cash(a.fee)+' · '+a.detail,'Undo')).join('')+(automatic()?row('veto','sun','Elena · Cooling gym','$1,200 · Delegated','Veto'):'')+(!orders.length&&!automatic()?note('No new orders. Existing services and contracts continue.'):'')+line('Tax policy',tax+'%')+line('Funds after commitments',cash(me().cash-reserved))+(me().contracts.some(c=>c.end>=g.turn)?'<p>Outstanding buyer agreements will settle.</p>':'<br>')+primary('resolve:'+g.turn,'Resolve round '+g.turn+' '+ic('arrow',18)))
+}
+function results(){
+ let t=me(),rep=t.report,log=g.logs.at(-1)
+ if(!rep)return rules()
+ let h='<h1>'+((rep.news[0]||'The coast settles in').split(' · ').at(-1))+'</h1>'+line('Migration',(rep.change>=0?'+':'')+rep.change+' people')+line('Visits',t.visits)+line('Satisfaction',t.happy+'%')+(rep.news.slice(1).map(n=>note(n)).join(''))
+ h+='<h3>Town ledger</h3>'+line('Opening funds',cash(rep.before))+rep.ledger.map(([name,n])=>line(name,cash(n))).join('')+line('Closing funds',cash(rep.after))+'<h3>Across the coast</h3>'+log.plans.map((a,i)=>i===g.seat?'':'<p><b>'+C.towns[i]+'</b> · '+(a.join(', ')||'Held steady')+'</p>').join('')+primary('close',done()?'See the winner':'Plan round '+g.turn)
+ modal('Coast Journal · Round '+log.turn,h)
+}
+function rules(){
+ modal('Field guide','<h1>Win the Open Coast</h1><p>Manage a town against three simulated leaders. You have three actions each round. The highest score after 20 rounds wins.</p><h3>Try the dock experiment</h3><p>Develop a fish site. Talk to Mara after the first close, then secure a seafood buyer. A better offer can draw her to another town. You can also pursue crops, timber, processing or tourism.</p><h3>Three equal measures</h3>'+note('Satisfaction · Average weighted by residents each round.<br><br>Delivery · Percentage of contracted units filled. Scores zero until at least 20 units have come due.<br><br>Services · Share of total demand served. Each resident needs one place.')+'<p>Exact scores decide. Ties favor higher satisfaction, then shared victory. Your starting cash is $30,000. Recover from a deficit through emergency aid with a service penalty.</p><p>Zoom and drag the map. Select a resource to extend access. Scores, rivals and negotiations use local rules. Progress saves in this browser.</p>'+primary('close','Back to the coast')+btn('new','New match','text'))
+}
+function standings(){
+ const r=C.ranking(g),best=r[0],victors=r.filter(x=>x.total===best.total&&x.a===best.a)
+ return title(done()?'Final standings':'Round '+g.turn+' of 20',done()?(victors.length===1?C.towns[best.id]+' wins!':'Shared victory'):'Standings')+(done()?note('Champion · '+victors.map(v=>C.towns[v.id]).join(' & ')):'')+r.map((x,i)=>row('score:'+x.id,'cup',(i+1)+'. '+C.towns[x.id],x.id===g.seat?'Your town':C.leaders[x.id],x.total.toFixed(2))).join('')+'<p>Three equally weighted measures. Select a town to see its record.</p>'+btn('rules','How scoring works','text')+(done()?primary('new','Play another coast'):'')
+}
+function paint(paintMap=false){
+ const t=me(),p=t.report
+ map(paintMap)
+ $('#metrics').innerHTML=[['budget','cash','Treasury',cash(t.cash)],['nav:people','people','Residents',t.pop],['nav:people','heart','Satisfaction',t.happy+'%'],['nav:cup','cup','Score',C.score(t).total.toFixed(1)],['rules','paper','Round',Math.min(g.turn,20)+' / 20']].map(([a,i,k,v])=>btn(a,'<span class="statlabel">'+ic(i,14)+k+'</span>'+v)).join('')
+ $('nav').innerHTML=['paper','build','trade','people','cup'].map((n,i)=>btn('nav:'+n,ic(n)+['Today','Develop','Trade','People','Score'][i],tab===n?'active':'')).join('')
+ let out=''
+ if(tab==='paper'){
+   let nextSite=g.sites.map((q,i)=>({q,i})).filter(({q})=>q.type===0&&q.owner<0).sort((a,b)=>C.reach(g,t.id,a.q)-C.reach(g,t.id,b.q))[0]
+   let event=C.events[g.turn],news=event||(p?'Read the latest edition.':'A harbor without a fleet')
+   out=title(done()?'Match complete':'Round '+g.turn+' &nbsp; / &nbsp; Planning',t.name)
+   out+='<button class="feature" data-act="'+(done()?'results':event?'event':p?'results':'talk:0')+'">'+picture+'<div><span class="eyebrow">'+(done()?'Final edition':event?'Regional bulletin':p?'Coast Journal':'First opportunity')+'</span><h2>'+(done()?'The results are in.':news)+'</h2><b>'+(done()?'Read report':event?'Open briefing':p?'See results':'Meet Mara Silva')+' &nbsp; →</b></div></button>'
+   if(!p)out+='<p>Build a place where businesses choose to settle. Win on satisfaction, deliveries and public services.</p><h3>Explore your options</h3>'
+   else out+='<h3>On your desk</h3>'+row('results','paper','Round '+(g.turn-1)+' report',p.news[0]||'View treasury and rival orders')
+   if(!done()&&!C.held(g,t.id,0)&&nextSite&&!has(0))out+=row('site:'+nextSite.i,'anchor','Explore '+nextSite.q.name,'Coastal site · Build a public dock')
+   out+=row('nav:trade','trade','Buyer agreements',t.delivered+' / '+t.due+' units delivered · 20 due to qualify')+row('staff','people','Elena Park','Recreation director · Level '+level)
+   if(!p)out+=row('rules','cup','How to win','20 rounds · Three rival towns')
+   if(orders.length)out+='<h3>Planned orders</h3>'+orders.map(a=>row('remove:'+a.k,icons[a.k]||'trade',a.name,cash(a.fee),'Undo')).join('')
+ }else if(tab==='build'){
+   out=title('Public works','Develop the coast')+'<p>Build public facilities. Private operators choose where to invest. Each project uses one action.</p>'+[0,1,2,3,4,5,6,7,11,10,...(C.heat(g)?[8,9]:[])].map(k=>row('project:'+k,icons[k],C.works[k],desc[k],has(k)?'Planned':t.build.includes(k)&&![5,6,7].includes(k)?'Built':cash(C.cost[k])+(k<3?'+':''))).join('')
+ }else if(tab==='trade'){
+   out=title('Coastal exchange','Trade & investment')+'<p>Secure an outside buyer. A guarantee helps attract a tenant but missed deliveries cost you money.</p><h3>Independent buyers</h3>'+C.buyers.map((b,k)=>row('deal:'+k,icons[k],b,C.firms[k],has(12+k)?'Planned':C.contract(t,k,g.turn)?'Signed':'$600')).join('')+'<h3>Meet the operators</h3>'+C.owners.map((b,k)=>row('talk:'+k,icons[k],b,C.firms[k],g.towns.find(v=>v.firms.includes(k))?.name||'Available')).join('')
+ }else if(tab==='people'){
+   out=title('Town census','Residents & staff')+row('staff','people','Elena Park','Set decision authority')+row('budget','cash','Tax policy',tax+'% · Edit budget')+line('Housing',t.pop+' / '+C.housing(t))+line('Service places',C.capacity(t))+line('Visitors last round',t.visits)
+   if(p)out+=note('Visitors spent '+cash(p.trips.reduce((a,v)=>a+v.spend,0))+'. '+p.trips.filter(v=>!v.spend).length*10+' visited without spending.')+C.towns.map((n,i)=>line(n,p.trips.filter(v=>v.from===i).length*10+' visits')).join('')
+   out+='<h3>Living conditions</h3>'+(t.factors?t.factors.map((v,i)=>meter(names[i],v)).join(''):'<p>Your first census arrives after round one.</p>')
+ }else out=standings()
+ $('#content').innerHTML=out
+ let left=3-orders.length-Number(automatic())
+ $('footer').innerHTML=done()?primary(tab==='cup'?'new':'nav:cup',tab==='cup'?'Start another match':'View final standings'):'<div class="line"><b><span class="dots">'+[0,1,2].map(i=>'<i style="opacity:'+(i<left?1:.22)+'"></i>').join('')+'</span>'+left+' actions left</b><small>'+cash(spent()+(automatic()?1200:0))+' reserved</small></div>'+primary('review','Review round '+g.turn+' '+ic('arrow',18))
+}
+function dispatch(action){
+ const [cmd,arg,more]=action.split(':'),n=Number(arg)
+ switch(cmd){
+ case 'close':return close()
+ case 'nav':close();tab=arg;paint();$('#content').scrollTop=0;if(innerWidth<=830)$('aside').scrollIntoView();return
+ case 'site':return site(n)
+ case 'town':return town(n)
+ case 'deal':return deal(n)
+ case 'talk':return talk(n,Number(more)||0)
+ case 'rules':return rules()
+ case 'staff':return officials()
+ case 'budget':return taxPanel()
+ case 'project':return project(n)
+ case 'review':return review()
+ case 'veto':veto=!veto;save();paint();return officials()
+ case 'results':return results()
+ case 'score':{
+  let t=g.towns[n],x=C.score(t)
+  return modal('Score breakdown','<h1>'+t.name+'</h1>'+meter('Satisfaction',x.a)+meter('Delivery',x.b)+meter('Services',x.c)+note(t.delivered+' of '+t.due+' units delivered. '+(t.due<20?'Needs '+(20-t.due)+' more units due to qualify.':'Qualified.'))+line('Mean score',x.total.toFixed(3))+btn('rules','Scoring guide','secondary'))}
+ case 'event':return brief(); case 'interpret':return interpret()
+ case 'add':{
+  let a={k:n,site:more===undefined?undefined:+more,premium:Number($('#premium')?.value||0)}
+  try{orders=C.plan(g,g.seat,[...orders,a])}catch(e){return modal('Order unavailable','<h2>'+e.message+'</h2>'+btn('close','Go back','secondary'))}
+  close();selected=-1;save();paint();toast('Added · '+orders.at(-1).name);return}
+ case 'remove':orders=orders.filter(a=>a.k!==n);selected=-1;save();paint();if($('dialog').open)review();return
+ case 'resolve':
+  if(n!==g.turn||done())return
+  g=C.resolve(g,{turn:n,orders,tax,level,veto})
+  orders=[];veto=false;selected=-1;tab=done()?'cup':'paper';save();paint(true);$('#content').scrollTop=0
+  if(done())modal('Match complete',standings());else results()
+  return
+ case 'new':return modal('The Open Coast','<h1>New match</h1><p>Starting a match replaces this browser’s current save. Play 20 simultaneous turns against three local rivals.</p><label>Map seed<input type="number" id="seed" min="1" max="999999" value="'+(Math.floor(Math.random()*999998)+1)+'"></label><label>Home settlement<select id="seat">'+C.towns.map((v,i)=>'<option value="'+i+'">'+v+'</option>').join('')+'</select></label>'+primary('start','Start new match')+btn('close','Keep current match','secondary'))
+ case 'start':{
+  let seed=Number($('#seed').value)
+  if(!Number.isInteger(seed)||seed<1||seed>999999){$('#seed').reportValidity();return}
+  g=C.newGame(seed,+$('#seat').value);orders=[];tax=9;level=1;veto=false;selected=-1;tab='paper';filter=-1;labels=false
+  focus(500,450,1);save();close();paint(true);$('#content').scrollTop=0;return}
+ case 'layers':labels=!labels;map();return
+ case 'filter':filter=filter===n?-1:n;map();return
+ case 'center':case 'focus':close();focus(...C.homes[cmd==='focus'?g.seat:n],1.65);$('#atlas').scrollIntoView({block:'nearest'});return
+ case 'reset':focus(500,450,1);return
+ case 'plus':case 'minus':focus((.5-tx)*1000/zoom,(.5-ty)*900/zoom,Math.min(3,Math.max(1,zoom+(cmd==='plus'?.5:-.5))));return
+ }
+}
+document.addEventListener('click',ev=>{
+ const b=ev.target.closest('[data-act]')
+ if(b&&!b.disabled)dispatch(b.dataset.act)
+})
+document.addEventListener('change',ev=>{
+ if(ev.target.id==='tax'){tax=+ev.target.value;save();paint();taxPanel()}
+ if(ev.target.id==='authority'){level=+ev.target.value;save();paint();officials()}
+ if(ev.target.id==='premium'){
+  const b=$('dialog [data-act^="add:"]')
+  if(b&&!b.disabled){
+    const a=C.order(g,g.seat,{k:g.sites[selected].type,site:selected,premium:+ev.target.value})
+    b.textContent='Add to plan · '+cash(a.fee)
+  }
+ }
+})
+let drag=null
+const atlas=$('#atlas')
+atlas.onpointerdown=e=>{
+ if(e.target.closest('button')||zoom<=1)return
+ drag=[tx,ty,e.clientX,e.clientY];atlas.setPointerCapture(e.pointerId)
+}
+atlas.onpointermove=e=>{
+ if(!drag)return
+ tx=drag[0]+(e.clientX-drag[2])/atlas.clientWidth
+ ty=drag[1]+(e.clientY-drag[3])/atlas.clientHeight
+ transform()
+}
+atlas.onlostpointercapture=()=>drag=null
+paint(true)
+
+function brief(){
+ modal('Regional bulletin','<h1>'+C.events[g.turn]+'</h1><label>Your proposal<input id="proposal" placeholder="What would you like to do?" maxlength="240"></label>'+primary('interpret','Check commitments')+'<div id="preview"></div>'+btn('staff','Consult Elena Park','secondary')+btn('close','Continue without new orders','text'))
+}
+function interpret(){
+ const text=$('#proposal').value.toLowerCase()
+ const terms=[[/dock|wharf/,0],[/forest|timber/,1],[/irrigat|farm/,2],[/kitchen/,3],[/pier/,4],[/power|grid|electric/,5],[/housing|homes/,6],[/park|shade/,7],[/gym|cooling|shelter/,8],[/water|bottle/,9],[/fair|festival|event/,10],[/bus|shuttle|transit|freight/,11]]
+ const types=terms.filter(([re,k])=>re.test(text)&&(![8,9].includes(k)||C.heat(g))).map(([,k])=>k)
+ $('#preview').innerHTML=types.length?'<p>Matching public works. Check details and add each order separately. Custom terms are not applied.</p>'+types.map(k=>row('project:'+k,icons[k],C.works[k],desc[k],cash(C.cost[k]))).join(''):note('No matching project in this prototype. You can review public works or keep your current plan.')+btn('nav:build','Review public works','text')
+}
+</script>
+</body>
+</html>
