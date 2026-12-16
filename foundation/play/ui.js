@@ -1,5 +1,7 @@
 const $=id=>document.getElementById(id)
 const cashText=n=>(n<0?'−':'')+'$'+(Math.abs(n)/100).toLocaleString('en-US')
+const streetQuantity=(n,unit)=>n+(n===1?' cell':' cells')+' × '+cashText(unit)
+const orderPrice=o=>cashText(o.price)+(['infill','duplex','street'].includes(o.id)?' total':'')
 const line=(a,b)=>'<div class="row"><span>'+a+'</span><b>'+b+'</b></div>'
 const storage='elm-play-v1'
 let save={seed:42,plays:[],orders:[],tax:9,extended:false},game,turn=0,dusk=false,zoom=false,view='town',cache='',callback
@@ -145,7 +147,7 @@ function draw(d,p){
  }
 }
 function forecast(p){
- return '<div class="ledger">'+line('Cash on hand',cashText(game.opening.balances['town-A']))+line('Held for contracts',cashText(-p.held-p.reserve))+line('New orders',cashText(-p.cost))+line('Services and upkeep',cashText(-p.bills))+line('Free before receipts',cashText(p.free))+'</div><p>Each occupied single home pays $90. Wages are taxed at '+save.tax+'%. Purchases earn 8% sales tax where they happen. New arrivals pay next month. A hold limits spending without reducing cash.</p>'
+ return '<div class="ledger">'+line('Cash on hand',cashText(game.opening.balances['town-A']))+line('Held for contracts',cashText(-p.held-p.reserve))+line('Planned orders',cashText(-p.cost))+line('Services and upkeep',cashText(-p.bills))+line('Free before receipts',cashText(p.free))+'</div><p>Each occupied single home pays $90. Wages are taxed at '+save.tax+'%. Purchases earn 8% sales tax where they happen. New arrivals pay next month. A hold limits spending without reducing cash.</p>'
 }
 function report(h){
  return '<div class="ledger">'+line('Property tax',cashText(h.property))+line('Wage tax',cashText(h.tax))+line('Sales tax',cashText(h.sales))+line('Operations',cashText(-h.operations))+line('Recurring balance',cashText(h.net))+'</div>'+line('Orders',cashText(-h.projects))+line('Contracts and awards',cashText(h.other))+line('Closing cash',cashText(h.cash))+line('People · visiting shoppers',h.residents+' · '+h.visits)+'<ul>'+h.news.map(n=>'<li>'+n.replace(/^([a-z-]+) (finished|is being)/,(_,id,v)=>label(id)+' '+v)+'</li>').join('')+'</ul>'
@@ -171,7 +173,7 @@ function render(){
  $('planning').hidden=end;$('undo').hidden=end;$('reports').disabled=!h
  $('recap').innerHTML=end?'<h2>'+(residents>=36&&h.net>0?'Practice goal reached':m<=6&&game.finished?'Unable to fund next month':'Practice goal still open')+'</h2><p>'+(pause()?'Keep this town for two optional months or restart with a different plan.':'Your rehearsal has ended.')+'</p>'+report(h):''
  $('commit').textContent=pause()?'Play months 5–6':game.finished?'New game':'Review month'
- $('status').innerHTML=end?'Month '+h.month:'<b>'+cashText(p.free)+'</b><small>after bills & holds</small>'
+ $('status').innerHTML=end?'Month '+h.month:'<b>Plan total '+cashText(p.cost)+'</b><small>'+cashText(p.free)+' free after bills & holds</small>'
  if(!end){
   $('actions').textContent='Plan · '+save.orders.length+'/3 actions'
   $('rate').value=String(save.tax)
@@ -199,12 +201,12 @@ function render(){
    const fit=footprint(current.project)
    if(a.id==='street'){
     const n=selected?fit.cells.length:0
-    return '<div class="option"><button type="button" data-site="street" '+(why?'disabled':'')+' aria-pressed="'+selected+'"><div class="line"><span>+ Extend street</span><span>'+cashText(current.price)+(selected?'':' / cell')+'</span></div><small>'+(why||(selected?n+(n===1?' cell':' cells')+' planned · Tap to add or edit streets':'1 cell wide · '+a.detail))+'</small></button>'+
+    return '<div class="option"><button type="button" data-site="street" '+(why?'disabled':'')+' aria-pressed="'+selected+'"><div class="line"><span>+ Extend street</span><span>'+(selected?orderPrice(current):cashText(current.price)+' / cell')+'</span></div><small>'+(why||(selected?streetQuantity(n,a.price)+' · Tap to edit':'1 cell wide · '+a.detail))+'</small></button>'+
      (selected?'<button type="button" data-id="street">Remove street plan</button>':'')+'</div>'
    }
    const show=fit?'<button type="button" data-site="'+a.id+'"><b>'+fit.size+'</b>'+(!place||selected?' · '+fit.range:'')+' <span>'+(place?(selected?'Edit site':'Choose site'):'Show on grid')+' ↗</span></button>':''
    const storefront=['guarantee','coop'].includes(a.id)?'<small>✓ Market Hall '+address+' · 1 available storefront · Street connected</small>':''
-   return '<div class="option"><button type="button" data-id="'+a.id+'" aria-pressed="'+selected+'" '+(why?'disabled':'')+'><div class="line"><span>'+(selected?'Remove · ':'+ ')+a.name+'</span><span>'+cashText(a.price)+'</span></div><small>'+time+' · '+(why||a.detail)+'</small>'+storefront+'</button>'+show+'</div>'
+   return '<div class="option"><button type="button" data-id="'+a.id+'" aria-pressed="'+selected+'" '+(why?'disabled':'')+'><div class="line"><span>'+(selected?'Remove · ':'+ ')+a.name+'</span><span>'+orderPrice(a)+'</span></div><small>'+time+' · '+(why||a.detail)+'</small>'+storefront+'</button>'+show+'</div>'
   }).join('')
  }
  draw(p.reserved,p)
@@ -247,13 +249,17 @@ $('commit').onclick=()=>{
  if(game.finished)return resetGame()
  if(pause()){save.extended=true;render();window.scrollTo(0,0);return}
  const p=draft(game,save.orders),m=game.opening.turn
- const details=p.chosen.map(o=>line(o.name+(footprint(o.project)?' · '+footprint(o.project).size+' '+footprint(o.project).range:'')+' · M'+(m+o.months-1),cashText(o.price))).join('')
+ const details=p.chosen.map(o=>{
+  const f=footprint(o.project)
+  const size=o.id==='street'?streetQuantity(f.cells.length,o.price/f.cells.length):f?.size
+  return line(o.name+' · M'+(m+o.months-1)+(f?'<small>'+size+' · '+f.range+'</small>':''),cashText(o.price))
+ }).join('')
  const warnings=p.reserved.sites.filter(s=>!s.connected).map(s=>label(s.id)+' needs a street at its entrance. Upkeep still applies.').join(' ')
  const timeline=p.chosen.filter(a=>a.project?.kind==='building').map(a=>{
   const due=m+a.months-1
   return '<p>'+a.name+' · '+a.project.lots.length+' cells reserved. Upkeep starts in month '+due+'. '+(a.project.id==='infill'?'Earliest property tax in month '+(due+1)+'.':'')+'</p>'
  }).join('')
- dialog('Commit month '+m+'?',(details||'<p>Hold your funds. Existing work and recurring bills continue.</p>')+
+ dialog('Commit month '+m+'?',(details?'<div class="ledger">'+details+line('Plan total',cashText(p.cost))+'</div>':'<p>Hold your funds. Existing work and recurring bills continue.</p>')+
   '<p>Wage tax '+save.tax+'% · '+save.orders.length+'/3 actions</p>'+forecast(p)+timeline+
   (warnings?'<div class="notice">'+warnings+'</div>':'')+
   (p.chosen.some(o=>m+o.months-1>4)&&m<=4?'<p>Finishing this plan requires the optional months.</p>':'')+

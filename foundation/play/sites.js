@@ -31,7 +31,7 @@ function placeSite(id){
  const markup='<div class="row"><b id="dimensions"></b>'+'<button id="spin" title="Rotate clockwise (R)">↻ Rotate</button>'+'</div>'+
   '<svg id="plot" tabindex="0" role="group" aria-label="Placement grid. Move with arrow keys, rotate with R." viewBox="-37 -37 640 640">'+axes()+grid(d,pending,marketText())+'<g id="ghost"></g></svg>'+
   '<p>Drag to move or tap to set the top-left corner. The dot marks the entrance.'+'</p><div id="fit" role="status"></div>'
- dialog(order.name,markup,original?'Update plan':'Plan · '+cashText(order.price),()=>{
+ dialog(order.name,markup,(original?'Update':'Plan')+' · '+orderPrice(order),()=>{
   draft(game,proposal);save.orders=proposal;render()
  },'Cancel')
  $('modal').classList.add('placing')
@@ -159,7 +159,8 @@ function drawStreets(){
  dialog('Extend street','<div class="row"><b id="dimensions"></b><button id="clearCells">Clear</button></div>'+
   '<svg id="plot" tabindex="0" role="group" aria-label="Street grid. Arrow keys move, Space toggles a cell." viewBox="-37 -37 640 640">'+
   axes()+grid(d,pending,marketText())+'<g id="ghost"></g></svg>'+
-  '<p>Tap or drag to add cells. Start on a selected cell to erase. '+cashText(order.price)+' per cell · 1 action.</p><div id="fit" role="status"></div>',
+  '<p>Tap or drag to add cells. Start on a selected cell to erase.</p><div id="fit" role="status"></div>'+
+  '<div id="streetBill" aria-live="polite" aria-atomic="true"></div>',
   'Plan street',()=>{draft(game,proposal);save.orders=proposal;render()},'Cancel')
  $('modal').classList.add('placing')
  const plot=$('plot')
@@ -170,10 +171,13 @@ function drawStreets(){
   let error='',access=[]
   if(n)try{access=draft(game,proposal).reserved.access}catch(e){error=e.message}
   const isolated=cells.filter(i=>!access.includes(i)).length
-  $('dimensions').textContent=n+(n===1?' cell':' cells')+' · '+cashText(total)
+  $('dimensions').textContent=streetQuantity(n,order.price)
+  const remaining=p.free-total
+  $('streetBill').innerHTML=line('Street total',cashText(total))+
+   '<div class="row"><span>Plan total '+cashText(p.cost+total)+'</span><span>'+(remaining<0?cashText(-remaining)+' short':cashText(remaining)+' free')+'</span></div>'
   $('clearCells').disabled=!n
   $('accept').disabled=!n||!!error
-  $('accept').textContent=original?'Update streets':'Plan streets'
+  $('accept').textContent=(original?'Update':'Plan')+' · '+cashText(total)
   $('ghost').innerHTML=cells.map(i=>{
     const x=i%12*50,y=Math.floor(i/12)*50
     return rect(x+2,y+2,46,46,error?'#ad3927':access.includes(i)?'#007762':'#ac650e',6)+circle(x+25,y+25,5,'white')

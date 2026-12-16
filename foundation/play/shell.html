@@ -49,6 +49,14 @@ dialog.placing{width:min(96vw,590px);max-height:96dvh;padding:14px}
 #list [data-site="street"]{border-radius:9px;border:1px solid #ced6d2;padding:10px 12px;background:white;color:inherit}
 #list [data-site="street"][aria-pressed=true]{background:#13564b;color:white}
 #list [data-id="street"]{font-size:13px;text-align:center;color:#98352b;margin-top:3px}
+#streetBill{background:#e5f2ec;border-radius:9px;padding:8px 12px;color:#134d43}
+#streetBill .row{margin:0;font-size:13px}
+#streetBill .row:first-child{font-size:18px;font-weight:700;margin-bottom:2px}
+.placing:has(#streetBill) #plot{max-height:max(210px,calc(95dvh - 320px))}
+.placing .top{position:sticky;bottom:0;background:white;padding-top:5px}
+.ledger .row b{white-space:nowrap}
+#status{max-width:145px}#status small{font-size:11px}
+@media(max-width:400px){#status{max-width:110px}#status b{display:block}footer{gap:5px}footer button{font-size:12px}}
 </style>
 <header><strong>HOSTILE TAKEOVER</strong><div class="line"><button id="help">How to play</button><button id="reset">Restart</button></div></header>
 <main>
