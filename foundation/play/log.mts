@@ -2,6 +2,7 @@ import type { Game,draft } from './game.mts'
 import type { Household } from '../core/housing.mts'
 import type { Shift,Purchase } from '../core/households.mts'
 import type { treasuryReport } from '../core/report.mts'
+import { houseType } from './placement.mts'
 import { roadCells } from '../core/roads.mts'
 
 export type TownEvent={category:string;text:string;move?:boolean}
@@ -16,6 +17,11 @@ const surnames=['Rivera','Chen','Bennett','Patel','Brooks','Okafor','Kim','Duboi
 export function householdLabel(h:Household,seed:number){
   const applicant=h.id.startsWith('applicant-')
   const serial=Number(h.id.split('-').at(-1))
+  if(h.id.startsWith('owner-')){
+    const owners=['Bell','Lin','Mitchell','Yamada','Davis','Hernandez','Larsen','Mehta','Taylor','Morris','Costa','Roy','Allen','Silva-Reyes','Wong','Cooper']
+    const surname=owners[(seed+serial)%owners.length]
+    return 'The '+surname+' household ('+h.size+' people)'
+  }
   const index=serial+(applicant?0:11+8*(h.id.charCodeAt(0)-65))
   const surname=surnames[(seed+index*17)%surnames.length]
   return 'The '+surname+' household ('+h.size+(h.size===1?' person)':' people)')
@@ -34,9 +40,13 @@ export function townEvents(before:Game,after:Game,plan:ReturnType<typeof draft>,
   const cell=(i:number)=>String.fromCharCode(65+i%12)+(1+Math.floor(i/12))
   const titles:Record<string,string>={infill:'Three homes',duplex:'Four duplexes',market:'Market Hall',
     park:'Park',services:'Service center',connect:'Highway approach',street:'Street','ramp-east':'East ramp','ramp-west':'West ramp'}
+  for(const b of plan.live.map.buildings){
+    const style=houseType(b.type)
+    if(style)titles[b.id]=style.name
+  }
   const address=(h:Household)=>{
     const b=plan.live.map.buildings.find(b=>b.id===h.home.building)!
-    return (b.type==='duplex'?'duplex unit ':'home ')+(h.home.unit+1)+' at '+cell(b.lots[0])+'–'+cell(b.lots.at(-1)!)
+    return (houseType(b.type)?.name??((b.type==='duplex'?'duplex unit ':'home ')+(h.home.unit+1)))+' at '+cell(b.lots[0])+'–'+cell(b.lots.at(-1)!)
   }
   if(after.shortfall)add('Budget','Game over. Next month’s obligations exceed available cash by '+cash(after.shortfall)+'.')
   for(const h of now){

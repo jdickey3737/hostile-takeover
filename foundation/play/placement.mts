@@ -22,8 +22,16 @@ export function setStart(map:Neighborhood,index:number){
   }
 }
 
+export const houseTypes=[
+  {id:'cottage',name:'Cottage',width:1,depth:2,capacity:2,price:300,upkeep:20},
+  {id:'twostory',name:'Two-story house',width:1,depth:3,capacity:3,price:425,upkeep:30},
+  {id:'threestory',name:'Three-story house',width:2,depth:3,capacity:4,price:575,upkeep:35}
+]
+export function houseType(id:string){
+  return houseTypes.find(t=>t.id===id.replace(/[0-9]+$/,''))
+}
 export const orderKey=(token:string)=>token.split('@')[0]
-export function movable(id:string){return ['infill','duplex','park','street','services','market'].includes(id)}
+export function movable(id:string){return !!houseType(id)||['infill','duplex','park','street','services','market'].includes(id)}
 
 // A saved placement refers to the catalog footprint, never to client-supplied lots or costs.
 export function positionProject(project:Project,cell:number,rotation:number):Project {
@@ -53,7 +61,7 @@ export function placedOrder(order:Order,token:string):Order{
       throw Error('Invalid street cells')
     return {...order,price:order.price*cells.length,project:{kind:'streetPlan',cells}}
   }
-  const match=/^([a-z]+)@(0|[1-9]\d{0,2}):([0-3])$/.exec(token)
+  const match=/^([a-z]+[0-9]*)@(0|[1-9]\d{0,2}):([0-3])$/.exec(token)
   if(!match||match[1]!==order.id||!movable(order.id)||!order.project)throw Error('Invalid placement')
   const project=positionProject(order.project,+match[2],+match[3])
   const lots=project.kind==='building'?project.lots:[+match[2]]

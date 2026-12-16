@@ -1,11 +1,14 @@
 // Keep the preview separate from saved orders until the player confirms.
 const queued=id=>save.orders.find(t=>orderKey(t)===id)
 function placeSite(id){
- const order=options(game).find(o=>o.id===id),original=queued(id)
+ const moving=id==='parkSetup'
+ const park=game.opening.seats[0].neighborhood.buildings.find(b=>b.id==='park')
+ const order=moving?{name:'Move park',project:park}:options(game,0,save.orders).find(o=>o.id===id),original=queued(id)
  const others=save.orders.filter(t=>t!==original)
  const p=draft(game,others),d=p.reserved
- const occupied=new Set([...approachCells,...d.map.buildings.flatMap(b=>b.lots),...d.map.roads.flatMap(r=>roadCells(layout,r))])
+ const occupied=new Set([...approachCells,...d.map.buildings.flatMap(b=>moving&&b.id==='park'?[]:b.lots),...d.map.roads.flatMap(r=>roadCells(layout,r))])
  if(parkGame(game))occupied.add(87)
+ const parkEdges=new Set(park?frontage(d.map,park):[])
  const template=footprint(order.project),base=template.cells[0]
  const w=template.cells.filter(i=>Math.floor(i/12)===Math.floor(base/12)).length,h=template.cells.length/w
  let cell=base,rotation=0,proposal
@@ -18,7 +21,7 @@ function placeSite(id){
  }
  // Prefer a site with access. An old save can still contain a bare catalog ID.
  if(original?.includes('@'))[cell,rotation]=original.split('@')[1].split(':').map(Number)
- else if(!original){
+ else if(!original&&!moving){
   let best=-1
   for(let r=0;r<4;r++)for(let i=0;i<144;i++){
    if(i%12+(r%2?h:w)>12||Math.floor(i/12)+(r%2?w:h)>12)continue
@@ -26,16 +29,24 @@ function placeSite(id){
    if(a.blocked.length)continue
    // A west-side block can face the park gate even before the first street is drawn.
    const besideGate=parkGame(game)&&id==='infill'&&i===60&&r===3
-   const score=(a.connected?8:0)+(besideGate?4:0)+(i===base?2:0)+(r===0?1:0)
+   const nearPark=a.edges.some(c=>!occupied.has(c)&&parkEdges.has(c))
+   const score=(a.connected?16:0)+(nearPark?8:0)+(besideGate?4:0)+(i===base?2:0)+(r===0?1:0)
    if(score>best){cell=i;rotation=r;best=score}
   }
  }
  const pending=[...game.towns[0].work,...p.chosen.filter(o=>o.project).map(o=>({id:o.id,due:game.opening.turn+o.months-1}))]
  const markup='<div class="row"><b id="dimensions"></b>'+'<button id="spin" title="Rotate clockwise (R)">↻ Rotate</button>'+'</div>'+
-  '<svg id="plot" tabindex="0" role="group" aria-label="Placement grid. Move with arrow keys, rotate with R." viewBox="-37 -37 640 640">'+axes()+grid(d,pending,marketText())+'<g id="ghost"></g></svg>'+
-  '<p>Drag to move or tap to set the top-left corner. Any side can touch a connected street.'+'</p><div id="fit" role="status"></div>'
- dialog(order.name,markup,(original?'Update':'Plan')+' · '+orderPrice(order),()=>{
-  draft(game,proposal);save.orders=proposal;render()
+  '<svg id="plot" tabindex="0" role="group" aria-label="Placement grid. Move with arrow keys." viewBox="-37 -37 640 640">'+axes()+grid(d,pending,marketText(),moving)+'<g id="ghost"></g></svg>'+
+  (moving?'<p>Drag the park or tap its new top-left corner. Free until the end of month 1.':'<p>Drag to move or tap to set the top-left corner. Any side can touch a connected street.')+'</p><div id="fit" role="status"></div>'
+ dialog(order.name,markup,moving?'Set park location':(original?'Update':'Plan')+' · '+orderPrice(order),()=>{
+  if(moving){
+   game=movePark(game,cell,save.orders)
+   save.parkCell=cell
+  }else{
+   draft(game,proposal)
+   save.orders=proposal
+  }
+  render()
  },'Cancel')
  $('modal').classList.add('placing')
  const plot=$('plot')
@@ -48,27 +59,35 @@ function placeSite(id){
   proposal=original?save.orders.map(t=>t===original?token:t):[...others,token]
   let issue=''
   if(blocked.length)issue=blocked.includes(87)&&parkGame(game)?'Keep D8 open for the highway link.':blocked.some(i=>approachCells.includes(i))?'D9–D12 are reserved for the highway access road.':'Red cells are taken. Move to open land.'
-  else try{draft(game,proposal)}catch(e){issue=e.message}
+  else try{
+   if(moving)movePark(game,cell,save.orders)
+   else draft(game,proposal)
+  }catch(e){issue=moving?'Keep the park beside your planned street or edit the street first.':e.message}
   $('accept').disabled=!!issue
   $('dimensions').textContent=f.size+' · '+f.range
-  const tone=connected?'#006556':'#a35708'
+  const tone=moving||connected?'#006556':'#a35708'
   $('ghost').innerHTML=f.cells.map(i=>{
     const c=blocked.includes(i)?'#bc221b':tone
     return '<rect x="'+(i%12*50+2)+'" y="'+(Math.floor(i/12)*50+2)+'" width="46" height="46" rx="4" stroke="'+c+'" stroke-width="4" fill="'+c+'" fill-opacity=".52"/>'
   }).join('')+edges.filter(i=>d.access.includes(i)).map(i=>'<rect x="'+(i%12*50+4)+'" y="'+(Math.floor(i/12)*50+4)+'" width="42" height="42" fill="none" stroke="#52fed8" stroke-width="5"/>').join('')
   $('fit').style.color=issue?'#a42c20':tone
-  const starter=parkGame(game)&&id==='infill'
+  const starter=parkGame(game)&&(id==='infill'||houseType(id))
+  if(moving){
+   $('fit').textContent=issue||'No action used. This location locks when you end month 1.'
+   return
+  }
   $('fit').textContent=issue||(connected
-   ?starter?'Connected. Three families can move in this month.':'Connected to the street network.'
+   ?houseType(id)?'Connected. One household can move in if services have room.':starter?'Connected. Up to three families can move in this month.':'Connected to the street network.'
    :starter?'Run a street beside the park and homes for move-in.':'Idle until a street reaches a side. Upkeep still applies.')
  }
  function spin(){update(cell%12,Math.floor(cell/12),(rotation+1)%4)}
+ $('spin').hidden=moving
  $('spin').onclick=spin
  $('modal').onkeydown=e=>{
   const delta={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key]
   if(e.ctrlKey||e.altKey||e.metaKey)return
   if(delta){e.preventDefault();update(cell%12+delta[0],Math.floor(cell/12)+delta[1],rotation)}
-  else if(e.key.toLowerCase()==='r'){e.preventDefault();spin()}
+  else if(!moving&&e.key.toLowerCase()==='r'){e.preventDefault();spin()}
  }
  let dx=0,dy=0
  plot.onpointerdown=e=>{
@@ -210,10 +229,61 @@ function drawStreets(){
   const dir={ArrowUp:'north',ArrowDown:'south',ArrowLeft:'west',ArrowRight:'east'}[e.key]
   if(!dir&&e.key!==' ')return
   e.preventDefault()
-  cursor??=firstStreet?gate:layout.extension.from
+  if(cursor===null){
+   const perimeter=firstStreet?frontage(d.map,d.map.buildings.find(b=>b.id==='park')).filter(i=>!taken.has(i)):[]
+   cursor=perimeter.includes(gate)?gate:perimeter[0]??layout.extension.from
+  }
   if(dir)cursor=neighbors(d.map,cursor).find(a=>a.direction===dir)?.to??cursor
   else{erase=selected.has(cursor);mark(cursor)}
   paint(taken.has(cursor))
  }
  paint();plot.focus({preventScroll:true})
+}
+
+// A single button opens each site. Previously selected orders stay separately editable.
+function renderOrders(plan,offered,m,limit,address){
+ const remaining=limit-plan.chosen.length
+ $('planned').innerHTML=plan.chosen.map(o=>{
+  const f=footprint(o.project)
+  const edit=movable(o.id)?'<button data-site="'+o.id+'" aria-label="Edit '+o.name+' '+(f?.range??'')+'">Edit</button>':''
+  const details=f?(o.id==='street'?f.cells.length+(f.cells.length===1?' cell':' cells'):f.range)+' · ':''
+  return '<div class="draftRow"><div><b>'+o.name+'</b><small>'+details+cashText(o.price)+'</small></div>'+edit+
+    '<button data-id="'+o.id+'" aria-label="Remove '+o.name+' '+(f?.range??'')+'">Remove</button></div>'
+ }).join('')
+ if(!remaining){
+  $('list').innerHTML='<p>All actions planned. Edit a site above or review the month.</p>'
+  return
+ }
+ $('list').innerHTML=offered.sort((a,b)=>Number(b.id==='street')-Number(a.id==='street')).map(a=>{
+  const style=houseType(a.id),fit=footprint(a.project),street=a.id==='street'
+  let why=''
+  if(m+a.months-1>months)why='Finishes after month six'
+  else if(plan.free<a.price)why='Insufficient funds after bills'
+  else if(!movable(a.id))try{draft(game,[...save.orders,a.id])}catch(e){why=e.message}
+  const name=street?'Street':a.name
+  const attr=fit?'data-site':'data-id'
+  const title=fit&&!street?name+' <em>'+fit.size+'</em>':name
+  const price=cashText(a.price)+(street?' / cell':'')
+  const detail=street?'Drag to draw · 1 action for all cells':style?
+    style.capacity+' people max · $'+style.upkeep+'/mo · 1 month':a.id==='infill'?'3 homes · $85/mo · '+a.months+(a.months===1?' month':' months'):
+    (fit||a.project?.kind==='ramp'?'Ready M'+(m+a.months-1)+' · ':'')+a.detail
+  const storefront=['guarantee','coop'].includes(a.id)?'<small>Market Hall '+address+' · 1 connected storefront</small>':''
+  return '<button class="catalog" '+attr+'="'+a.id+'" '+(why?'disabled':'')+'>'+
+   '<span class="model" aria-hidden="true">'+buildingIcon(a.id)+'</span><span class="description"><span class="line"><strong>'+title+'</strong><b>'+price+'</b></span>'+
+   '<small>'+(why||detail)+'</small>'+storefront+'</span></button>'
+ }).join('')
+}
+function buildingIcon(id){
+ const style=houseType(id)
+ const svg=content=>'<svg viewBox="0 0 48 48" width="42" height="42">'+content+'</svg>'
+ if(id==='street'||id==='connect'||id.startsWith('ramp-'))
+  return svg('<path d="M7 40L41 8" stroke="#f8f5dc" stroke-width="19"/><path d="M7 40L41 8" stroke="#425761" stroke-width="15"/><path d="M7 40L41 8" stroke="#ffdd99" stroke-width="2" stroke-dasharray="5 3"/>')
+ if(!style&&!['market','services','duplex','infill'].includes(id))return svg('<path d="M14 24h20M24 14v20" stroke="#276252" stroke-width="3" stroke-linecap="round"/>')
+ function building(x,y,n,roof){
+  let shape=''
+  for(let j=0;j<n;j++)shape+='<g transform="translate(0 '+(-8*j)+')"><path d="M-14 -15L0 -8V1L-14 -6Z" fill="#fbf5e2"/><path d="M0 -8L14 -15V-6L0 1Z" fill="#aeac98"/><path d="M-11 -12L-3 -8V-4L-11 -8ZM3 -8L11 -12V-8L3 -4Z" fill="#345765"/></g>'
+  return '<g transform="translate('+x+' '+y+')">'+shape+'<path transform="translate(0 '+(-8*(n-1))+')" d="M0 -22L14 -15L0 -8L-14 -15Z" fill="'+roof+'"/></g>'
+ }
+ return svg(id==='infill'?'<g transform="translate(0 10) scale(.62)">'+building(55,31,3,'#486472')+building(36,40,2,'#b77450')+building(17,49,1,'#628c54')+'</g>':
+  building(24,style?33+(style.capacity-2)*4:37,style?style.capacity-1:2,id==='cottage'?'#648c4e':id==='twostory'?'#bf774b':'#40596d'))
 }

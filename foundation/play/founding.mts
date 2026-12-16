@@ -1,6 +1,7 @@
 import type { Development,Neighborhood } from '../core/neighborhood.mts'
 import type { Opening } from '../core/round.mts'
 import type { Game } from './game.mts'
+import { houseType } from './placement.mts'
 import type { Household } from '../core/housing.mts'
 
 // The original applicant roster is part of the replay rules for existing saves.
@@ -35,6 +36,7 @@ export function preparePark(o:Opening,start:number){
     homes:0,placesPerHome:0,upkeep:5000,servicePlaces:12}]
   o.households=o.households!.filter(h=>h.home.seat!=='A')
   // Applicants have their own funded accounts before the first close.
+  for(let i=0;i<16;i++)o.balances['owner-'+i]=150000
   for(const i of applicantSizes(o).keys())o.balances['applicant-'+i]=150000
 }
 
@@ -52,6 +54,19 @@ export function settleApplicants(o:Opening,current:Household[],d:Development,new
       h.home.seat==='A'&&h.home.building===building&&h.home.unit===j))
     if(unit===undefined)continue
     residents.push({id,account:id,size,home:{seat:'A',building,unit}})
+    room-=size;added+=size
+  }
+  // Match an individual home with one local household. A vacant home stays
+  // available when service capacity is exhausted or its household has moved.
+  for(const b of d.map.buildings){
+    const style=houseType(b.type)
+    if(!style||!d.sites.some(s=>s.id===b.id&&s.connected))continue
+    if(residents.some(h=>h.home.seat==='A'&&h.home.building===b.id))continue
+    const id='owner-'+residents.filter(h=>h.id.startsWith('owner-')).length
+    if(!Object.hasOwn(o.balances,id))continue
+    const size=style.capacity
+    if(size>room)continue
+    residents.push({id,account:id,size,home:{seat:'A',building:b.id,unit:0}})
     room-=size;added+=size
   }
   if(added)news.push(added+(added===1?' new resident moved in.':' new residents moved into connected homes.')+' Taxes begin next month.')

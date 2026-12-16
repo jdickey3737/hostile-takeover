@@ -208,6 +208,27 @@ export function renderTown(view,size=1280,turn=0,dusk=false) {
    for(let j=0;j<4;j++)box(x+.48,y+.5+j*.2,.2,.9,.15,.13,brass)
    continue
   }
+  if(b.homes===1&&['cottage','twostory','threestory'].includes(b.type)){
+   const first=triangles.length,w=b.type==='threestory'?2:1,h=b.type==='cottage'?2:3
+   box(x,y,.021,w,h,.012,0x8da365)
+   if(h===2){
+    facade(x+.14,y+.16,.04,.72,1.16,.36,4)
+    terrace(x+.09,y+.10,.40,.82,1.32,oak)
+    box(x+.16,y+.18,.50,.68,1.1,.035,0x779756)
+    box(x+.41,y+1.32,.046,.18,.68,.018,stone)
+    box(x+.10,y+1.25,.36,.8,.28,.055,steel)
+    tree(x+.19,y+1.72,.17,0)
+   }else{
+    house(x+.5,y+1.44,1,false,w)
+    if(w===2){
+     tree(x+1.55,y+.57,.34,0)
+     box(x+1.06,y+1.1,.042,.86,1.82,.02,stone)
+     car(x+1.48,y+2.32,brass,true)
+    }
+   }
+   orient(first,x,y,w,h,b.rotation??0)
+   continue
+  }
   if(b.type==='homes'||b.type==='duplex')houses(x,y,b.type==='homes'?3:4,b.type==='duplex',b.rotation??(x===0?3:y===7?2:0),y)
  }
  const built=id=>view.buildings.find(b=>b.id===id&&!view.siteIds?.includes(id))
@@ -288,6 +309,7 @@ export function renderTown(view,size=1280,turn=0,dusk=false) {
  relocate(services,first,7,7,3,3)
  }
  if(view.allowEmptyRoads){
+  const first=triangles.length
   // The founding green has a western entrance, shaded promenade and fountain.
   box(4,4,.025,3,3,.035,0x6e995c)
   box(4,6.35,.063,1.64,.3,.015,0xecd6ad)
@@ -300,6 +322,7 @@ export function renderTown(view,size=1280,turn=0,dusk=false) {
   for(const [x,y,k] of [[4.4,4.45,4],[4.9,4.4,0],[6.53,4.48,2],[4.38,5.92,0],[6.58,6.52,4],[6.04,6.62,1]])tree(x,y,.37,k)
   for(const x of [4.4,6.27])box(x,5.08,.09,.39,.14,.14,oak)
   for(const y of [6.24,6.77]){box(4.1,y,.06,.045,.045,.49,ink);ring(4.12,y,.55,.085,.085,.09,lamp)}
+  relocate(built('park'),first,4,4,3,3)
  }else if(view.plan==='park'&&!view.siteIds?.includes('park')){
   const first=triangles.length,park=view.buildings.find(b=>b.id==='park')
   box(8,4,.025,2,2,.04,0x749553)

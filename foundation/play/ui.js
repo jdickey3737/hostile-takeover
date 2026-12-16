@@ -7,6 +7,7 @@ const storage='elm-play-v1'
 let save={start:parkStart,seed:42,plays:[],orders:[],tax:9,extended:false},game,turn=0,dusk=false,zoom=false,view='town',cache='',callback
 function recover(){
  game=startGame(save.seed,save.start)
+ if(save.parkCell!==undefined)game=movePark(game,save.parkCell,[])
  // Replay prior closes with the rule used when the player committed them.
  for(const p of save.plays){
   game.opening.seats[0].neighborhood.streetFrontage=!!p.frontage
@@ -99,9 +100,14 @@ function footage(b){
  return {x,y,w,h:2500*b.lots.length/w}
 }
 const labels={market:'Market',hall:'Town hall',services:'Services',homes:'3 homes',infill:'Home block',duplex:'Duplexes',park:'Park',street:'Street',connect:'Access road','ramp-east':'East ramp','ramp-west':'West ramp',coop:'Co-op',guarantee:'Grocer bid',cool:'Cooling center','challenge-C':'Challenge'}
-const label=id=>labels[id]||id
+const label=id=>houseType(id)?.name||labels[id]||id
+const groupFor=id=>houseType(id)?'Build':actionGroups[id]
 // Match unit order to the orientation of the 3D block. Each duplex has two units.
 function homeTiles(b,sizes,x,y,w,h){
+ if(b.homes===1){
+  const n=sizes[0]
+  return rect(x+4,y+4,w-8,h-8,n?'#12665c':'#dde5e0',6)+'<text x="'+(x+w/2)+'" y="'+(y+h/2+9)+'" text-anchor="middle" font-size="26" fill="'+(n?'white':'#566c68')+'">'+(n||'–')+'</text>'
+ }
  const paired=b.type==='duplex',cols=paired?4:3,rows=paired?2:1
  const rot=b.rotation??(x===0?3:y===350?2:0)
  const width=(w-14)/(rot%2?rows:cols),height=(h-42)/(rot%2?cols:rows)
@@ -125,19 +131,24 @@ function housingSummary(data){
    const block=game.opening.seats[0].neighborhood.buildings.find(b=>b.id===s.id)
    return '<p><b>'+footprint(block).range+' · Up to '+block.placesPerHome+' per home</b></p>'+s.units.map((full,i)=>{
     const resident=households.find(h=>h.home.building===s.id&&h.home.unit===i)
-    const unit=block.type==='duplex'?'Duplex unit '+(i+1):['Cottage','Two-storey','Three-storey'][i]
+    const unit=block.homes===1?label(block.id):block.type==='duplex'?'Duplex unit '+(i+1):['Cottage','Two-storey','Three-storey'][i]
     return line(unit,resident?householdLabel(resident,game.opening.seed):'Vacant')
    }).join('')
   }).join('')
 }
-function grid(d,projects,market=null){
+function grid(d,projects,market=null,movingPark=false){
  let s=rect(0,0,600,600,'#c5d7b6')+routes(d.map.roads)
  for(const b of d.map.buildings){
+  if(movingPark&&b.id==='park')continue
   const {x,y,w,h}=footage(b),planned=projects.some(p=>p.id===b.id)
   s+=rect(x+2,y+2,w-4,h-4,planned?'#e2b26a':b.id==='park'?'#699863':b.homes?'#9ebcb6':'#738790',5)
   if(b.homes&&!planned&&d.sites.find(a=>a.id===b.id).connected){
    const sizes=Array.from({length:b.homes},(_,i)=>game.opening.households.find(h=>h.home.seat==='A'&&h.home.building===b.id&&h.home.unit===i)?.size??0)
    s+=homeTiles(b,sizes,x,y,w,h)
+   continue
+  }
+  if(b.homes===1){
+   s+=tag(x+w/2,y+h/2,planned?'M'+projects.find(p=>p.id===b.id).due:'Idle')
    continue
   }
   s+=tag(x+w/2,y+h/2-(planned||!d.sites.find(a=>a.id===b.id).connected?12:0),label(b.type))
@@ -146,7 +157,7 @@ function grid(d,projects,market=null){
   else if(!d.sites.find(a=>a.id===b.id).connected)s+=tag(x+w/2,y+h/2+18,'Idle')
  }
  for(let i=1;i<12;i++)s+=rect(50*i,0,1,600,'#29383533')+rect(0,50*i,600,1,'#29383533')
- if(d.map.allowEmptyRoads&&!d.access.length){
+ if(!movingPark&&d.map.allowEmptyRoads&&!d.access.length){
   const park=d.map.buildings.find(b=>b.id==='park')
   for(const i of frontage(d.map,park))if(!d.map.buildings.some(b=>b.lots.includes(i)))
    s+='<rect x="'+(i%12*50+4)+'" y="'+(Math.floor(i/12)*50+4)+'" width="42" height="42" fill="#ffdf8544" stroke="#99601a" stroke-width="3" stroke-dasharray="7 4"/>'
@@ -203,7 +214,7 @@ function latestEvents(h){
 }
 function openLog(){
  const months=[...game.history].reverse()
- const starting={category:'Construction',text:parkGame(game)?'Elm Heights founded with a 3×3 park at E5–G7 and $9,000.':'Elm Heights opened with 30 residents and $9,000.'}
+ const starting={category:'Construction',text:parkGame(game)?'Elm Heights founded with a 3×3 park at '+footprint(game.opening.seats[0].neighborhood.buildings.find(b=>b.id==='park')).range+' and $9,000.':'Elm Heights opened with 30 residents and $9,000.'}
  const groups=months.map(h=>({title:'Month '+h.month+' · '+h.residents+' residents',events:h.events}))
  groups.push({title:'Founding',events:[starting]})
  const filters=[...new Set(groups.flatMap(g=>g.events.map(e=>e.category)))].sort()
@@ -222,7 +233,7 @@ function openLog(){
 }
 $('logButton').onclick=openLog
 function report(h){
- return h.events.filter(e=>e.move).map(logEntry).join('')+'<div class="ledger">'+line('Property tax',cashText(h.property))+line('Wage tax',cashText(h.tax))+line('Sales tax',cashText(h.sales))+line('Operations incl. utilities',cashText(-h.operations))+line('Recurring balance',cashText(h.net))+'</div>'+line('Orders',cashText(-h.projects))+line('Contracts and awards',cashText(h.other))+line('Closing cash',cashText(h.cash))+line('People · visiting shoppers',h.residents+' · '+h.visits)+'<ul>'+h.news.map(n=>'<li>'+n.replace(/^([a-z-]+) (finished|is being)/,(_,id,v)=>label(id)+' '+v)+'</li>').join('')+'</ul>'
+ return h.events.filter(e=>e.move).map(logEntry).join('')+'<div class="ledger">'+line('Property tax',cashText(h.property))+line('Wage tax',cashText(h.tax))+line('Sales tax',cashText(h.sales))+line('Operations incl. utilities',cashText(-h.operations))+line('Recurring balance',cashText(h.net))+'</div>'+line('Orders',cashText(-h.projects))+line('Contracts and awards',cashText(h.other))+line('Closing cash',cashText(h.cash))+line('People · visiting shoppers',h.residents+' · '+h.visits)+'<ul>'+h.news.map(n=>'<li>'+n.replace(/^([a-z0-9-]+) (finished|is being)/,(_,id,v)=>label(id)+' '+v)+'</li>').join('')+'</ul>'
 }
 const pause=()=>game.history.length===4&&!save.extended&&!game.finished
 function render(){
@@ -234,8 +245,8 @@ function render(){
  const target=practiceTarget(game,save.extended)
  const ready=p.reserved.access.length>0
  const short=game.shortfall
- $('groups').hidden=intro
  $('layoutName').hidden=fresh
+ $('movePark').hidden=!fresh||m!==1||end
  const address=market.building?footprint(market.building).range:''
  $('layoutName').textContent=fresh?'Central Park':starts[save.start??0].name+' · New game'
  $('month').textContent=end?(short?'Game over · Month '+h.month:pause()?'Month 4 · checkpoint':'Rehearsal complete'):'Month '+m+' of '+(save.extended?6:4)+' · Planning'
@@ -244,12 +255,12 @@ function render(){
  const vacant=develop(game.opening.seats[0].neighborhood,[]).homes-data.occupied
  const goal='<b>Reach '+target+' residents and a monthly surplus.</b>'
  const space=vacant+' vacant '+(vacant===1?'home':'homes')+' · '+p.reserved.vacantLots+' unreserved cells'
- const homes=p.reserved.sites.find(s=>s.id==='infill')
+ const homes=p.reserved.sites.filter(s=>s.id==='infill'||houseType(s.id))
  const shop=p.reserved.sites.find(s=>s.id==='market')
- const introHint=!homes
-  ?ready?'Place any side of the home block beside your street. Families can move in this month.':'Place homes and a street in either order. Run a street between the park and homes. Any shared edge works.'
-  :!homes.connected?'Connect any side of the homes to the park by street. Homes without street access stay empty and still cost upkeep.'
-  :m===1?'Your homes have street access. Three families can move in this month and start paying taxes next month.'
+ const introHint=!homes.length
+  ?ready?'Choose a house or a block. Place any side beside your street.':'Choose a home and a street. Run the street beside both the park and the home.'
+  :homes.some(h=>!h.connected)?'Connect any side of the homes to the park by street. Homes without street access stay empty and still cost upkeep.'
+  :m===1?'Street connected. Review the month to welcome residents.'
   :!shop?'Build Market Hall beside a connected street to bid for the grocer next month. Extend through D8 for future highway access.'
   :shop.connected?'Market Hall is connected. The grocer bid opens next month.':'Connect Market Hall to your street to qualify for the grocer bid.'
  $('goal').innerHTML=short?'<b>Game over · '+cashText(short)+' short</b><br>Cash could not cover next month’s bills and holds before tax receipts.':
@@ -268,39 +279,21 @@ function render(){
  $('commit').textContent=pause()?'Play months 5–6':game.finished?'New game':'Review month'
  $('status').innerHTML=end?'Month '+h.month:'<b>Plan total '+cashText(p.cost)+'</b><small>'+cashText(p.free)+' free after bills & holds</small>'
  if(!end){
-  $('actions').textContent='Plan · '+save.orders.length+'/'+actionLimit(game)+(actionLimit(game)===1?' action':' actions')
+  $('actions').textContent=(intro?'Build':'Plan')+' · '+(limit-save.orders.length)+' '+(limit-save.orders.length===1?'action':'actions')+' left'
   $('rate').value=String(save.tax)
   $('undo').disabled=!save.orders.length
-  $('hint').textContent=view==='activity'?data.trips+' trips · Homes show residents, streets show trips.':view==='rivals'?'Last close · rivals plan at the same time.':'Tap to plan. Amber sites are reserved. Review before spending.'
-  const offered=options(game).filter(a=>group==='All'||actionGroups[a.id]===group)
+  $('hint').textContent=view==='activity'?data.trips+' trips · Homes show residents, streets show trips.':view==='rivals'?'Last close · rivals plan at the same time.':''
+  const offered=options(game,0,save.orders).filter(a=>!queued(a.id)&&(group==='All'||groupFor(a.id)===group))
   for(const b of $('groups').children){
-   const n=save.orders.filter(id=>b.dataset.group===actionGroups[orderKey(id)]).length
+   const n=save.orders.filter(id=>b.dataset.group===groupFor(orderKey(id))).length
    b.setAttribute('aria-pressed',String(group===b.dataset.group))
    b.textContent=b.dataset.group+(n?' · '+n:'')
   }
+  $('groups').hidden=intro
   $('policy').hidden=intro||group!=='All'&&group!=='City Hall'
   const empty=group==='Rivals'?(progress(game,save.orders).last||'Start the challenge by month '+lastChallenge(game)+'.'):group==='Business'?(t.tenant?t.tenant+' occupies your market.':t.lease?'A co-op lease is pending.':'Build and connect Market Hall to attract a tenant.'):'No additional orders in this group this month.'
-  $('groupNote').textContent=group==='All'?'':offered.length||group==='City Hall'?groupTips[group]:empty
-  $('list').innerHTML=offered.sort((a,b)=>Number(!!queued(b.id))-Number(!!queued(a.id))).map(a=>{
-   const selected=!!queued(a.id),place=movable(a.id)
-   let why=''
-   if(!selected&&place){
-    if(save.orders.length>=limit)why='All actions are planned.'
-    else if(m+a.months-1>months)why='Would finish after month six.'
-    else if(p.free<a.price)why='Keep enough cash for bills and guarantees.'
-   }else if(!selected)try{draft(game,[...save.orders,a.id])}catch(e){why=e.message}
-   const time=a.id==='guarantee'?'Bid now':a.id==='challenge-C'?'Ends month '+(m+2):a.id==='cool'?'This month':'Finishes month '+(m+a.months-1)
-   const current=selected?p.chosen.find(o=>o.id===a.id):a
-   const fit=footprint(current.project)
-   if(a.id==='street'){
-    const n=selected?fit.cells.length:0
-    return '<div class="option"><button type="button" data-site="street" '+(why?'disabled':'')+' aria-pressed="'+selected+'"><div class="line"><span>+ '+(fresh&&!p.live.access.length?'Build first street':'Extend street')+'</span><span>'+(selected?orderPrice(current):cashText(current.price)+' / cell')+'</span></div><small>'+(why||(selected?streetQuantity(n,a.price)+' · Tap to edit':'1 cell wide · '+a.detail))+'</small></button>'+
-     (selected?'<button type="button" data-id="street">Remove street plan</button>':'')+'</div>'
-   }
-   const show=fit?'<button type="button" data-site="'+a.id+'"><b>'+fit.size+'</b>'+(!place||selected?' · '+fit.range:'')+' <span>'+(place?(selected?'Edit site':'Choose site'):'Show on grid')+' ↗</span></button>':''
-   const storefront=['guarantee','coop'].includes(a.id)?'<small>✓ Market Hall '+address+' · 1 available storefront · Street connected</small>':''
-   return '<div class="option"><button type="button" data-id="'+a.id+'" aria-pressed="'+selected+'" '+(why?'disabled':'')+'><div class="line"><span>'+(selected?'Remove · ':'+ ')+a.name+'</span><span>'+orderPrice(a)+'</span></div><small>'+time+' · '+(why||a.detail)+'</small>'+storefront+'</button>'+show+'</div>'
-  }).join('')
+  $('groupNote').textContent=group==='All'||save.orders.length===limit?'':offered.length||group==='City Hall'?groupTips[group]:empty
+  renderOrders(p,offered,m,limit,address)
  }
  draw(p.reserved,p)
  storeGame()
@@ -328,14 +321,15 @@ function choose(id){
  else if(!chosen&&id==='challenge-C')dialog('Challenge Northgate?','<p>Put $6,000 into escrow to open their ramp for three months. Gain more of their people than they gain of yours. Northgate gets the fee on a tie or loss. A winning fee remains held in this trial. Moves stand either way.</p>','Plan challenge',change,'Cancel')
  else change()
 }
-$('list').onclick=e=>{const button=e.target.closest('button');if(button&&!button.disabled){if(button.dataset.site)inspectFootprint(button.dataset.site);else choose(button.dataset.id)}}
+$('planned').onclick=$('list').onclick=e=>{const button=e.target.closest('button');if(button&&!button.disabled){if(button.dataset.site)inspectFootprint(button.dataset.site);else choose(button.dataset.id)}}
 $('undo').onclick=()=>{if(save.orders.length)choose(save.orders.at(-1))}
 $('rate').onchange=()=>{save.tax=Number($('rate').value);storeGame()}
 $('budget').onclick=()=>dialog('Budget · Month '+game.opening.turn,forecast(draft(game,save.orders))+'<p>Higher wage tax brings in more per job but can cost you households. Vacancies pay nothing. Duplexes offer lower rents and no single-home property tax.</p>','Done')
 $('reports').onclick=()=>dialog('Monthly reports',[...game.history].reverse().map(h=>'<h2>Month '+h.month+'</h2>'+report(h)).join(''),'Done')
-$('help').onclick=()=>parkGame(game)?dialog('From park to neighborhood','<p>Month 1 · Use two actions to place homes and a street in either order. Run a street between the park and homes. Any shared edge works. Three local families can move in at the close. Taxes begin the following month.</p><p>Month 2 · Use up to two actions to extend streets, finish housing or build Market Hall. Add D8 for future highway access. Utilities are automatic.</p><p>Month 3 · Three actions and wage tax controls unlock. Bid for the grocer with a connected market. Build services, duplexes and a ramp to grow beyond 12.</p><p>Reach '+practiceTarget(game,false)+' residents and a surplus at month 4. Continue to month 6 to aim for '+practiceTarget(game,true)+'. Keep enough cash for the next month’s bills before new tax receipts.</p>','Play'):dialog('Play the neighborhood','<p>Attract 36 residents and collect more recurring taxes than you spend on services and upkeep. This untimed rehearsal has four months and two optional months.</p><p>Choose up to three orders a month. Select a site on the grid. Rotate with the button or R. Use arrow keys or drag to move. Edit site changes a planned order. Review and end the month to pay once. Competitors act at the same time.</p><p>A one-month street opens at this close. A two-month project begun in month one opens at the end of month two. Buildings pay upkeep from completion, even without a street. Occupied homes start paying next month.</p><p>Build an access road and ramp for migration. Families compare taxes, shops, parks and housing. They can choose to stay. Shops compete for spending and jobs depend on sales.</p><p>One grocer picks a town after month one. The supply bid helps but a tied offer goes to a draw. A co-op is available later. The last two months are optional. Projects scheduled after month four need that extension.</p>','Play')
+$('help').onclick=()=>parkGame(game)?dialog('From park to neighborhood','<p>Month 1 · Move the park for free until this month ends. Use two actions to place homes and a street in either order. Run a street between the park and homes. Any shared edge works. Each house takes one action. The three-home block builds all three together. Taxes begin the following month.</p><p>Month 2 · Use up to two actions to extend streets, finish housing or build Market Hall. Add D8 for future highway access. Utilities are automatic.</p><p>Month 3 · Three actions and wage tax controls unlock. Bid for the grocer with a connected market. Build services, duplexes and a ramp to grow beyond 12.</p><p>Reach '+practiceTarget(game,false)+' residents and a surplus at month 4. Continue to month 6 to aim for '+practiceTarget(game,true)+'. Keep enough cash for the next month’s bills before new tax receipts.</p>','Play'):dialog('Play the neighborhood','<p>Attract 36 residents and collect more recurring taxes than you spend on services and upkeep. This untimed rehearsal has four months and two optional months.</p><p>Choose up to three orders a month. Select a site on the grid. Rotate with the button or R. Use arrow keys or drag to move. Edit site changes a planned order. Review and end the month to pay once. Competitors act at the same time.</p><p>A one-month street opens at this close. A two-month project begun in month one opens at the end of month two. Buildings pay upkeep from completion, even without a street. Occupied homes start paying next month.</p><p>Build an access road and ramp for migration. Families compare taxes, shops, parks and housing. They can choose to stay. Shops compete for spending and jobs depend on sales.</p><p>One grocer picks a town after month one. The supply bid helps but a tied offer goes to a draw. A co-op is available later. The last two months are optional. Projects scheduled after month four need that extension.</p>','Play')
 function resetGame(){pickLayout()}
 $('layoutName').onclick=resetGame
+$('movePark').onclick=()=>placeSite('parkSetup')
 $('goals').onclick=showGoals
 $('reset').onclick=resetGame
 $('commit').onclick=()=>{
@@ -350,13 +344,14 @@ $('commit').onclick=()=>{
  const warnings=p.reserved.sites.filter(s=>!s.connected).map(s=>label(s.id)+' needs a connected street along any side. Upkeep still applies.').join(' ')
  const timeline=p.chosen.filter(a=>a.project?.kind==='building').map(a=>{
   const due=m+a.months-1
-  return '<p>'+a.name+' · '+a.project.lots.length+' cells reserved. Upkeep starts in month '+due+'. '+(a.project.id==='infill'?'Earliest property tax in month '+(due+1)+'.':'')+'</p>'
+  return '<p>'+a.name+' · '+a.project.lots.length+' cells reserved. Upkeep starts in month '+due+'. '+(a.project.homes&&a.project.type!=='duplex'?'Earliest property tax in month '+(due+1)+'.':'')+'</p>'
  }).join('')
  dialog('Commit month '+m+'?',(details?'<div class="ledger">'+details+line('Plan total',cashText(p.cost))+'</div>':'<p>Hold your funds. Existing work and recurring bills continue.</p>')+
   '<p>Wage tax '+save.tax+'% · '+save.orders.length+'/'+actionLimit(game)+(actionLimit(game)===1?' action':' actions')+'</p>'+forecast(p)+timeline+
   (m<months&&p.free<p.bills?'<div class="notice"><b>Low cash reserve</b> · '+cashText(p.free)+' left before receipts. This month’s bills are '+cashText(p.bills)+'. If you cannot cover the next month’s bills after settlement, the game ends.</div>':'')+
   (warnings?'<div class="notice">'+warnings+'</div>':'')+
   (p.chosen.some(o=>m+o.months-1>4)&&m<=4?'<p>Finishing this plan requires the optional months.</p>':'')+
+  (parkGame(game)&&m===1?'<p><b>Park location · '+footprint(p.reserved.map.buildings.find(b=>b.id==='park')).range+'</b><br>The park stays here permanently once you end this month.</p>':'')+
   '<p>Ending this month locks all decisions. Rivals resolve together.</p>','End month '+m,()=>{
    try{
     const next=closeMonth(game,save.orders,save.tax)

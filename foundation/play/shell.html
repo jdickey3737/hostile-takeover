@@ -32,10 +32,6 @@ select{padding:7px}#reports{font-size:13px}details{margin-top:12px}summary{font-
 #policy label{font-size:13px}#policy select{background:#fff}
 #list:empty{display:none}
 #groupNote:empty{display:none}
-#list .option{display:grid;min-width:0}
-#list [data-id]:has(+[data-site]){border-radius:9px 9px 0 0}
-#list [data-site]{min-height:39px;padding:7px 12px;background:#e5efe9;color:#20554b;border-top:0;border-radius:0 0 9px 9px;font-size:13px}
-#list [data-site]:hover{background:#d1e8dc}#list [data-site] span{float:right;font-weight:600}
 #layoutName{border:0;background:transparent;color:#165949;padding:0;min-height:28px;font-size:13px;text-decoration:underline;text-underline-offset:3px}
 dialog.placing{width:min(96vw,590px);max-height:96dvh;padding:14px}
 .placing h2{font-size:19px;margin-bottom:0}.placing .top{margin-top:8px}
@@ -46,9 +42,6 @@ dialog.placing{width:min(96vw,590px);max-height:96dvh;padding:14px}
 .choice svg{width:31%;flex:none;border-radius:5px}.choice small{margin-top:3px}.choice[aria-pressed=true] small{color:#e5f3ed}
 #goals{width:100%;color:#12534a}dialog .ledger b{text-align:right}
 #marketInfo{background:transparent;border:none;color:#12534a;padding:0;text-decoration:underline;text-underline-offset:3px;min-height:32px;font-size:13px}
-#list [data-site="street"]{border-radius:9px;border:1px solid #ced6d2;padding:10px 12px;background:white;color:inherit}
-#list [data-site="street"][aria-pressed=true]{background:#13564b;color:white}
-#list [data-id="street"]{font-size:13px;text-align:center;color:#98352b;margin-top:3px}
 #streetBill{background:#e5f2ec;border-radius:9px;padding:8px 12px;color:#134d43}
 #streetBill .row{margin:0;font-size:13px}
 #streetBill .row:first-child{font-size:18px;font-weight:700;margin-bottom:2px}
@@ -69,6 +62,28 @@ dialog.placing{width:min(96vw,590px);max-height:96dvh;padding:14px}
 dialog:has(#logList) .top{position:sticky;bottom:0;background:white;padding:6px 0}
 #housing{margin:6px 0;font-size:13px;background:#e9efeb;border-radius:8px;padding:9px 11px}
 #housing summary{color:#155c51}#housing .row{font-size:12px;margin:6px 0}#housing b{text-align:right}
+aside{padding-top:14px}#budget,#reports{min-height:36px;font-size:12px;padding:6px 9px}
+#goal{margin:7px 0}#actions{font-size:16px;margin:12px 0 6px}#hint:empty{display:none}
+#list{gap:6px}#list button.catalog{display:flex;align-items:center;gap:10px;background:white;border:1px solid #d0dad6;color:#183837;border-radius:10px;text-align:left;font-size:14px;padding:7px 10px}
+#list button.catalog:hover:not(:disabled){border-color:#358572;background:#f1faf5}
+#list button.catalog:disabled{opacity:.62;background:#eef2ef}
+#list .catalog span{float:none}
+#list .description{flex:1;min-width:0}
+.catalog .line{align-items:baseline;flex-wrap:wrap;gap:2px}
+.catalog b{white-space:nowrap;color:#126854;font-size:13px}
+.catalog strong{font-weight:675}
+.catalog em{font-size:12px;color:#546a67;font-style:normal;margin-left:3px}
+.model{display:grid;place-items:center;border-radius:8px;background:#e0ebe2;flex:none}
+.draftRow{display:flex;gap:5px;align-items:center;background:#dcece4;border-radius:9px;padding:6px 9px;margin:5px 0;font-size:13px}
+.draftRow div{flex:1}.draftRow button{padding:5px 8px;min-height:36px;font-size:12px}
+.draftRow [data-id]{color:#943e30}
+@media(max-width:800px){aside{padding-top:9px}#list button.catalog{font-size:13px;padding:6px;gap:7px}.model svg{width:34px;height:36px}#goal{font-size:12px}.loglinks button{min-height:36px}#budget,#reports{padding:4px 6px}}
+#movePark{font-size:13px;background:#e4efe9;color:#12534a;min-height:35px;padding:6px 10px}
+#planning{margin-top:7px}#actions{margin:4px 0}#list{margin-top:5px}
+@media(min-width:801px) and (max-height:800px){
+ aside{padding-top:9px}.metrics{margin:5px 0;padding:5px 0}#goal{font-size:12px;padding:8px}#list button.catalog{padding:5px 9px}
+ .loglinks button{min-height:34px}#list{gap:4px}.model svg{width:38px;height:38px}
+}
 </style>
 <header><strong>HOSTILE TAKEOVER</strong><div class="line"><button id="help">How to play</button><button id="reset">Restart</button></div></header>
 <main>
@@ -78,13 +93,13 @@ dialog:has(#logList) .top{position:sticky;bottom:0;background:white;padding:6px 
 <div class="controls" id="tools"><button id="rotate">↻ Rotate</button><button id="light">Dusk</button><button id="zoom">Zoom in</button></div>
 </figure>
 <aside>
-<div class="line"><div><div class="sub" id="month"></div><h1>Elm Heights</h1><button id="layoutName"></button></div><button id="reports">Reports</button></div>
+<div class="line"><div><div class="sub" id="month"></div><h1>Elm Heights</h1><button id="layoutName"></button></div><div class="line"><button id="reports">Reports</button><button id="budget">Budget</button></div></div>
 <div id="numbers" class="metrics"></div>
 <details id="housing" hidden></details>
-<div id="goal" class="info"></div><div class="loglinks"><button id="goals">Goals &amp; requirements ↗</button><button id="logButton">Town log ↗</button></div>
-<section id="latest" aria-label="Latest town events" aria-live="polite"></section><div id="event"></div><div id="work"></div>
+<div id="goal" class="info"></div><div class="loglinks"><button id="goals">Goals &amp; requirements</button><button id="logButton">Town log</button></div>
+<div id="event"></div><div id="work"></div>
 <div id="planning">
-<div class="line"><h2 id="actions"></h2><button id="budget">Budget</button></div>
+<div class="line"><h2 id="actions"></h2><button id="movePark" hidden>Move park · Free</button></div><div id="planned"></div>
 <small id="hint"></small>
 <div role="group" id="groups" aria-label="Filter actions">
 <button data-group="All">All</button><button data-group="Build">Build</button><button data-group="Transport">Transport</button>
@@ -94,7 +109,7 @@ dialog:has(#logList) .top{position:sticky;bottom:0;background:white;padding:6px 
 <div id="policy" class="line" style="margin-top:12px"><label for="rate"><b>Resident wage tax</b><small>Higher rates can push families away.</small></label><select id="rate"><option value="6">6%</option><option value="9">9%</option><option value="12">12%</option></select></div>
 <div id="list"></div>
 </div>
-<div id="recap"></div><p id="save"></p>
+<section id="latest" aria-label="Latest town events" aria-live="polite"></section><div id="recap"></div><p id="save"></p>
 <footer><div id="status" aria-live="polite"></div><button id="undo">Undo</button><button class="main" id="commit">Review</button></footer>
 </aside></main>
 <dialog id="modal" aria-labelledby="title"><h2 id="title"></h2><div id="body"></div><div class="top"><button id="back">Back</button><button class="main" id="accept">OK</button></div></dialog>

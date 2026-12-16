@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { originalPark,parkStart,practiceTarget,actionLimit } from '../play/founding.mts'
-import { activityNow,closeMonth,draft,marketStatus,options,progress,startGame } from '../play/game.mts'
+import { activityNow,closeMonth,draft,marketStatus,movePark,options,progress,startGame } from '../play/game.mts'
 
 const fresh=()=>startGame(42,parkStart)
 test('a new town has a park and no phantom streets, population, income or tenant',()=>{
@@ -13,7 +13,7 @@ test('a new town has a park and no phantom streets, population, income or tenant
   assert.equal(progress(g,[]).residents,0)
   assert.equal(activityNow(g).occupied,0)
   assert.equal(marketStatus(g).available,false)
-  assert.deepEqual(options(g).map(a=>a.id),['infill','street'])
+  assert.deepEqual(options(g).map(a=>a.id),['cottage','twostory','threestory','infill','street'])
   assert.equal(actionLimit(g),2)
   assert.throws(()=>draft(g,['market@88:2']))
   assert.throws(()=>draft(g,['street@87']))
@@ -21,7 +21,7 @@ test('a new town has a park and no phantom streets, population, income or tenant
   const m=closeMonth(g,['street@75,87'],9)
   assert.equal(m.history[0].projects,30000)
   assert.equal(m.history[0].tax,0)
-  assert.deepEqual(options(m).map(a=>a.id),['infill','market','street'])
+  assert.deepEqual(options(m).map(a=>a.id),['cottage','twostory','threestory','infill','market','street'])
   assert.equal(actionLimit(m),2)
   assert.throws(()=>draft(m,['infill@60:3','market@88:2','street@63']))
   const next=closeMonth(m,['infill@60:3','market@88:2'],9)
@@ -84,7 +84,7 @@ test('first-turn homes and streets work in either order, with taxes starting in 
     assert.equal(m.history[0].residents,9)
     assert.equal(m.history[0].projects,145000)
     assert.equal(m.history[0].property,0)
-    assert.deepEqual(options(m).map(a=>a.id),['market','street'])
+    assert.deepEqual(options(m).map(a=>a.id),['cottage','twostory','threestory','market','street'])
     assert.equal(closeMonth(m,['street@87','market@88:2'],9).history[1].property,27000)
   }
   assert.equal(closeMonth(fresh(),['infill@60:3'],9).history[0].residents,0)
@@ -160,4 +160,58 @@ test('market, service center and duplexes use the entire edge',()=>{
   assert.ok(marketStatus(g).available)
   const view=draft(g,['services@4:2','duplex@0:1']).reserved
   for(const id of ['services','duplex'])assert.ok(view.sites.find(s=>s.id===id)?.connected)
+})
+
+test('individual house orders rotate, house one family each and charge only their own cost',()=>{
+  for(const [kind,capacity,cost,upkeep,area] of [
+    ['cottage',2,300,20,2],['twostory',3,425,30,3],['threestory',4,575,35,6]
+  ] as const){
+    const g=fresh()
+    const orders=['street@75',kind+'@72:1']
+    const p=draft(g,orders)
+    assert.equal(p.cost,(cost+150)*100)
+    assert.equal(p.live.upkeep,(upkeep+50)*100)
+    const b=p.live.map.buildings.find(b=>b.id===kind)!
+    assert.equal(b.lots.length,area)
+    assert.equal(b.placesPerHome,capacity)
+    assert.equal(b.rotation,1)
+    const next=closeMonth(g,orders,9)
+    if(kind==='cottage')assert.equal(next.history[0].residents,0) // A7–B7 stops one short
+    else assert.equal(next.history[0].residents,capacity)
+  }
+})
+
+test('two cottages can be edited separately and survive settlement and replay',()=>{
+  const g=closeMonth(fresh(),['street@51,63,75,87'],9)
+  const orders=['cottage@50:0','cottage2@74:0']
+  assert.equal(draft(g,orders).cost,60000)
+  assert.equal(draft(g,[orders[1]]).cost,30000)
+  assert.throws(()=>draft(g,[orders[0],'cottage2@50:0']))
+  const settled=closeMonth(g,orders,9)
+  assert.deepEqual(settled,closeMonth(g,JSON.parse(JSON.stringify(orders)),9))
+  assert.equal(settled.history[1].residents,4)
+  assert.equal(activityNow(settled).occupied,2)
+  assert.equal(closeMonth(settled,[],9).history[2].property,18000)
+  assert.ok(options(settled).some(o=>o.id==='cottage3'))
+})
+
+test('park placement is free and reversible in month one only, including on replay',()=>{
+  const g=fresh()
+  const moved=movePark(g,0,[])
+  const original=draft(g,[])
+  assert.equal(original.live.map.buildings[0].lots[0],52)
+  assert.equal(draft(moved,[]).cost,0)
+  assert.equal(draft(moved,[]).free,original.free)
+  assert.deepEqual(draft(moved,[]).live.map.buildings[0].lots,[0,1,2,12,13,14,24,25,26])
+  assert.equal(draft(movePark(moved,52,[]),[]).live.map.buildings[0].lots[0],52)
+  assert.throws(()=>movePark(g,11,[]))
+  assert.throws(()=>movePark(g,87,[]))
+  assert.throws(()=>movePark(g,0,['cottage@0:0']))
+  assert.throws(()=>movePark(g,0,['street@75']))
+  const orders=['street@3','cottage@4:0']
+  const next=closeMonth(movePark(g,0,orders),orders,9)
+  assert.equal(next.history[0].residents,2)
+  assert.equal(next.history[0].projects,45000)
+  assert.throws(()=>movePark(next,52,[]),/locked/)
+  assert.deepEqual(closeMonth(movePark(fresh(),0,[]),orders,9),next)
 })

@@ -12,7 +12,7 @@ import type { Move } from '../core/housing.mts'
 import type { Purchase,Shift } from '../core/households.mts'
 import type { Transfer } from '../core/ledger.mts'
 import { activityView } from '../core/activity.mts'
-import { setStart,orderKey,placedOrder } from './placement.mts'
+import { setStart,orderKey,placedOrder,houseType,houseTypes,positionProject,approachCells } from './placement.mts'
 import { originalPark,parkStart,parkGame,preparePark,settleApplicants,actionLimit,bidMonth,lastChallenge,gate } from './founding.mts'
 import { townEvents } from './log.mts'
 import type { TownEvent } from './log.mts'
@@ -54,7 +54,21 @@ export function startGame(seed:number,start=0):Game{
   if(park)preparePark(opening,start)
   return {opening,towns:ids.map(()=>({work:[],tenant:'',tax:9,guarantee:false,trips:[]})),history:[],finished:false,lastMove:{}}
 }
-export function options(g:Game,i=0):Order[]{
+// A setup choice, validated against the whole draft and locked at the first close.
+export function movePark(input:Game,cell:number,orders:string[]){
+  if(!parkGame(input)||input.finished||input.opening.turn!==1||input.history.length)
+    throw Error('The park location locked at the end of month 1.')
+  const g=structuredClone(input),map=g.opening.seats[0].neighborhood!
+  const index=map.buildings.findIndex(b=>b.id==='park')
+  const park=positionProject(map.buildings[index],cell,0)
+  if(park.kind!=='building'||park.lots.some(i=>i===87||approachCells.includes(i)))
+    throw Error('Keep the highway connection clear.')
+  map.buildings[index]=park
+  draft(g,orders)
+  return g
+}
+
+export function options(g:Game,i=0,orders:string[]=[]):Order[]{
   const seat=g.opening.seats[i],map=seat.neighborhood!,t=g.towns[i],m=g.opening.turn
   const fresh=i===0&&parkGame(g),bid=bidMonth(g)
   const offered:Order[]=[]
@@ -68,8 +82,22 @@ export function options(g:Game,i=0):Order[]{
   const market=marketStatus(g,i)
   if(market.available&&m===bid)add('guarantee','Bid for the grocer','Opens in month '+(bid+1)+' if chosen. Hold $1,650 for three deliveries. Lose the bid and still pay penalties.',600,1)
   if(market.available&&m>bid)add('coop','Lease to a co-op','A smaller local shop. Up to four jobs when it opens.',900,2)
+  if(fresh){
+    // Offer each queued site for editing plus the next free ID for a repeat build.
+    for(const t of houseTypes){
+      const lots=Array.from({length:t.width*t.depth},(_,j)=>63-t.width+j%t.width+12*Math.floor(j/t.width))
+      const ids=orders.map(orderKey).filter(id=>houseType(id)===t)
+      let next=t.id
+      for(let n=2;has(next)||ids.includes(next);n++)next=t.id+n
+      for(const id of [...new Set([...ids,next])]){
+        if(has(id)||!new RegExp('^'+t.id+'([2-9]|1[0-6])?$').test(id))continue
+        add(id,t.name,'Up to '+t.capacity+' people · $'+t.upkeep+' monthly upkeep',t.price,1,
+          building(id,lots[lots.length-1],{lots,type:t.id,homes:1,placesPerHome:t.capacity,upkeep:t.upkeep*100}))
+      }
+    }
+  }
   if(!has('infill')){
-    add('infill','Build three homes','Cottage, two-storey and three-storey. Up to four people each. $85 monthly upkeep.',1300,fresh?1:2,
+    add('infill','Three-home block','One of each style. Up to four people each. $85 monthly upkeep.',1300,fresh?1:2,
       building('infill',layout.infill.entrance,{lots:layout.infill.lots,type:'homes',homes:3,placesPerHome:4,upkeep:8500}))
   }
   if(fresh){
@@ -92,14 +120,14 @@ export function options(g:Game,i=0):Order[]{
   if(m===3&&(!fresh||develop(map,[]).sites.some(s=>s.id==='services'&&s.connected)))add('cool','Open cooling center','Heat wave only. Pay even if no one visits.',1200,1)
   if(i===0&&m<=lastChallenge(g)&&!g.opening.challenges?.length&&!g.history.some(h=>h.orders.includes('challenge-C')))
     add('challenge-C','Challenge Northgate','Fund three months of access. Requires an open ramp. A tie loses the fee.',6000,1)
-  if(fresh&&m<=2)return offered.filter(o=>o.id==='street'||o.id==='infill'||(m===2&&o.id==='market'))
+  if(fresh&&m<=2)return offered.filter(o=>o.id==='street'||houseType(o.id)||o.id==='infill'||(m===2&&o.id==='market'))
   return offered
 }
 export function draft(g:Game,orders:string[],i=0){
   if(g.finished)throw Error('This rehearsal is complete.')
   const seat=g.opening.seats[i],town=g.towns[i],m=g.opening.turn,map=seat.neighborhood!
   if(orders.length>actionLimit(g,i))throw Error('All actions are planned.')
-  const opts=options(g,i)
+  const opts=options(g,i,orders)
   const chosen=orders.map(id=>{
     const key=orderKey(id),o=opts.find(a=>a.id===key)
     if(!o||orders.filter(a=>orderKey(a)===key).length>1)throw Error('Order unavailable.')
@@ -162,6 +190,7 @@ export function closeMonth(input:Game,orders:string[],tax:number):Game{
   const plans=ids.map((_,i)=>draft(g,i?rival(g,i):orders,i))
   const news:string[]=[]
   const month=structuredClone(o)
+
   const workIds:string[][]=[]
   for(const [i,s] of month.seats.entries()){
     const p=plans[i],t=g.towns[i]

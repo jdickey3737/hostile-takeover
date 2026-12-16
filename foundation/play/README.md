@@ -4,7 +4,7 @@ Open [Play.html](../../Play.html) in a browser. Choose up to three orders, revie
 
 ## Central Park opening
 
-New games begin with $9,000, a 3×3 park at E5–G7 and no residents or roads. A 12×12 grid has four nearest central positions for an odd-width park. The first street may touch any side of the park. D8 is reserved for a street leading to the highway approach at D9–D12. Older turns replay under their original rules.
+New games begin with $9,000, a 3×3 park at E5–G7 and no residents or roads. A 12×12 grid has four nearest central positions for an odd-width park. The first street may touch any side of the park. D8 is reserved for a street leading to the highway approach at D9–D12. Move park is free during month one. Drag or tap to reposition it before ending the month. The chosen location is saved and permanent from month two. Older turns replay under their original rules.
 
 | Month | Available actions | What to try |
 | --- | --- | --- |
@@ -18,13 +18,21 @@ Water, power, sewer and waste collection need no map tiles or actions. Budget in
 
 New games have three local applicant households of two to four people and eight outside households of one to three. Their mix and surnames follow the game seed. Each household keeps its name when moving. Older games with completed rounds keep their original roster and goals. These are separate from rival migration. The first households require connected homes. Outside applicants also require a ramp, duplexes and service capacity. They pay taxes starting the month after arrival. A connected park provides a provisional service allowance for 12 residents. A service center adds 33 places. Rival towns keep established layouts in this training scenario. These are experimental rules for rehearsing construction and cash flow. See [playtest priorities](../../docs/architecture/playtest-priorities.md).
 
-Select homes (3×3), duplexes (4×3), Market Hall (4×4), a service center (3×3) or a street (one cell wide). Tap the grid or drag the footprint. Rotate a building with R or the Rotate button. Arrow keys move one cell. One cell sharing an edge with a connected street serves the entire block, regardless of rotation. A diagonal corner or isolated road does not count. Amber warns of idle upkeep. Red blocks placement. Use Edit site to revise an order before ending the month.
+| Individual home | Cells | Capacity | Cost | Monthly upkeep |
+| --- | --- | --- | --- | --- |
+| Cottage | 1×2 | 2 | $300 | $20 |
+| Two-story house | 1×3 | 3 | $425 | $30 |
+| Three-story house | 2×3 | 4 | $575 | $35 |
+
+Each individual home takes one action and one month. A connected single house can welcome one matching local household if services have room. Each occupied home pays $90 in property taxes starting the following month. Select the same type again to add another site. Use Edit or Remove on the planned row to change one order independently.
+
+You can also select the original three-home block (3×3), duplexes (4×3), Market Hall (4×4), a service center (3×3) or a street (one cell wide). Tap the grid or drag the footprint. Rotate a building with R or the Rotate button. Arrow keys move one cell. One cell sharing an edge with a connected street serves the entire block, regardless of rotation. A diagonal corner or isolated road does not count. Amber warns of idle upkeep. Red blocks placement. Use Edit site to revise an order before ending the month.
 
 Goals & requirements checks the practice goal and Northgate challenge against the current game. The [earlier Ward benchmarks](../../docs/architecture/land.md) are shown as provisional Village targets. Satisfaction and promotions are outside this rehearsal.
 
 Use the Grid for proposed sites, Activity for actual trips and homes, Region for rival conditions and Reports for settled results.
 
-**Scope.** This uses one project per building type, three computer-controlled rivals, limited service capacity and simplified household and merchant choices. A seeded preference draw breaks close choices. Rival towns start with 30 residents each. A family can move only to a connected, fitting unit and sits out the next migration. Between rival towns, each town admits and sends at most one family per month. The merchant counts up to three occupied households plus a four-household guarantee bonus. Jobs depend on shop sales, park operation and visitor purchases. Employers use an external funded account. One-time contracts and escrow are excluded from monthly net. The original heat-wave response is available in older games with established services. No generated narrative or online multiplayer is required.
+**Scope.** This supports repeat builds for individual homes, one project per other building type, three computer-controlled rivals, limited service capacity and simplified household and merchant choices. A seeded preference draw breaks close choices. Rival towns start with 30 residents each. A family can move only to a connected, fitting unit and sits out the next migration. Between rival towns, each town admits and sends at most one family per month. The merchant counts up to three occupied households plus a four-household guarantee bonus. Jobs depend on shop sales, park operation and visitor purchases. Employers use an external funded account. One-time contracts and escrow are excluded from monthly net. The original heat-wave response is available in older games with established services. No generated narrative or online multiplayer is required.
 
 Run `node foundation/play/build.mts` with Node 26 to recreate the offline page. The packager includes the local simulation modules, their test scenario, the shared 3D renderer and the map drawing helpers in Roads.html. Run `node --test city-grid/engine.test.js foundation/test/*.test.mts` for tests. The browser saves the seed, monthly orders and tax decisions, plus the pending draft. Its checksum supports deterministic local replay only. There is no production authentication.
 
