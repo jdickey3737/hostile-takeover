@@ -1,24 +1,28 @@
 # Hostile Takeover
 
-Build a neighborhood people choose to live in. Win enough trust to govern a city.
+Build a neighborhood people choose to live in. Win enough trust to govern a city, or build the business every city depends on.
 
-**[Read the unified game design · Draft 0.4](docs/unified-design.md)**
+## [Game Design v1.0](docs/game-design-v1.0.md)
 
-One real day advances the world by one year. Players plan simultaneously, trade services and compete for residents. A rival can buy your water plant. Only residents can vote to change who governs their neighborhood.
+The main design specification for a persistent, nonviolent city-building competition. One daily deadline brings all player plans together. Citizens decide where to go, what to buy and whether to move. A season crowns a champion every 84 days while the world keeps going.
 
-## Work on the game
+| Explore | Start here |
+|---|---|
+| Create a leader and choose a starting advantage | [The 15 profile dimensions](docs/game-design-v1.0.md#leader-profile) |
+| Plan a day and delegate routine decisions | [Daily play and staff](docs/game-design-v1.0.md#daily-play) |
+| Understand why residents choose a rival | [Citizen behavior and the 15 factors](docs/game-design-v1.0.md#how-residents-decide) |
+| Negotiate a takeover or compete for office | [Property and jurisdiction](docs/game-design-v1.0.md#one-border-two-decisions) · [Elections](docs/game-design-v1.0.md#growth-and-government) |
+| Compare strategies and calculate a championship | [Ten paths to victory](docs/game-design-v1.0.md#winning-a-season) |
 
-- [Explore 20 open events](docs/events.md). A heat wave is coming. What would you do?
-- [Follow citizen decisions](docs/unified-design.md#how-citizen-ai-makes-decisions) from a visit to a purchase or a move.
-- [Hire department heads](docs/unified-design.md#hire-a-team-and-decide-how-much-to-delegate) and set their decision limits.
-- [Try the paper playtest](docs/playtest.md) with two or four people. Start with three rounds and swap sides.
-- [Review the proposed decisions](docs/decisions.md) and identify a rule to test.
-- [Report a playtest or propose a change](https://github.com/jdickey3737/hostile-takeover/issues/new). Include your starting position, what you tried and which decision you would change.
+## Test the design
 
-## Original proposals
+- [Open events](docs/events.md) covers 20 headlines and how free-form ideas resolve.
+- [Paper playtest](docs/playtest.md) includes a three-round economy and heat wave rehearsal.
+- [Design decisions](docs/decisions.md) records the v1.0 choices and questions for playtesting.
+- [Share a playtest or proposal](https://github.com/jdickey3737/hostile-takeover/issues/new). Describe the starting conditions, decision and outcome. Leave private contact details out of public reports.
 
-The unified draft is the working ruleset. The earlier proposals remain available for comparison.
+## Design history
 
-- [James’s provisional design](docs/game-design.md)
-- [Nick’s Statehood proposal](docs/statehood.md) and [short summary](docs/statehood-summary.md)
-- [Side-by-side comparison](docs/comparison.md)
+[James’s provisional draft](docs/game-design.md) · [Nick’s Statehood proposal](docs/statehood.md) · [Statehood summary](docs/statehood-summary.md) · [Proposal comparison](docs/comparison.md) · [Unified draft 0.4](docs/unified-design.md)
+
+This repository contains the game design. Rules and numerical targets are awaiting playtesting.

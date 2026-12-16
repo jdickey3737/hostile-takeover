@@ -1,6 +1,6 @@
 # Open events and citizen decisions
 
-**Draft 0.4** · [Unified rules](unified-design.md) · [Run the heat wave test](playtest.md#heat-wave-rehearsal)
+**Game Design v1.0** · [Unified rules](game-design-v1.0.md) · [Run the heat wave test](playtest.md#heat-wave-rehearsal)
 
 ## What the player sees
 
@@ -25,7 +25,7 @@ Use the same underlying operations available on ordinary days, such as changing 
 
 If an idea is ambiguous, ask only for the missing operational detail. If it requires a resource that does not exist, explain what is missing. A proposal cannot declare turnout, create spectators or force someone to move. “Everyone comes to my gym” grants no special benefit. Identical commitments have identical rules regardless of wording. A language model may interpret the proposal. The simulation validates costs and resolves the result.
 
-[Hired officials](unified-design.md#hire-a-team-and-decide-how-much-to-delegate) may propose or commit a response within their mandate. They see the same headline as everyone else. Standing policies continue if a player skips the event. New spending requires a signed order or a previously authorized contingency budget. A leader may decide the best use of scarce resources is to leave the gym closed.
+[Hired officials](game-design-v1.0.md#hire-a-team-and-decide-how-much-to-delegate) may propose or commit a response within their mandate. They see the same headline as everyone else. Standing policies continue if a player skips the event. New spending requires a signed order or a previously authorized contingency budget. A leader may decide the best use of scarce resources is to leave the gym closed.
 
 ## What happens after lock
 

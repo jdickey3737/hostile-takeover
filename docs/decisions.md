@@ -1,20 +1,21 @@
-# Design decisions
+# Design decisions for v1.0
 
-## Working rules for the next test
+[Game Design v1.0](game-design-v1.0.md) is the working specification. These choices are ready for testing. They do not imply both authors have approved every number.
 
-These are proposals in the [unified draft](unified-design.md). Record joint decisions separately below.
-
-| Question | Proposed rule | Test |
+| Topic | Current rule | What would make us revisit it? |
 |---|---|---|
-| What does an event reveal? | A headline only. Players invent responses. | Can an expensive gym attract nobody? |
-| Who decides where people spend? | Autonomous citizens compare real alternatives, including staying home. | Can a rival win a visit without a sale or a move? |
+| World | Permanent cities with 84-day scoring seasons | An established player can coast on accumulated assets |
+| Victory | Ten paths with extra weight for the best three | One combination wins across all maps and backgrounds |
+| Profiles | Three starting offers, variable private resources, equal civic grants | One profile cannot recover or pivot |
+| Government | Continuous 7, 14, 28 and 56 round cycles | Promotions make a lower office impossible to contest |
+| Citizen choice | Residents decide travel, purchases and moves independently | A venue receives customers merely for existing |
+| Events | Headline only, proposals priced by real resource use | Wording a proposal differently changes identical commitments |
+| Legacy | A project end countdown is optional only in private matches | An early project prevents viable late strategies |
 | How much can staff decide? | The player sets authority, budgets and escalation rules. | Does a cheap but disruptive proposal still require approval? |
-| Who wins? | Seven ranked categories plus Legacy points and crisis deductions. | Can the mayor lose to a successful supplier? |
 | Who controls a purchased block? | Ownership transfers under the bid rules. Residents vote on jurisdiction. | Trace fees, taxes and votes after a sale. |
-| What follows an election loss? | The outgoing leader keeps assets and loses half a turn of actions, rounded in the player’s favor. | Can the former leader recover next round? |
+| What follows an election loss? | The outgoing leader keeps assets and keeps half the next round’s actions, rounded up. | Can the former leader recover next round? |
 | What can rivals risk? | Equal cash stakes capped by free reserves. | Compare percentage growth with total population. |
 | What can a mayor decide? | Allocate the shared fund. Districts approve obligations. | Can one leader shift costs to a neighbor? |
-| What survives a season? | Turf identity, honors and archived maps. | Can newcomers compete on equal terms? |
 
 ## James and Nick’s review
 
