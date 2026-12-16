@@ -58,17 +58,26 @@ const City = (() => {
     return n
   }
   const expanded=(g,id)=>fill(g,id)===size
-  function newGame(seed=173,seat=0){
+  function newGame(seed=173,seat=0,fledgling=false){
     const sites=Array.from({length:side**2},(_,i)=>{
       let x=i%side,y=Math.floor(i/side)
       let home=homes.findIndex(([a,b])=>Math.max(Math.abs(x-a),Math.abs(y-b))<=radius)
       let hall=home>=0&&homes[home][0]===x&&homes[home][1]===y
       return {i,x,y,name:coordinate(x,y),home,owner:home,k:hall?-1:null,open:0}
     })
-    const g={seed,seat,turn:1,sites,logs:[],towns:towns.map((name,id)=>({
-      name,id,cash:30000,pop:200,tax:9,happy:65,build:[],firms:[],contracts:[],decisions:{},visits:0,
+    const g={seed,seat,fledgling,turn:1,sites,logs:[],towns:towns.map((name,id)=>({
+      name,id,cash:30000,pop:fledgling?30:200,tax:9,happy:65,build:[],firms:[],contracts:[],decisions:{},visits:0,
       delivered:0,due:0,personTurns:0,wellbeing:0,served:0,need:0,level:1,report:null,stage:0,streak:0,ready:0,history:[],reach:[]
     }))}
+    if(fledgling)for(const t of g.towns){
+      const [x,y]=homes[t.id]
+      const hall=sites[y*side+x]
+      t.roads=[...edges(hall),edges(sites[hall.i-1])[3]]
+      for(const [dx,dy,k] of [[-1,-1,6],[0,-1,6],[-1,0,6],[1,0,0],[0,1,5]]){
+        sites[(y+dy)*side+x+dx].k=k
+        t.build.push(k)
+      }
+    }
     for(const t of g.towns)t.net=network(g,t.id)
     return g
   }
@@ -87,16 +96,27 @@ const City = (() => {
   }
   function layout(g,id){
     let green=0,noise=0
-    for(let q of g.sites)if(q.owner===id&&residential(q.k)&&online(g.towns[id],q)){
+    for(let q of g.sites)if(q.owner===id&&q.anchor==null&&residential(q.k)&&online(g.towns[id],q)){
       green+=Number(adjacent(g,q,7)>0)
       noise+=Number(adjacent(g,q,1)>0)
     }
     return {green,noise}
   }
+  function parcelEdge(a,b){
+    return -1-2*Math.min(a,b)-Number(Math.abs(a-b)===side)
+  }
+  function extensions(g,id,q,reserved=[]){
+    return neighbors(g,q).filter(v=>v.owner===id&&v.k===null&&
+      !g.towns[id].roads.includes(parcelEdge(q.i,v.i))&&
+      !reserved.some(a=>a.site===v.i||a.second===v.i||a.site===parcelEdge(q.i,v.i)))
+  }
   function choices(g,id,k,reserved=[]){
+    if(g.fledgling&&k===STREET)return g.sites.filter(q=>q.owner===id)
+      .flatMap(q=>edges(q).slice(0,2)).filter(i=>!reserved.some(a=>a.site===i||a.second!=null&&parcelEdge(a.site,a.second)===i)&&!order(g,id,{k,site:i}).error)
+      .map(i=>edge(g,i))
     if(!fixed(k))return []
     const full=expanded(g,id)
-    return g.sites.filter(q=>!lock(g,id,q,full)&&!reserved.some(a=>a.site===q.i)&&!order(g,id,{k,site:q.i}).error)
+    return g.sites.filter(q=>!lock(g,id,q,full)&&!reserved.some(a=>a.site===q.i||a.second===q.i)&&(!g.fledgling||k!==23||extensions(g,id,q,reserved).length)&&!order(g,id,{k,site:q.i}).error)
   }
   // A promotion tests the closing city. Expansion checks the opening map instead.
   // Pilot targets represent relative development compressed into 20 rounds.
@@ -113,6 +133,8 @@ const City = (() => {
     ['Federation',16,275,98,75,60,3,120,2,'Expansion fee waived for all future builds']
   ].map(([name,plots,pop,coverage,happy,trade,green,visits,hold,reward])=>
     ({name,plots,pop,coverage,happy,trade,green,visits,hold,reward}))
+  const smallStages=stages.map((s,i)=>({...s,pop:[30,36,45,55,65,75,85,95,110,125][i],plots:[6,7,8,9,10,11,12,13,14,16][i]}))
+  const stagesFor=g=>g.fledgling?smallStages:stages
   const actions=t=>t.stage>=7?4:3
   const readiness={rounds:2,coverage:95,reserve:4000,premium:3000}
   const coverage=t=>Math.min(100,100*supported(t)/t.pop)
@@ -120,13 +142,13 @@ const City = (() => {
   const rush=t=>t.ready>=readiness.rounds?0:readiness.premium
   const land=t=>t.stage>=9?0:t.stage>=4?1000:1500
   const maintenance=(t,k)=>upkeep[k]-(t.stage>=1&&residential(k)?20:0)
-  const operating=t=>t.pop*(t.stage>=6?8:9)+t.build.reduce((v,k)=>v+maintenance(t,k),0)
+  const operating=t=>(t.roads?t.roads.length-5:0)*upkeep[STREET]+t.pop*(t.stage>=6?8:9)+t.build.reduce((v,k)=>v+maintenance(t,k),0)
   const guarantee=t=>t.stage>=3?400:600
   function progress(g,id){
-    const t=g.towns[id],goal=stages[t.stage+1]
+    const t=g.towns[id],goal=stagesFor(g)[t.stage+1]
     if(!goal)return null
     const basics=[
-      ['Occupied squares',1+t.build.length,goal.plots],
+      ['Occupied squares',1+t.build.length+g.sites.filter(q=>q.owner===id&&q.anchor!=null).length,goal.plots],
       ['Residents',t.pop,goal.pop],
       ['Services %',Math.min(100,100*supported(t)/t.pop),goal.coverage],
       ['Satisfaction',t.happy,goal.happy],
@@ -175,6 +197,7 @@ const City = (() => {
     {k:CLINIC,label:'Healthcare',base:240,places:100},
     {k:FIRE,label:'Fire protection',base:280,places:150}
   ]
+  const smallServices=services.map((s,i)=>({...s,base:[0,60,80,120][i]}))
   const placesPer=(t,s)=>s.k===5&&t.stage>=2?55:s.places
   const drives=k=>k===STREET||k===11||k===-1
   // Assign daily trips from each occupied block and attraction to the nearest hub.
@@ -184,34 +207,79 @@ const City = (() => {
     function send(to,trips){
       for(const i of to)flow.get(i).trips+=trips/to.length
     }
-    const occupied=clamp((pop-200)/Math.max(1,net.homes-200),0,1)
+    const occupied=occupancy(net,pop)
     for(const lot of net.origins){
       send(lot.to,lot.places?lot.places*occupied:lot.venue?visits/net.venues:0)
     }
     for(const e of [...flow.values()].reverse())send(e.to,e.trips)
     const links=[...flow.values()].filter(e=>e.k!==-1).map(e=>{
       const capacity=e.k===11?85:40
-      return {i:e.i,name:g.sites[e.i].name,k:e.k,trips:Math.round(e.trips),capacity,load:e.trips/capacity}
+      return {i:e.i,name:e.name||g.sites[e.i].name,k:e.k,trips:Math.round(e.trips),capacity,load:e.trips/capacity}
     }).sort((a,b)=>b.load-a.load)
     const city=(pop+visits)/net.mobility,peak=links[0]?.load||0
     return {links,city,peak,load:Math.max(city,peak)}
   }
+  // A negative site id identifies a shared edge by its western or northern lot.
+  function edges(q){
+    return [-1-2*q.i,-2-2*q.i,-1-2*(q.i-1),-2-2*(q.i-side)]
+  }
+  function edge(g,i){
+    if(!Number.isInteger(i)||i>=0)return null
+    const vertical=(-i)%2===1,a=g.sites[Math.floor((-i-1)/2)]
+    if(!a||vertical&&a.x===side-1)return null
+    const b=g.sites[a.i+(vertical?1:side)]
+    if(!b)return null
+    const start=(a.y+(vertical?0:1))*(side+1)+a.x+(vertical?1:0)
+    return {i,a,b,vertical,name:a.name+' / '+b.name,ends:[start,start+(vertical?side+1:1)]}
+  }
+  function edgeNetwork(g,t,lots,orders){
+    const roads=[...t.roads,...orders.filter(a=>a.k===STREET).map(a=>a.site)].map(i=>edge(g,i))
+    const hubs=lots.filter(q=>q.k===-1||q.k===11)
+    const served=new Set(),routes=new Map(),links=[],dist=new Map()
+    function serve(i,via,d){
+      served.add(i)
+      if(!routes.has(i)||routes.get(i).d>d)routes.set(i,{d,to:[]})
+      if(routes.get(i).d===d)routes.get(i).to.push(via)
+    }
+    for(const hub of hubs){
+      links.push({i:hub.i,k:hub.k,to:[]})
+      serve(hub.i,hub.i,0)
+      if(hub.k===11)for(const q of g.sites)if(q.i!==hub.i&&Math.abs(q.x-hub.x)+Math.abs(q.y-hub.y)<=2)serve(q.i,hub.i,0)
+    }
+    const touches=(r,v)=>r.ends.some(p=>v.ends.includes(p))
+    const bordering=(r,q)=>q.i===r.a.i||q.i===r.b.i
+    let layer=roads.filter(r=>hubs.some(q=>bordering(r,q)))
+    for(let d=1;layer.length;d++){
+      for(const r of layer){
+        const to=d===1?hubs.filter(q=>bordering(r,q)).map(q=>q.i):
+          roads.filter(v=>dist.get(v.i)===d-1&&touches(r,v)).map(v=>v.i)
+        dist.set(r.i,d)
+        links.push({i:r.i,k:STREET,to,name:r.name})
+        serve(r.a.i,r.i,d);serve(r.b.i,r.i,d)
+      }
+      layer=roads.filter(r=>!dist.has(r.i)&&layer.some(v=>touches(r,v)))
+    }
+    const offline=roads.filter(r=>!dist.has(r.i)).map(r=>({i:r.i,k:STREET,name:r.name}))
+    return {links,served,offline,routes,added:dist.size-5}
+  }
   function network(g,id,orders=[]){
     const t=g.towns[id],built=new Map()
-    for(const q of g.sites)if(q.owner===id&&q.k!==null)built.set(q.i,q)
-    for(const a of orders)if(fixed(a.k))built.set(a.site,{...g.sites[a.site],owner:id,k:a.k})
+    for(const q of g.sites)if(q.owner===id&&q.k!==null&&q.anchor==null)built.set(q.i,q)
+    for(const a of orders)if(fixed(a.k)&&a.site>=0)built.set(a.site,{...g.sites[a.site],owner:id,k:a.k})
     const lots=[...built.values()],front=lots.filter(q=>q.k===-1||q.k===11)
     const connected=new Set(front.map(q=>q.i)),served=new Set(connected)
     const distance=new Map(front.map(q=>[q.i,0])),stations=front.filter(q=>q.k===11)
+    const streets=g.fledgling?edgeNetwork(g,t,lots,orders):null
+    if(streets)for(const i of streets.served)served.add(i)
     // Bus stations link to town hall, including across a gap in the street grid.
-    for(const q of stations){
+    for(const q of streets?[]:stations){
       for(let y=Math.max(0,q.y-2);y<=Math.min(side-1,q.y+2);y++){
         for(let x=Math.max(0,q.x-2);x<=Math.min(side-1,q.x+2);x++){
           if(Math.abs(x-q.x)+Math.abs(y-q.y)<=2)served.add(y*side+x)
         }
       }
     }
-    for(const q of front){
+    for(const q of streets?[]:front){
       for(const v of neighbors(g,q)){
         served.add(v.i)
         if(built.get(v.i)?.k===STREET&&!connected.has(v.i)){
@@ -224,29 +292,35 @@ const City = (() => {
     const reachable=q=>q.k===STREET?connected.has(q.i):served.has(q.i)
     const count=k=>lots.filter(q=>q.k===k&&reachable(q)).length
     const offline=lots.filter(q=>!reachable(q)).map(q=>({i:q.i,name:q.name,k:q.k}))
-    const limits=services.map(s=>{
+    if(streets)offline.push(...streets.offline)
+    const limits=(g.fledgling?smallServices:services).map(s=>{
       const n=count(s.k),each=placesPer(t,s)
       return {...s,each,n,limit:s.base+n*each}
     })
     const housingLots=lots.filter(q=>residential(q.k)&&reachable(q))
-    const homes=200+housingLots.reduce((n,q)=>n+homePlaces(q.k),0)
+    const baseHomes=g.fledgling?0:200
+    const homes=baseHomes+housingLots.reduce((n,q)=>n+homePlaces(q.k),0)
     const affordability=clamp(housingLots.reduce((n,q)=>n+homesByType[q.k].afford,0),-15,15)
     const singleHomes=count(6)*homesByType[6].units,premiumPlaces=count(23)*homePlaces(23)
-    const mobility=200+count(STREET)*40+count(11)*85
+    const mobility=(streets?40+40*streets.added:200)+count(STREET)*40+count(11)*85
     const civic=Math.min(...limits.map(s=>s.limit))
-    const links=front.map(q=>({i:q.i,k:q.k,to:neighbors(g,q).filter(v=>distance.get(v.i)===distance.get(q.i)-1).map(v=>v.i)}))
+    const links=streets?streets.links:front.map(q=>({i:q.i,k:q.k,to:neighbors(g,q).filter(v=>distance.get(v.i)===distance.get(q.i)-1).map(v=>v.i)}))
     const origins=lots.filter(q=>reachable(q)&&!drives(q.k)&&(residential(q.k)||q.k<=4||q.k===7)).map(q=>{
+      if(streets)return {to:streets.routes.get(q.i).to,places:residential(q.k)?homePlaces(q.k):0,venue:!residential(q.k)}
       const nearby=neighbors(g,q).filter(v=>connected.has(v.i)).map(v=>v.i)
       for(const v of stations)if(Math.abs(v.x-q.x)+Math.abs(v.y-q.y)===2)nearby.push(v.i)
       const min=Math.min(...nearby.map(i=>distance.get(i)))
       return {to:nearby.filter(i=>distance.get(i)===min),places:residential(q.k)?homePlaces(q.k):0,venue:!residential(q.k)}
     })
-    return {links,origins,venues:origins.filter(o=>o.venue).length,homes,mobility,civic,affordability,singleHomes,premiumPlaces,limits,offline,access:[...served],routes:[...connected],
+    return {baseHomes,links,origins,venues:origins.filter(o=>o.venue).length,homes,mobility,civic,affordability,singleHomes,premiumPlaces,limits,offline,access:[...served],routes:links.map(e=>e.i),
       growth:Math.min(homes,mobility,civic),parks:count(7),stations:count(11)}
   }
-  // The initial 200 places fill first. Additional households share vacancies proportionally.
+  function occupancy(net,pop){
+    const base=net.baseHomes??200
+    return clamp((pop-base)/Math.max(1,net.homes-base),0,1)
+  }
   function propertyTax(t){
-    const n=t.net,share=clamp((t.pop-200)/Math.max(1,n.homes-200),0,1)
+    const n=t.net,share=occupancy(n,t.pop)
     const occupied=Math.floor(n.singleHomes*share)
     return {occupied,total:n.singleHomes,income:occupied*90,condos:Math.floor(n.premiumPlaces*share)*8}
   }
@@ -275,6 +349,13 @@ const City = (() => {
       if(g.turn===20)return {error:'No delivery rounds left'}
       return {k,name:buyers[f],fee:guarantee(t),detail:'10 units per round · From round '+(g.turn+1)}
     }
+    if(g.fledgling&&k===STREET){
+      const r=edge(g,a.site)
+      if(!r||r.a.owner!==id||r.b.owner!==id)return {error:'Choose a shared edge inside your town'}
+      if(r.a.anchor===r.b.i||r.b.anchor===r.a.i)return {error:'A building spans this edge'}
+      if(t.roads.includes(a.site))return {error:'Street already built'}
+      return {k,site:a.site,name:works[k],fee:cost[k],detail:r.name}
+    }
     if(fixed(k)){
       if(!Number.isInteger(a.site))return {error:'Select a square'}
       let error=lock(g,id,q)
@@ -282,6 +363,12 @@ const City = (() => {
       const restricted=zoning(g,id,q,k)
       if(restricted)return {error:restricted}
       if(!repeatable(k)&&held(g,id,k))return {error:'Already built in your city'}
+      if(g.fledgling&&k===23){
+        const options=extensions(g,id,q)
+        const other=a.second===undefined?options[0]:options.find(v=>v.i===a.second)
+        if(!other||q.owner!==id)return {error:'Needs two adjoining owned lots without a street between them'}
+        return {k,site:q.i,second:other.i,name:works[k],fee:cost[k],detail:q.name+' + '+other.name}
+      }
       const outside=q.home<0,premium=a.premium??0
       if(!(outside?[0,1000,2000]:[0]).includes(premium))return {error:'Invalid land offer'}
       return {k,site:q.i,premium,name:works[k],fee:cost[k]+(outside?land(t)+rush(t)+premium:0),detail:q.name+(outside?' · Expansion':' · Home grid')}
@@ -296,7 +383,8 @@ const City = (() => {
     if(result.some(a=>a.error))throw Error(result.find(a=>a.error).error)
     const unique=result.filter(a=>!fixed(a.k)||!repeatable(a.k))
     if(new Set(unique.map(a=>a.k)).size!==unique.length)throw Error('One order of this kind per round')
-    const slots=result.filter(a=>fixed(a.k)).map(a=>a.site)
+    const slots=result.filter(a=>fixed(a.k)).flatMap(a=>a.second==null?[a.site]:[a.site,a.second])
+    if(result.some(a=>a.second!=null&&slots.includes(parcelEdge(a.site,a.second))))throw Error('A building cannot span a street')
     if(new Set(slots).size!==slots.length)throw Error('One project per square')
     if(result.reduce((x,a)=>x+a.fee,0)>g.towns[id].cash)throw Error('Insufficient funds')
     return result
@@ -306,7 +394,7 @@ const City = (() => {
   function estimate(g,id,k){
     const t=g.towns[id],q=held(g,id,k),buyer=contract(t,k,g.turn)
     const blocked=!hasFacility(g,t,k)?'I need a local '+works[k].toLowerCase()+'.':!online(t,q)?'Customers need a connected street or station to reach this site.':k===3&&!t.firms.includes(0)?'I need an active local retailer.':k===4&&!t.build.includes(2)?'I need a local design district.':''
-    const demand=(t.stage>=8?2:0)+Math.floor(t.pop/40)+(buyer?10:0)+(t.build.includes(11)?3:0)
+    const demand=(t.stage>=8?2:0)+Math.floor(t.pop/(g.fledgling?10:40))+(buyer?10:0)+(t.build.includes(11)?3:0)
     const margin=demand*100-800-t.tax*20+(q&&adjacent(g,q,11)?200:0)+(t.firms.includes(k)?590:0)
     return {blocked,margin,reason:blocked||(margin<=0?(buyer?'My costs still exceed expected sales.':'Local demand is too small. I need a buyer like '+buyers[k]+'.'):'The numbers work. I will compare offers before I commit.')}
   }
@@ -336,7 +424,14 @@ const City = (() => {
       }
       try{plan(g,id,[...list,a]);list.push(a);return true}catch{return false}
     }
-    if(!t.net.stations)add(11)
+    if(g.fledgling&&t.cash<3500){
+      if(!contract(t,primary,g.turn)&&held(g,id,primary))add(12+primary)
+      return plan(g,id,list)
+    }
+    if(g.fledgling&&g.turn===1&&id===1){
+      const r=choices(g,id,STREET).find(e=>t.net.access.includes(e.a.i)!==t.net.access.includes(e.b.i))
+      if(r)list.push({k:STREET,site:r.i})
+    }else if(!t.net.stations)add(11)
     if(!held(g,id,primary))add(primary)
     if(t.due<60&&!contract(t,primary,g.turn))add(12+primary)
     if(g.turn===2&&t.net.stations===1)add(11)
@@ -345,7 +440,7 @@ const City = (() => {
       if(!add(id===1?21:22))add(21)
     }
     for(const s of requirements(t.net,target))if(s.missing)add(s.k)
-    if(t.net.mobility<target)add(11)
+    if(network(g,id,list).mobility<target)add(11)
     if(heat(g))add(id%2?9:8)
     if(t.cash>4800&&(!expanded(g,id)||g.turn%3===0)){
       if(!add(7)&&!expanded(g,id))add(11)
@@ -383,9 +478,15 @@ const City = (() => {
     }
     for(let t of T)for(let a of plans[t.id]){
       let k=a.k
+      if(g.fledgling&&k===STREET){
+        t.roads.push(a.site)
+        pay(t,'Street',-a.fee)
+        continue
+      }
       if(fixed(k)){
         if(wins.get(a.site)!==t.id){t.report.news.push(a.detail+' went to '+towns[wins.get(a.site)]+'. Bid released.');continue}
         Object.assign(g.sites[a.site],{owner:t.id,open:r,k})
+        if(a.second!=null)Object.assign(g.sites[a.second],{open:r,k,anchor:a.site})
       }
       if(k>=12&&k<=16)t.contracts.push({k:k-12,start:r+1,end:Math.min(r+3,20)})
       else if(fixed(k))t.build.push(k)
@@ -496,6 +597,6 @@ const City = (() => {
     g.turn++
     return g
   }
-  return {maintenance,traffic,propertyTax,homesByType,residential,homePlaces,zoning,network,services,requirements,bottlenecks,repeatable,drives,width,gap,readiness,coverage,rush,influence,operating,guarantee,stages,actions,land,progress,towns,colors,homes,side,size,fixed,plots,neighbors,lock,fill,layout,expanded,choices,firms,owners,buyers,works,cost,upkeep,events,rand,newGame,capacity,housing,held,heat,conflict,order,plan,estimate,contract,score,ranking,resolve}
+  return {extensions,edges,edge,stagesFor,maintenance,traffic,propertyTax,homesByType,residential,homePlaces,zoning,network,services,requirements,bottlenecks,repeatable,drives,width,gap,readiness,coverage,rush,influence,operating,guarantee,stages,actions,land,progress,towns,colors,homes,side,size,fixed,plots,neighbors,lock,fill,layout,expanded,choices,firms,owners,buyers,works,cost,upkeep,events,rand,newGame,capacity,housing,held,heat,conflict,order,plan,estimate,contract,score,ranking,resolve}
 })()
 if(typeof module!=='undefined')module.exports=City

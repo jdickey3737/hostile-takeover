@@ -8,7 +8,7 @@ Start fresh and crown a winner in one sitting. The first timing experiment uses 
 
 ## [City Grid prototype](city-grid/README.md)
 
-[Download the offline game](https://github.com/jdickey3737/hostile-takeover/raw/refs/heads/main/Hostile%20Takeover.html) and open it in a browser. Build on 24 empty squares in a 5×5 neighborhood, start 15 clear squares from rivals, expand after your neighborhood fills and test ten development stages. The **Your influence** report follows visits and spending from other towns. The prototype uses local opponents and has no assigned player character or election requirement.
+[Download the offline game](https://github.com/jdickey3737/hostile-takeover/raw/refs/heads/main/Hostile%20Takeover.html) and open it in a browser. Start with 30 residents and 19 open lots in a 5×5 neighborhood. Extend streets along shared edges, reserve adjoining lots for larger buildings and compare your progress after six rounds. Classic mode retains the original 200-resident opening. The **Your influence** report follows visits and spending from other towns. The prototype uses local opponents and has no assigned player character or election requirement.
 
 ## [Game Design v1.0](docs/game-design-v1.0.md)
 

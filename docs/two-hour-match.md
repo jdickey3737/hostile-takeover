@@ -24,7 +24,23 @@ These are pacing goals. Players can pursue any strategy from the opening.
 | 60–87 min | 13–18 | Pursue a specialty, negotiate access and test whether a rival can draw away customers. |
 | 87–114 min | 19–24 | Recover from a setback, defend a lead or switch paths. Show which goals are still achievable. |
 
-**Why test 24 rounds?** The 5×5 grid leaves 24 building sites around town hall. At three actions per round, construction alone takes at least eight rounds. Filling in round 8 and holding two stable closes permits regular-price expansion in round 11. With 15 empty squares between borders and one step per side per round, two direct expansions could first contest the middle square in round 18. That leaves six rounds for the consequences. Real budgets, contracts and detours can delay contact. Visitors, trade and rivalries must create competition well before borders meet.
+**Classic timing baseline.** The 5×5 grid leaves 24 building sites around town hall. At three actions per round, construction alone takes at least eight rounds. Filling in round 8 and holding two stable closes permits regular-price expansion in round 11. With 15 empty squares between borders and one step per side per round, two direct expansions could first contest the middle square in round 18. That leaves six rounds for the consequences. Real budgets, contracts and detours can delay contact. Visitors, trade and rivalries must create competition well before borders meet.
+
+### Fledgling opening and the common city model
+
+The [Fledgling playtest](../city-grid/README.md#phase-1--fledgling-neighborhood) starts with six occupied squares. Filling 19 open lots with one-lot buildings takes at least seven rounds before allowing for road orders and other commitments. Larger footprints can change this. Record actual timing separately from the Classic baseline.
+
+| Layer | Rule to preserve as the game grows |
+|---|---|
+| Land | One building can reserve several contiguous lots. Count each lot for land use and the project once for cost, upkeep and capacity. |
+| Movement | Streets occupy shared edges. A route connects residents to opportunities. A building cannot cross an existing street. |
+| Operations | A connected building supplies capacity. Its location, demand and staffing determine use. An empty market is an opportunity for a business. |
+| Citizens | The 15 factors inform choices. Measure actual moves, visits and spending. Separate occupancy from maximum capacity. |
+| Competition | Measure what the city achieves across the eight dimensions. A development stage unlocks capabilities. It cannot by itself confer victory. |
+
+For example, a two-lot condo project can add 84 places. It cannot guarantee 84 arrivals. The city must support more travel and services, and households must still prefer it. A street that helps today's residents can also divide the only pair of lots available for tomorrow's project.
+
+The playtest uses simplified resident groups, a special two-lot condo rule and the earlier three-part score. Future work should generalize building footprints, connect more trips to actual destinations and replace the scoring formula before competitive release.
 
 ## Finishing the match
 

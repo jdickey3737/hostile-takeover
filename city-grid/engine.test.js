@@ -181,3 +181,61 @@ test('each housing type has a fixed maximum across all ten stages',()=>{
    }
  }
 })
+test('fledgling starts house all residents on the map and balance the opening budget',()=>{
+ for(let seat=0;seat<4;seat++){
+   let g=C.newGame(173,seat,true)
+   for(const t of g.towns){
+     assert.equal(C.fill(g,t.id),6)
+     assert.equal(C.choices(g,t.id,6).length,19)
+     assert.equal(C.choices(g,t.id,17).length,35)
+     assert.deepEqual([t.pop,t.net.homes,t.net.civic,t.net.mobility],[30,36,45,40])
+     assert.equal(t.net.offline.length,0)
+     assert.equal(C.propertyTax(t).income,630)
+     assert.equal(C.progress(g,t.id).goal.pop,36)
+   }
+   for(let i=0;i<6;i++){
+     g=next(g)
+     for(const t of g.towns){
+       assert.ok(t.pop<=t.net.growth)
+       assert.ok(t.cash>0)
+       assert.equal(t.cash,t.report.ledger.reduce((s,x)=>s+x[1],t.report.before))
+     }
+   }
+ }
+})
+test('streets connect adjacent lots without taking land, including queued chains',()=>{
+ const g=C.newGame(173,0,true)
+ const a=at(21,7,25),b=at(6,8,25)
+ const first={k:17,site:C.edges(g.sites[a.site])[2]},second={k:17,site:C.edges(g.sites[a.site])[0]}
+ const middle={k:17,site:C.edges(g.sites[a.site])[3]}
+ assert.equal(C.network(g,0,[a]).homes,36)
+ assert.equal(C.network(g,0,[b,second]).homes,36)
+ assert.equal(C.network(g,0,[b,second,middle,first]).homes,48)
+ assert.throws(()=>next(g,[first,first]),/square/)
+ assert.throws(()=>next(g,[at(17,7,25)]),/edge/)
+ const planned=C.network(g,0,[first,a])
+ const after=next(g,[a,first])
+ assert.equal(C.fill(after,0),7)
+ assert.equal(after.towns[0].net.homes,60)
+ assert.equal(after.towns[0].net.mobility,80)
+ assert.equal(after.towns[0].net.homes,planned.homes)
+ assert.throws(()=>next(after,[first]),/already/)
+ assert.equal(after.towns[0].report.ledger.find(([k])=>k==='Public services & upkeep')[1],-1275)
+})
+test('a condo occupies two lots and conflicts with streets and other orders on either lot',()=>{
+ let g=next(C.newGame(173,0,true),[at(11,7,27)])
+ g.towns[0].stage=3
+ const a=at(23,7,25),b=at(6,8,25),road={k:17,site:C.edges(g.sites[a.site])[0]}
+ a.second=b.site
+ assert.throws(()=>next(g,[a,b]),/square/)
+ assert.throws(()=>next(g,[road,a]),/span/)
+ assert.throws(()=>next(g,[{...a,second:at(6,8,24).site}]),/adjoining/)
+ assert.throws(()=>next(next(g,[road]),[a]),/adjoining/)
+ const result=next(g,[a]),t=result.towns[0]
+ assert.equal(result.sites[b.site].anchor,a.site)
+ assert.equal(C.fill(result,0),9)
+ assert.equal(t.net.homes,120)
+ assert.equal(t.build.filter(k=>k===23).length,1)
+ assert.equal(t.report.ledger.filter(([label])=>label===C.works[23]).length,1)
+ assert.throws(()=>next(result,[road]),/spans/)
+})

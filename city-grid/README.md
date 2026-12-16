@@ -2,13 +2,30 @@
 
 Open **Hostile Takeover.html** from the repository root in a browser. The game runs locally and remembers the active match in that browser. Use the top-right circular arrow for another seed or home town. To rebuild the standalone copy, run `node city-grid/package.cjs` at the root. Run `node --test city-grid/engine.test.js` for the simulation tests.
 
-## Build first, then expand
+## Phase 1 · Fledgling neighborhood
+
+The browser now defaults to **Fledgling** in a separate save slot. Use the circular arrow to select the earlier **Classic** start. Both use the same simultaneous 20-round engine, four towns, 5×5 land grants and 15-square separation. Both still use the prototype score. The [two-hour match](../docs/two-hour-match.md) and [eight victory dimensions](../docs/victory.md) are design targets.
+
+Each town starts with $30,000, 30 people and six occupied lots. Three housing blocks provide nine homes with room for 36 people. Town hall anchors five connected street segments. The market hall needs a private operator. The service center supports 45 residents. The remaining 19 lots are open. After round six, the journal compares population, cash, land use and satisfaction with the opening position.
+
+### First moves
+
+1. Choose **Streets** and select a dashed edge between two owned lots. A $700 segment uses one action, costs $70 in upkeep each round and occupies zero lots. Starting streets have no separate upkeep charge. Choose **Done** to leave street editing.
+2. Place housing or a park on a lot alongside a connected street. Roads connect at shared endpoints and lead back to town hall or a transit station. Either order can be planned first. A disconnected project still costs upkeep.
+3. Check **Population limit** before resolving. The initial network supports 40 daily trips. Each connected extension adds 40, and a transit station adds 85. Traffic on a particular street can still exceed its own capacity of 40 trips. Select **Traffic** to see loads.
+4. To grow beyond 45 people, add another service center. Plan schools above 60, clinics above 80 and fire stations above 120. Additional centers initially serve 45 each, then 55 from Borough. Schools, clinics and fire stations add 120, 100 and 150 respectively.
+
+At City stage, luxury condos require an entrance within two blocks of town hall and a station. Choose a second vacant lot sharing an edge inside your territory. A street cannot cross the footprint. The whole complex costs $5,100, occupies two lots and adds 84 places once. Select either lot to inspect it. Other buildings use one lot in this test.
+
+The first promotion requires seven developed lots, 36 residents, 85% coverage, 62 satisfaction, positive cash and one specialty. Later population targets are 45, 55, 65, 75, 85, 95, 110 and 125. See the stage panel for the full requirements. Expansion still requires all 25 lots. The timing below applies to Classic.
+
+## Classic mode · Build first, then expand
 
 Four towns begin with protected 5 × 5 neighborhoods on a 33 × 33 map. Adjacent town halls are 20 squares apart, leaving exactly 15 unclaimed squares between the edges of the nearest allotments. Town hall occupies the center. Tap any + square to place a permanent project. Housing beside a park improves satisfaction. A neighboring workshop creates noise. Transit improves the prospects of nearby private businesses. A market without customers can remain empty. All projects on the grid carry upkeep. Streets produce no property tax. Single homes pay by occupancy. Each other permanent project generates $85 per round.
 
 Finish all 25 home squares before expanding. The following planning round opens unclaimed land sharing an edge with your territory. No diagonal jumps, building chains in one turn or entering a rival’s allotment. A program, contract or planned order never fills a square. Outside construction includes a land fee, any early expansion fee and an optional premium. Highest premium wins with a seeded tiebreak. Losing bids release all reserved money.
 
-## Housing, services and traffic
+## Classic mode · Housing, services and traffic
 
 The first 200 residents already have homes, services and local travel. Try single homes, a service center and a street on three different squares sharing an edge with town hall. Tap **Population limit** to compare the planned capacities and choose a target. Migration stops at the lowest of connected housing, civic capacity and transport capacity. People still decide whether to come.
 
@@ -38,7 +55,7 @@ Select **Traffic** on the map. Green lots have building access. An exclamation m
 
 The model routes new residents to the nearest hub, gives priority to direct walking or station access, and splits equal routes. Visits are spread across connected parks and business sites. Flows merge along shared streets. A fully occupied 56-place apartment feeding a single street creates 140% load. Two equally short routes carry 28 trips each at 70%. The worse of citywide travel demand and the busiest link affects mobility and road safety. Residential congestion makes destinations less appealing to visitors. This is a daily estimate with no individual vehicle simulation.
 
-## When is expansion affordable?
+## Classic mode · When is expansion affordable?
 
 You start zoomed in. Use **Fit map** to compare all four towns, or **Find home** to return. The new board uses a separate browser save slot so previous saves remain untouched.
 
@@ -46,7 +63,7 @@ Even with unlimited money, filling 24 lots takes at least eight planning rounds.
 
 A city that fills in round 8 can expand in round 9 at a premium or in round 11 at regular cost if it meets both checks in rounds 9 and 10. Development stages and expansion readiness remain independent.
 
-## Ten development stages
+## Classic mode · Ten development stages
 
 These names describe what the player can manage. They grant no office, votes or control over neighbors. The following values are deliberately compressed for a 20-round prototype.
 

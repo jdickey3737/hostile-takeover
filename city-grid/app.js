@@ -1,5 +1,5 @@
 'use strict'
-const C=City,$=selector=>document.querySelector(selector),storage='city-grid-v5'
+const C=City,$=selector=>document.querySelector(selector),storage='city-grid-v6'
 const paths={
  paper:'M6 3h15v16q0 2-2 2H5q-2 0-2-2V7h3Zm4 5h7m-7 4h7m-7 4h4',
  trade:'M3 7h18l-5-5m5 15H3l5 5',
@@ -26,12 +26,12 @@ const note=(s,c='')=>'<div class="note '+c+'">'+s+'</div>'
 const meter=(k,v)=>line(k,Math.round(v)+'%')+'<div class="meter"><i style="width:'+v+'%"></i></div>'
 const primary=(a,t,off=false)=>btn(a,t,'primary',off)
 const names=['Housing','Affordability','Job access','Earnings','Mobility','Road safety','Health','Education','Safety','Environment','Public space','Basic services','Culture','Trust','Resilience']
-let traffic=false,g,orders=[],tab='paper',tax=9,level=1,veto=false,zoom=1,tx=0,ty=0,filter=-1,labels=false,selected=-1,timer
+let editing=false,traffic=false,g,orders=[],tab='paper',tax=9,level=1,veto=false,zoom=1,tx=0,ty=0,filter=-1,labels=false,selected=-1,timer
 try{
  let data=JSON.parse(localStorage.getItem(storage))
  if(data?.g?.turn){g=data.g;orders=g.turn>20?[]:C.plan(g,g.seat,data.orders);if(g.turn>20)tab='cup';tax=data.tax;level=data.level;veto=data.veto}
 }catch{g=null}
-if(!g)g=C.newGame()
+if(!g)g=C.newGame(173,0,true)
 const me=()=>g.towns[g.seat],done=()=>g.turn>20,has=k=>orders.find(a=>a.k===k),spent=()=>orders.reduce((s,a)=>s+a.fee,0)
 function save(){
  try{localStorage.setItem(storage,JSON.stringify({g,orders,tax,level,veto}))}catch{toast('Storage unavailable. Keep this tab open.')}
@@ -68,60 +68,80 @@ function expansionStatus(t){
     (C.rush(t)?'Expanding early costs another '+cash(C.rush(t))+' per square. ':'No early fee. ')+
     'Keep both minimums for two full rounds after filling. Falling below either restarts the count. Promotion grants arrive after this check.')
 }
+function streetPanel(i){
+ const r=C.edge(g,i)
+ if(!r)return
+ const planned=orders.some(a=>a.site===i),built=me().roads.includes(i)
+ const n=C.network(g,g.seat,planned||built?orders:[...orders,{k:17,site:i}])
+ const link=C.traffic(g,me(),n).links.find(e=>e.i===i)
+ const status=link?line('Estimated trips',link.trips+' / 40'):note('This street needs a connection to the existing network or a station.','warn')
+ modal('Street · '+r.name,'<h1>'+r.a.name+' ↔ '+r.b.name+'</h1>'+status+capacities(n)+
+   (built?note('Existing street'):planned?btn('remove:17:'+i,'Remove street from plan','secondary'):
+   '<p>Connect both lots without using a building square. Each new street costs $70 per round in upkeep. Buildings cannot span a street.</p>'+stage(17,i))+btn('close','Back to map','secondary'))
+}
+function foundingBrief(){
+ modal('Phase 1 · Rounds 1–6','<h1>A fledgling neighborhood</h1><p>Thirty people live in nine homes. A service center and five short streets connect the original blocks. Your market hall is waiting for a retailer.</p>'+line('Open lots at the start','19 of 25')+line('Starting treasury','$30,000')+'<h3>Choose your first move</h3>'+row('streets','trade','Extend a street','Tap a + on a dashed edge. Both lots keep their building space.')+row('project:21','build','Make room for families','Duplexes add 24 places. Give them street or transit access.')+row('deal:0','cash','Seek a retail buyer','An agreement may attract a tenant. Missed orders cost money.')+btn('needs','Plan for growth','secondary'))
+}
 function map(){
  $('#markers').style.setProperty('--side',C.side)
  $('#world').classList.toggle('overview',zoom<2.5)
  $('#layer').innerHTML=ic('layers',16)+(labels?'Hide addresses':'Addresses')
  $('#locate').innerHTML=ic('focus',17)
- $('.key').innerHTML=btn('growth',ic('build',17)+C.stages[me().stage].name+' · '+C.fill(g,g.seat)+'/'+C.size)+btn('traffic',traffic?'Hide traffic':'Traffic')
- $('#markers').innerHTML=board(g,orders,labels,selected,traffic)
+ $('.key').innerHTML=btn('growth',ic('build',17)+C.stagesFor(g)[me().stage].name+' · '+C.fill(g,g.seat)+'/'+C.size)+(g.fledgling&&!done()?btn('streets',editing?'Done':'Streets',editing?'editing':''):'')+btn('traffic',traffic?'Hide traffic':'Traffic')
+ $('#markers').innerHTML=board(g,orders,labels,selected,traffic,editing)
  transform()
 }
 function growth(){
  let t=me(),p=C.progress(g,g.seat),filled=C.fill(g,g.seat)
- let h='<h1>'+(t.stage+1)+' / 10 · '+C.stages[t.stage].name+'</h1>'+expansionStatus(t)
+ let h='<h1>'+(t.stage+1)+' / 10 · '+C.stagesFor(g)[t.stage].name+'</h1>'+expansionStatus(t)
  if(p){
   const check=([key,v,n])=>line((v>=n?'✓ ':'○ ')+key,Math.floor(v).toLocaleString()+' / '+n)
   h+='<h2>Next · '+p.goal.name+'</h2><p>'+p.goal.reward+'. Keep every basic requirement and any one specialty for '+(p.goal.hold===1?'one round':'two consecutive rounds')+'.</p>'+line('Qualifying rounds',t.streak+' / '+p.goal.hold)+'<h3>All required</h3>'+p.basics.map(check).join('')+'<h3>Choose any one path</h3>'+p.paths.map(check).join('')
  }else h+=note('Top stage reached. Four actions per round.')
- h+='<p>Each promotion pays a one-time $2,000 grant. You keep earned stages.</p><h3>Development stages</h3>'+C.stages.map((s,i)=>'<p><b>'+(i<=t.stage?'✓ ':'')+(i+1)+'. '+s.name+'</b> · '+s.reward+(i?'<small>'+s.plots+' squares · '+s.pop+' residents · '+s.coverage+'% services · '+s.happy+' satisfaction · '+s.hold+' round'+(s.hold>1?'s':'')+'<br>Either '+s.trade+' deliveries, '+s.green+' green homes or '+s.visits+' outside visits</small>':'')+'</p>').join('')
+ h+='<p>Each promotion pays a one-time $2,000 grant. You keep earned stages.</p><h3>Development stages</h3>'+C.stagesFor(g).map((s,i)=>'<p><b>'+(i<=t.stage?'✓ ':'')+(i+1)+'. '+s.name+'</b> · '+s.reward+(i?'<small>'+s.plots+' squares · '+s.pop+' residents · '+s.coverage+'% services · '+s.happy+' satisfaction · '+s.hold+' round'+(s.hold>1?'s':'')+'<br>Either '+s.trade+' deliveries, '+s.green+' green homes or '+s.visits+' outside visits</small>':'')+'</p>').join('')
  modal(t.name+' · City growth',h+btn('close','Back to the city','secondary'))
 }
 function site(i){
- const q=g.sites[i],pending=orders.find(a=>a.site===i),locked=C.lock(g,g.seat,q)
+ const q=g.sites[i],pending=orders.find(a=>a.site===i||a.second===i),locked=C.lock(g,g.seat,q)
  selected=i;map()
- if(pending)return modal('Square '+q.name,'<h1>'+pending.name+'</h1>'+note('Planned · '+cash(pending.fee))+btn('remove:'+pending.k+':'+i,'Remove from plan','secondary'))
+ if(pending)return modal('Square '+q.name,'<h1>'+pending.name+'</h1>'+note('Planned · '+cash(pending.fee))+btn('remove:'+pending.k+':'+pending.site,'Remove from plan','secondary'))
+ if(q.anchor!=null)return site(q.anchor)
  if(q.k!==null){
   if(q.k===-1)return town(q.owner)
   if(q.owner===g.seat&&C.drives(q.k))return modal(q.name+' · Transport','<h1>'+C.works[q.k]+'</h1>'+line('Upkeep',cash(C.maintenance(g.towns[q.owner],q.k)))+trafficReport(C.network(g,g.seat,orders))+btn('needs','Plan for growth','secondary'))
-  return modal(C.towns[q.owner]+' · '+q.name,'<h1>'+C.works[q.k]+'</h1><p>'+describe(q.k)+'.</p>'+(g.towns[q.owner].net.offline.some(v=>v.i===i)?note('No route to this building.','warn'):'')+line('Built in round',q.open)+line('Upkeep',cash(C.maintenance(g.towns[q.owner],q.k)))+(q.k<5?btn('talk:'+q.k,'Meet '+C.owners[q.k],'secondary'):'')+btn('town:'+q.owner,'View city','secondary'))
+  return modal(C.towns[q.owner]+' · '+q.name,'<h1>'+C.works[q.k]+'</h1><p>'+describe(q.k)+'.</p>'+(g.towns[q.owner].net.offline.some(v=>v.i===i)?note('No route to this building.','warn'):'')+(q.open?line('Built in round',q.open):note('Founding building'))+line('Upkeep',cash(C.maintenance(g.towns[q.owner],q.k)))+(q.k<5?btn('talk:'+q.k,'Meet '+C.owners[q.k],'secondary'):'')+btn('town:'+q.owner,'View city','secondary'))
  }
  if(locked||done())return modal('Square '+q.name,'<h1>'+(q.owner>=0?C.towns[q.owner]:'Open land')+'</h1>'+note(done()?'Match complete':locked)+(q.owner>=0?btn('town:'+q.owner,'Inspect city','secondary'):btn('growth','Review expansion rules','secondary')))
  const fee=q.home<0?C.land(me())+C.rush(me()):0
  modal((q.home<0?'Expansion':'Home grid')+' · '+q.name,'<h1>Build on '+q.name+'</h1><p>'+(q.home<0?'Prices include '+cash(fee)+' for land.'+(C.rush(me())?' This includes a '+cash(C.rush(me()))+' early fee.':'')+' A rival can bid for the same square.':'Choose a permanent project. Placement affects housing and business demand.')+'</p>'+C.plots.map(k=>{
+   if(g.fledgling&&k===17)return ''
    let why=C.order(g,g.seat,{k,site:i}).error
    if(why&&C.residential(k))return btn('','<span>'+C.works[k]+'<small>'+why+'</small></span>','entry',true)
    if(why||has(k)&&!C.repeatable(k))return ''
    return row('place:'+k+':'+i,icons[k],C.works[k],describe(k),cash(C.cost[k]+fee))
  }).join(''))
 }
-function place(k,i){
+function place(k,i,second){
  selected=i;map()
  const q=g.sites[i],outside=q.owner===-1
+ if(g.fledgling&&k===23&&second==null){
+   const options=C.extensions(g,g.seat,q,orders)
+   return modal('Luxury condos · '+q.name,'<h1>Choose the second lot</h1><p>One 84-resident complex uses two adjoining lots. Keep the shared edge clear of streets.</p>'+(options.map(v=>row('pair:'+i+':'+v.i,'build',q.name+' + '+v.name,'One action for both lots',cash(C.cost[k]))).join('')||note('No free adjoining lot.')))
+ }
  const bid=outside?'<label>Optional land bid<select id="premium" data-kind="'+k+'"><option value="0">Base price</option><option value="1000">Offer $1,000 extra</option><option value="2000">Offer $2,000 extra</option></select></label><p>Highest offer wins. Ties use a seeded draw. A losing bid is fully released.</p>':''
- modal(q.name+' · '+(outside?'Expansion':'Home grid'),'<h1>'+C.works[k]+'</h1><p>'+describe(k)+'.</p>'+line('Construction',cash(C.cost[k]))+line('Land',cash(outside?C.land(me()):0))+(outside?line('Early expansion fee',cash(C.rush(me()))):'')+line('Upkeep per round',cash(C.maintenance(me(),k)))+preview(k,i)+bid+'<br>'+stage(k,i)+btn('site:'+i,'Other buildings','secondary'))
+ modal(q.name+(second!=null?' + '+g.sites[second].name:'')+' · '+(outside?'Expansion':'Home grid'),'<h1>'+C.works[k]+'</h1><p>'+describe(k)+'.</p>'+line('Construction',cash(C.cost[k]))+line('Land',cash(outside?C.land(me()):0))+(outside?line('Early expansion fee',cash(C.rush(me()))):'')+line('Upkeep per round',cash(C.maintenance(me(),k)))+preview(k,i)+bid+'<br>'+stage(k,i,second)+btn('site:'+i,'Other buildings','secondary'))
 }
 function progressCard(){
  const n=C.fill(g,g.seat),t=me(),ready=n===C.size
- return btn('growth','<div class="line"><b>'+C.stages[t.stage].name+' · '+(t.stage+1)+'/10</b><span>'+n+' / '+C.size+' built</span></div><div class="track">'+Array.from({length:C.size},(_,i)=>'<i class="'+(i<n?'used':'')+'"></i>').join('')+'</div><div class="line"><small>'+(ready?(C.rush(t)?'Stability '+t.ready+'/2 · '+cash(C.rush(t))+' early fee':'Ready to expand · '+cash(C.land(t))+' land fee'):(C.size-n)+' more to unlock expansion')+'</small>'+ic('next',16)+'</div>','growth')
+ return btn('growth','<div class="line"><b>'+C.stagesFor(g)[t.stage].name+' · '+(t.stage+1)+'/10</b><span>'+n+' / '+C.size+' built</span></div><div class="track">'+Array.from({length:C.size},(_,i)=>'<i class="'+(i<n?'used':'')+'"></i>').join('')+'</div><div class="line"><small>'+(ready?(C.rush(t)?'Stability '+t.ready+'/2 · '+cash(C.rush(t))+' early fee':'Ready to expand · '+cash(C.land(t))+' land fee'):(C.size-n)+' more to unlock expansion')+'</small>'+ic('next',16)+'</div>','growth')
 }
-function stage(k,site){
+function stage(k,site,second){
  if(done())return ''
  if(!C.fixed(k)&&has(k))return btn('remove:'+k,'Remove from plan','secondary')
- const a=C.order(g,g.seat,{k,site})
+ const a=C.order(g,g.seat,{k,site,second})
  if(a.error)return note(a.error)
  let full=orders.length>=C.actions(me()),expensive=a.fee>me().cash-spent()
- return primary('add:'+k+(site!=null?':'+site:''),full?'All actions reserved':expensive?'Insufficient funds':'Add to plan · '+cash(a.fee),full||expensive)
+ return primary('add:'+k+(site!=null?':'+site:'')+(second!=null?':'+second:''),full?'All actions reserved':expensive?'Insufficient funds':'Add to plan · '+cash(a.fee),full||expensive)
 }
 function talk(k,topic=0){
  const t=me(),current=C.estimate(g,t.id,k),customer=C.contract(t,k,g.turn)
@@ -145,9 +165,12 @@ Object.assign(desc,{11:'85 trips · Connect buildings within two blocks',17:'40 
 for(const service of C.services.slice(1))desc[service.k]='Required above '+service.base+' residents · +'+service.places+' each'
 for(const [k,h] of Object.entries(C.homesByType))desc[k]=h.description
 function describe(k){
+ if(g.fledgling&&k===17)return 'Shared edge · 40 trips · No building lot needed'
+ const service=me().net.limits.find(v=>v.k===k)
+ if(service)return (service.base?'Required above '+service.base:'Basic services')+' · +'+service.each+' residents'
  if(!C.residential(k))return desc[k]
  const h=C.homesByType[k]
- return 'Max '+C.homePlaces(k)+' residents · '+h.units+' units × '+h.perUnit+' people · '+desc[k]
+ return (g.fledgling&&k===23?'Two lots · ':'')+'Max '+C.homePlaces(k)+' residents · '+h.units+' units × '+h.perUnit+' people · '+desc[k]
 }
 function capacityCard(n=C.network(g,g.seat,orders)){
  const gap=C.bottlenecks(n,me().pop+1)
@@ -164,14 +187,14 @@ function needs(target){
  const n=C.network(g,g.seat,orders),next=me().pop+1
  target=target||Math.max(next,n.homes)
  let h='<h1>Plan for growth</h1>'+line('Residents today',me().pop)+capacities(n)+'<p>Capacity includes planned projects if they succeed. Residents decide whether to move.</p>'
- h+='<label>Target population<select id="target">'+[...new Set([next,n.homes,221,241,281,341,500,target])].filter(v=>v>=me().pop).sort((a,b)=>a-b).map(v=>'<option '+(v===target?'selected':'')+' value="'+v+'">'+v+(v===n.homes?' · Fill housing':'')+'</option>').join('')+'</select></label>'
+ h+='<label>Target population<select id="target">'+[...new Set([next,n.homes,...n.limits.map(v=>v.limit+1),...n.limits.map(v=>v.base+1),target])].filter(v=>v>=me().pop).sort((a,b)=>a-b).map(v=>'<option '+(v===target?'selected':'')+' value="'+v+'">'+v+(v===n.homes?' · Fill housing':'')+'</option>').join('')+'</select></label>'
  for(const s of C.requirements(n,target)){
    h+=row('project:'+s.k,icons[s.k],C.works[s.k]+' · '+s.n+' / '+s.required+' required',s.label+' covers '+s.limit+' · +'+s.each+' each',s.missing?'Add '+s.missing:'✓')
  }
  if(target>n.homes)h+=row('nav:build','build','Housing','Compare four types',target-n.homes+' short')
  const trips=Math.max(0,target-n.mobility)
  h+='<h3>Travel · '+(trips?trips+' trips short':'Covered')+'</h3>'+row('project:17','trade','Street','+40 trips · Link to hall, station or street',trips?'Add '+Math.ceil(trips/40):'')+row('project:11','trade','Transit station','+85 trips · Reaches two blocks',trips?'Or '+Math.ceil(trips/85):'')
- h+='<p>Buildings need an edge beside town hall or a connected street, or a station within two blocks. Count horizontal and vertical steps.</p>'
+ h+=g.fledgling?'<p>Buildings need a connected street along one side or transit within two steps. Streets join at their endpoints. Each added segment uses one action and no lot.</p>':'<p>Buildings need an edge beside town hall or a connected street, or a station within two blocks. Count horizontal and vertical steps.</p>'
  if(n.offline.length)h+=note('Without access · '+n.offline.map(v=>C.works[v.k]+' '+v.name).join(', '),'warn')
  modal('City planning',h+trafficReport(n,Math.min(target,n.growth))+btn('close','Back to map','secondary'))
 }
@@ -181,6 +204,7 @@ function preview(k,i){
  return (road.peak>1?note('At capacity with recent visits, '+road.links[0].name+' could reach '+Math.round(road.peak*100)+'% traffic.','warn'):'')+(n.offline.some(v=>v.i===i)?note('No route yet. You pay upkeep but get no benefit until connected.','warn'):'')+'<h3>Planned population limit · '+n.growth+'</h3>'+capacities(n)
 }
 function project(k){
+ if(g.fledgling&&k===17)return dispatch('streets')
  if(C.fixed(k)){
     let sites=C.choices(g,g.seat,k,orders)
     if(heldUnique(k))return site(C.held(g,g.seat,k).i)
@@ -218,11 +242,12 @@ function results(){
  let t=me(),rep=t.report,log=g.logs.at(-1)
  if(!rep)return rules()
  let h='<h1>'+((rep.news[0]||'The city settles in').split(' · ').at(-1))+'</h1>'+line('Migration',(rep.change>=0?'+':'')+rep.change+' people')+line('Visits',t.visits)+line('Satisfaction',t.happy+'%')+(rep.news.slice(1).map(n=>note(n)).join(''))
+ if(g.fledgling&&log.turn===6)h+='<h3>First six rounds</h3>'+line('Residents','30 → '+t.pop)+line('Treasury','$30,000 → '+cash(t.cash))+line('Occupied lots','6 → '+C.fill(g,g.seat))+line('Satisfaction','65% → '+t.happy+'%')
  h+='<h3>Town ledger</h3>'+line('Opening funds',cash(rep.before))+rep.ledger.map(([name,n])=>line(name,cash(n))).join('')+line('Closing funds',cash(rep.after))+'<h3>Across the city</h3>'+log.plans.map((a,i)=>i===g.seat?'':'<p><b>'+C.towns[i]+'</b> · '+(a.join(', ')||'Held steady')+'</p>').join('')+primary('close',done()?'See the winner':'Plan round '+g.turn)
  modal('City Journal · Round '+log.turn,h)
 }
 function rules(){
- modal('Field guide','<h1>Win the City Grid</h1><p>Manage a town against three simulated cities. You start with three actions each round. The highest score after 20 rounds wins.</p><h3>Start inside your grid</h3><p>Choose any + square to build. Each 5×5 neighborhood starts 15 empty squares from the nearest rival boundary. Town hall counts toward your 25 squares. Only permanent projects count. After filling the grid, expand along shared edges. Hold 95% service coverage and $4,000 for two full rounds to avoid a $3,000 early fee per square. Housing beside parks helps satisfaction. Workshops beside housing hurt it. Businesses near transit attract more demand. Secure an independent buyer in Trade.</p><h3>Grow past 200</h3><p>Try single homes, a service center and a street on three squares bordering town hall. Tap the population limit for the next requirements. A ! marks a disconnected site.</p><h3>Three equal measures</h3>'+note('Satisfaction · Average weighted by residents each round.<br><br>Delivery · Percentage of contracted units filled. Scores zero until at least 20 units have come due.<br><br>Services · Share of total demand served. Each resident needs one place.')+'<p>Exact scores decide. Ties favor higher satisfaction, then shared victory. Single homes earn $90 per occupied home per round. Other buildings and parks earn $85 per square. Your starting cash is $30,000. Recover from a deficit through emergency aid with a service penalty.</p><p>Zoom and drag the map. Select a plus sign to build. Scores, rivals and negotiations use local rules. Progress saves in this browser.</p>'+primary('close','Back to the city')+btn('new','New match','text'))
+ modal('Field guide','<h1>Win the City Grid</h1><p>Manage a town against three simulated cities. You start with three actions each round. The highest score after 20 rounds wins.</p><h3>Start inside your grid</h3><p>Choose any + square to build. Each 5×5 neighborhood starts 15 empty squares from the nearest rival boundary. Town hall counts toward your 25 squares. Only permanent projects count. After filling the grid, expand along shared edges. Hold 95% service coverage and $4,000 for two full rounds to avoid a $3,000 early fee per square. Housing beside parks helps satisfaction. Workshops beside housing hurt it. Businesses near transit attract more demand. Secure an independent buyer in Trade.</p><h3>Grow your population</h3><p>'+(g.fledgling?'Choose Streets and tap a dashed edge to serve both lots. Add housing beside it.':'Try single homes, a service center and a street on three squares bordering town hall.')+' Tap the population limit for the next requirements. A ! marks a disconnected site.</p><h3>Three equal measures</h3>'+note('Satisfaction · Average weighted by residents each round.<br><br>Delivery · Percentage of contracted units filled. Scores zero until at least 20 units have come due.<br><br>Services · Share of total demand served. Each resident needs one place.')+'<p>Exact scores decide. Ties favor higher satisfaction, then shared victory. Single homes earn $90 per occupied home per round. Other buildings and parks earn $85 per square. Your starting cash is $30,000. Recover from a deficit through emergency aid with a service penalty.</p><p>Zoom and drag the map. Select a plus sign to build. Scores, rivals and negotiations use local rules. Progress saves in this browser.</p>'+primary('close','Back to the city')+btn('new','New match','text'))
 }
 function standings(){
  const r=C.ranking(g),best=r[0],victors=r.filter(x=>x.total===best.total&&x.a===best.a)
@@ -235,9 +260,9 @@ function paint(paintMap=false){
  $('nav').innerHTML=['paper','build','trade','people','cup'].map((n,i)=>btn('nav:'+n,ic(n)+['Today','Develop','Trade','People','Score'][i],tab===n?'active':'')).join('')
  let out=''
  if(tab==='paper'){
-   let event=C.events[g.turn],news=event||(p?'The City Journal':'Build your first block')
+   let event=C.events[g.turn],news=event||(p?'The City Journal':g.fledgling?'A fledgling neighborhood':'Build your first block')
    out=title(done()?'Match complete':'Round '+g.turn+' &nbsp; / &nbsp; Planning',t.name)+progressCard()+capacityCard()
-   out+=btn(done()?'results':event?'event':p?'results':'focus','<span class="eyebrow">'+(event?'Regional bulletin':p?'Round '+(g.turn-1)+' report':'Getting started')+'</span><h2>'+news+'</h2><small>'+(event?'Review the situation':p?'Open your ledger':'Select a + square beside your town hall')+' →</small>','intro')
+   out+=btn(done()?'results':event?'event':p?'results':g.fledgling?'founding':'focus','<span class="eyebrow">'+(event?'Regional bulletin':p?'Round '+(g.turn-1)+' report':'Getting started')+'</span><h2>'+news+'</h2><small>'+(event?'Review the situation':p?'Open your ledger':g.fledgling?'30 residents · 9 homes · Choose an opening move':'Select a + square beside your town hall')+' →</small>','intro')
    if(orders.length)out+='<h3>Planned orders</h3>'+orders.map(a=>row('remove:'+a.k+':'+a.site,icons[a.k]||'trade',a.name,a.detail+' · '+cash(a.fee),'Undo')).join('')
    if(!done()&&p?.news.length)out+=note(p.news[0])
    out+='<h3>City desk</h3>'+row('nav:build','build','Construction','Compare projects and choose a square')+row('influence','people','Your influence','Where visitors come from · Last 3 rounds')+row('nav:trade','trade','Buyer agreements',t.delivered+' / '+t.due+' units delivered · 20 due to qualify')+row('staff','people','Elena Park','Recreation director · Level '+level)+row('rules','cup','How to win','20 rounds · Three rival towns')
@@ -270,6 +295,10 @@ function dispatch(action){
  case 'rules':return rules()
  case 'staff':return officials()
  case 'budget':return taxPanel()
+ case 'founding':return foundingBrief()
+ case 'pair':return place(23,n,+more)
+ case 'edge':return streetPanel(n)
+ case 'streets':editing=!editing;close();map();$('#atlas').scrollIntoView({block:'nearest'});if(editing)toast('Tap a + on a dashed edge to add a street.');return
  case 'project':return project(n)
  case 'review':return review()
  case 'veto':veto=!veto;save();paint();return officials()
@@ -279,21 +308,21 @@ function dispatch(action){
   return modal('Score breakdown','<h1>'+t.name+'</h1>'+meter('Satisfaction',x.a)+meter('Delivery',x.b)+meter('Services',x.c)+note(t.delivered+' of '+t.due+' units delivered. '+(t.due<20?'Needs '+(20-t.due)+' more units due to qualify.':'Qualified.'))+line('Mean score',x.total.toFixed(3))+btn('rules','Scoring guide','secondary'))}
  case 'event':return brief(); case 'interpret':return interpret()
  case 'add':{
-  let a={k:n,site:more===undefined?undefined:+more,premium:Number($('#premium')?.value||0)}
+  let a={k:n,second:action.split(':')[3]===undefined?undefined:+action.split(':')[3],site:more===undefined?undefined:+more,premium:Number($('#premium')?.value||0)}
   try{orders=C.plan(g,g.seat,[...orders,a])}catch(e){return modal('Order unavailable','<h2>'+e.message+'</h2>'+btn('close','Go back','secondary'))}
   close();selected=-1;save();paint();toast('Added · '+orders.at(-1).name);return}
- case 'remove':orders=orders.filter(a=>a.k!==n||(more!==undefined&&String(a.site)!==more));selected=-1;save();paint();if($('dialog').open)review();return
+ case 'remove':orders=orders.filter(a=>a.k!==n||(more!==undefined&&String(a.site)!==more));selected=-1;save();paint();if(editing)close();else if($('dialog').open)review();return
  case 'resolve':
   if(n!==g.turn||done())return
   g=C.resolve(g,{turn:n,orders,tax,level,veto})
-  orders=[];veto=false;selected=-1;tab=done()?'cup':'paper';save();paint(true);$('#content').scrollTop=0
+  orders=[];editing=false;veto=false;selected=-1;tab=done()?'cup':'paper';save();paint(true);$('#content').scrollTop=0
   if(done())modal('Match complete',standings());else results()
   return
- case 'new':return modal('City Grid','<h1>New match</h1><p>Starting a match replaces this browser’s current save. Play 20 simultaneous turns against three local rivals.</p><label>Map seed<input type="number" id="seed" min="1" max="999999" value="'+(Math.floor(Math.random()*999998)+1)+'"></label><label>Home settlement<select id="seat">'+C.towns.map((v,i)=>'<option value="'+i+'">'+v+'</option>').join('')+'</select></label>'+primary('start','Start new match')+btn('close','Keep current match','secondary'))
+ case 'new':return modal('City Grid','<h1>New match</h1><p>Starting a match replaces this browser’s current save. Play 20 simultaneous turns against three local rivals.</p><label>Starting neighborhood<select id="mode"><option value="small">Fledgling · 30 residents</option><option value="classic">Classic · 200 residents</option></select></label><label>Map seed<input type="number" id="seed" min="1" max="999999" value="'+(Math.floor(Math.random()*999998)+1)+'"></label><label>Home settlement<select id="seat">'+C.towns.map((v,i)=>'<option value="'+i+'">'+v+'</option>').join('')+'</select></label>'+primary('start','Start new match')+btn('close','Keep current match','secondary'))
  case 'start':{
   let seed=Number($('#seed').value)
   if(!Number.isInteger(seed)||seed<1||seed>999999){$('#seed').reportValidity();return}
-  g=C.newGame(seed,+$('#seat').value);orders=[];tax=9;level=1;veto=false;selected=-1;tab='paper';filter=-1;labels=false
+  editing=false;traffic=false;g=C.newGame(seed,+$('#seat').value,$('#mode').value==='small');orders=[];tax=9;level=1;veto=false;selected=-1;tab='paper';filter=-1;labels=false
   homeView(g.seat);save();close();paint(true);$('#content').scrollTop=0;return}
  case 'traffic':traffic=!traffic;close();map();$('#atlas').scrollIntoView({block:'nearest'});return
  case 'layers':labels=!labels;map();return

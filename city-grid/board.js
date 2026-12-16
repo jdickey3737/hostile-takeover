@@ -75,12 +75,12 @@ function street(g,q,id,orders){
  const path=endpoints.map(v=>'M50 50L'+(50+50*(v.x-q.x))+' '+(50+50*(v.y-q.y))).join('')||'M35 50H65'
  return '<svg class="building" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="'+path+'" stroke="#4e5960" stroke-width="31" stroke-linecap="square"/><path d="'+path+'" stroke="#f8d571" stroke-width="3" stroke-dasharray="8 5"/></svg>'
 }
-function board(g,orders,labels,selected,traffic){
+function board(g,orders,labels,selected,traffic,editing){
  const net=City.network(g,g.seat,orders)
  const loads=new Map(traffic?City.traffic(g,g.towns[g.seat],net).links.map(e=>[e.i,e.load]):[])
  const active=g.seat,free=City.expanded(g,active)
- return g.sites.map(q=>{
-   let queued=orders.find(a=>a.site===q.i),k=queued?queued.k:q.k
+ const cells=g.sites.map(q=>{
+   let queued=orders.find(a=>a.site===q.i||a.second===q.i),k=queued?queued.k:q.k
    const id=queued?active:q.owner,owned=id>=0,seat=id===active,open=!City.lock(g,active,q,free)&&!queued
    let color=City.colors[id]||'#607951'
    let type=k===-1?'Town hall':k!==null?City.works[k]:open?(free?'Expansion':'Build'):'Undeveloped'
@@ -102,4 +102,39 @@ function board(g,orders,labels,selected,traffic){
    let tag=k===-1&&g.turn<4?'<span class="tag">'+City.towns[id]+(seat?' · YOU':'')+'</span>':''
    return '<button class="'+classes+'" data-act="site:'+q.i+'" title="'+name+'" aria-label="'+name+'" style="'+style+'">'+mark+tag+(labels?'<small>'+q.name+'</small>':'')+'</button>'
  }).join('')
+ return cells+(g.fledgling?roadLayer(g,orders,net,loads,editing):'')
+}
+
+// Draw shared streets once at their real grid coordinates.
+function roadLayer(g,orders,net,loads,editing){
+ const paths=[],targets=[],marks=[]
+ const planned=new Set(orders.filter(a=>a.k===17).map(a=>a.site))
+ for(const q of g.sites){
+   if(q.owner<0)continue
+   const mine=q.owner===g.seat
+   for(const i of City.edges(q).slice(0,2)){
+     const r=City.edge(g,i)
+     if(!r||r.b.owner!==q.owner)continue
+     const built=g.towns[q.owner].roads.includes(i),queued=planned.has(i)
+
+     const x=q.x+Number(r.vertical),y=q.y+Number(!r.vertical)
+     const d='M'+x+' '+y+(r.vertical?'v1':'h1')
+     const load=loads.get(i),off=mine&&(built||queued)&&!net.routes.includes(i)
+     const color=off?'#aa3730':queued?'#d38318':load>1?'#bc4135':load>.8?'#cf8d21':load!==undefined?'#117467':'#434f59'
+     const a=orders.find(o=>o.k===23&&o.site===q.i&&o.second===r.b.i||o.k===23&&o.second===q.i&&o.site===r.b.i)
+     if(a||r.b.anchor===q.i||q.anchor===r.b.i){
+       paths.push('<path d="'+d+'" stroke="#226c77" stroke-width=".11" stroke-dasharray=".7 1" stroke-dashoffset="-.15"/>')
+       continue
+     }
+     if(!built&&!queued&&(!editing||!mine))continue
+     if(built||queued)paths.push('<path d="'+d+'" stroke="'+color+'" stroke-width=".135"/><path d="'+d+'" stroke="#fff2aa" stroke-width=".018" stroke-dasharray=".09 .06"/>')
+     else paths.push('<path d="'+d+'" stroke="#0d746d" stroke-width=".055" stroke-dasharray=".1 .08"/>')
+     if(editing&&mine)targets.push('<path d="'+d+'" data-act="edge:'+i+'" stroke="transparent" stroke-width=".32" class="edge-hit"><title>'+r.name+'</title></path>')
+     if(off||load!==undefined||editing&&mine&&!built){
+       const label=off?'!':queued?'✓':load!==undefined?Math.round(load*100)+'%':'+'
+       marks.push('<g transform="translate('+(x+(r.vertical?0:.5))+' '+(y+(r.vertical?.5:0))+')"><rect x="-.21" y="-.12" width=".42" height=".24" rx=".07" fill="'+(built||queued?color:'#0d746d')+'"/><text y=".05" text-anchor="middle" font-size=".145" font-weight="bold" fill="white">'+label+'</text></g>')
+     }
+   }
+ }
+ return '<svg class="road-layer" viewBox="0 0 '+City.side+' '+City.side+'" stroke-linecap="round">'+paths.join('')+marks.join('')+targets.join('')+'</svg>'
 }
