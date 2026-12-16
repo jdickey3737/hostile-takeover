@@ -120,8 +120,8 @@ h1{font-size:25px}
 @media(max-width:400px){#metrics button:nth-child(4){display:none}}
 #atlas{container-type:size;display:grid;place-items:center;background-color:#a5b990;background-image:radial-gradient(#446b481f 1px,transparent 1px);background-size:7px 7px}
 #world{width:min(100cqw,100cqh);aspect-ratio:1;transform-origin:top left;position:relative;box-shadow:0 0 0 2px #3a664c38,0 4px 30px #365d4526}
-#markers{display:grid;width:100%;height:100%;grid-template:repeat(13,1fr)/repeat(13,1fr);container-type:inline-size}
-#markers .cell{min-height:0;min-width:0;border-right:1px solid #66885c60;border-bottom:1px solid #66885c60;background:hsl(87 36% var(--tint));position:relative;display:grid;place-items:center;font-size:clamp(11px,2.5cqw,26px);line-height:1}
+#markers{display:grid;width:100%;height:100%;grid-template:repeat(var(--side),1fr)/repeat(var(--side),1fr);container-type:inline-size}
+#markers .cell{min-height:0;min-width:0;border-right:1px solid #66885c60;border-bottom:1px solid #66885c60;background:hsl(87 36% var(--tint));position:relative;display:grid;place-items:center;font-size:1.65cqw;line-height:1}
 .cell:not(.claimed):before{content:'';height:16%;width:25%;background:radial-gradient(ellipse at 20% 80%,#6d994f61 18%,transparent 22%),radial-gradient(ellipse at 70% 30%,#6d994f61 17%,transparent 21%)}
 #markers .cell.claimed{background:color-mix(in srgb,var(--town) 24%,#fff8dc);border-color:#37422e50}
 #markers .cell.mine{background:#a1d5ad}
@@ -132,11 +132,11 @@ h1{font-size:25px}
 #markers .cell.selected,#markers .cell:hover{box-shadow:inset 0 0 0 3px #ffb23d;z-index:4}
 .cell .building{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(1px 2px 1px #22332140)}
 .cell.queued svg{opacity:.6}
-.cell .tag{background:var(--town);color:#fffef5;position:absolute;top:-195%;pointer-events:none;white-space:nowrap;z-index:3;padding:6px 8px;border-radius:6px;box-shadow:0 2px 3px #192f3530;font-size:clamp(9px,1.65cqw,14px);line-height:1.15}
+.cell .tag{background:var(--town);color:#fffef5;position:absolute;top:-270%;pointer-events:none;white-space:nowrap;z-index:3;padding:6px 8px;border-radius:6px;box-shadow:0 2px 3px #192f3530;font-size:clamp(10px,1.65cqw,14px);line-height:1.15}
 .cell.mine .tag{background:#104440}
 .cell small{position:absolute;bottom:2px;right:2px;font-size:clamp(8px,1.45cqw,13px);background:#f7f5dcda;border-radius:3px;line-height:1}
 .growth,.intro{display:block;width:100%;text-align:left;border-radius:11px;padding:13px 14px;background:#e4eee2;margin-bottom:14px}
-.track{display:flex;gap:4px;margin:10px 0}
+.track{display:flex;gap:2px;margin:10px 0}
 .track i{height:8px;border-radius:3px;background:#c6d6c3;flex:1}
 .track .used{background:#0b7a61}
 .growth .line span{font-size:12px}
@@ -150,3 +150,14 @@ h1{font-size:25px}
  .cell .tag{padding:3px;font-size:9px}
  .growth{margin-bottom:8px}
 }
+
+.cell .tag{transform:scale(var(--inv));transform-origin:bottom;top:auto;bottom:320%}
+.cell small{font-size:clamp(9px,1.4cqw,13px);transform:scale(var(--inv));transform-origin:bottom right;bottom:0;right:0}
+#markers .cell{border-width:0 .4px .4px 0}
+#markers .cell.claimed{border-width:0 .4px .4px 0}
+#world:not(.overview) .cell.claimed{border-width:0 .4px .4px 0}
+#markers .cell.allowed{box-shadow:inset 0 0 0 .45px #eff6cd99}
+#markers .cell.selected,#markers .cell:hover{box-shadow:inset 0 0 0 1px #ffb23d}
+#markers .cell .building{filter:none}
+#world.overview .cell small{font-size:1.7cqw}
+#atlas .toolbar,#atlas .key,#atlas .zooms{z-index:6}

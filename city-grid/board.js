@@ -55,14 +55,14 @@ function board(g,orders,labels,selected){
  const active=g.seat,free=City.expanded(g,active)
  return g.sites.map(q=>{
    let queued=orders.find(a=>a.site===q.i),k=queued?queued.k:q.k
-   const id=queued?active:q.owner,owned=id>=0,seat=id===active,open=!City.lock(g,active,q)&&!queued
+   const id=queued?active:q.owner,owned=id>=0,seat=id===active,open=!City.lock(g,active,q,free)&&!queued
    let color=City.colors[id]||'#607951'
    let type=k===-1?'Town hall':k!==null?City.works[k]:open?(free?'Expansion':'Build'):'Undeveloped'
    let classes=['cell',owned?'claimed':'',seat?'mine':'',open?'allowed':'',queued?'queued':'',selected===q.i?'selected':''].join(' ')
    let style='--town:'+color+';--tint:'+Math.floor(74+City.rand(g.seed,q.i,4)*7)+'%;'
    if(owned)for(let [dx,dy,edge] of [[0,-1,'top'],[1,0,'right'],[0,1,'bottom'],[-1,0,'left']]){
       let side=City.neighbors(g,q).find(v=>v.x===q.x+dx&&v.y===q.y+dy)
-      if(side?.owner!==id)style+='border-'+edge+':3px solid '+color+';'
+      if(side?.owner!==id)style+='border-'+edge+':max(1px,calc(3px * var(--inv))) solid '+color+';'
    }
    let name=q.name+' · '+(owned?City.towns[id]+' · ':'')+type
    let mark=k!==null?structure(k,color):open?'<i>+</i>':''

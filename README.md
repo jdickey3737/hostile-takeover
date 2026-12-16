@@ -4,7 +4,7 @@ Build a neighborhood people choose to live in. Win enough trust to govern a city
 
 ## [City Grid prototype](city-grid/README.md)
 
-[Download the offline game](https://github.com/jdickey3737/hostile-takeover/raw/refs/heads/main/Hostile%20Takeover.html) and open it in a browser. Build on eight empty squares, expand after your neighborhood fills and test ten development stages. The **Your influence** report follows visits and spending from other towns. The prototype uses local opponents and has no assigned player character or election requirement.
+[Download the offline game](https://github.com/jdickey3737/hostile-takeover/raw/refs/heads/main/Hostile%20Takeover.html) and open it in a browser. Build on 24 empty squares in a 5×5 neighborhood, start 15 clear squares from rivals, expand after your neighborhood fills and test ten development stages. The **Your influence** report follows visits and spending from other towns. The prototype uses local opponents and has no assigned player character or election requirement.
 
 ## [Game Design v1.0](docs/game-design-v1.0.md)
 

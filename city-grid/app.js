@@ -1,5 +1,5 @@
 'use strict'
-const C=City,$=selector=>document.querySelector(selector),storage='city-grid-v2'
+const C=City,$=selector=>document.querySelector(selector),storage='city-grid-v3'
 const paths={
  paper:'M6 3h15v16q0 2-2 2H5q-2 0-2-2V7h3Zm4 5h7m-7 4h7m-7 4h4',
  trade:'M3 7h18l-5-5m5 15H3l5 5',
@@ -50,7 +50,26 @@ function transform(){
  $('#atlas').style.touchAction=zoom>1?'none':'pan-y'
 }
 function focus(x,y,z){zoom=z;tx=.5-zoom*x/1000;ty=.5-zoom*y/900;transform()}
+function homeView(id){
+ const [x,y]=C.homes[id]
+ focus((x+.5)*1000/C.side,(y+.5)*900/C.side,C.side/8)
+}
+function expansionStatus(t){
+ const rule=C.readiness
+ const total=C.fill(g,t.id)
+ const open=total===C.size
+ return '<h3>Expansion readiness</h3>'+line('Home grid',total+' / '+C.size)+
+   line('Services · minimum '+rule.coverage+'%',Math.floor(C.coverage(t))+'%')+
+   line('Reserve · minimum '+cash(rule.reserve),cash(t.cash))+
+   line('Stable rounds after filling',t.ready+' / '+rule.rounds)+
+   note((open?'Build on an open square sharing an edge. ':'Finish all 25 home squares first. ')+
+    'Base land fee '+cash(C.land(t))+'. '+
+    (C.rush(t)?'Expanding early costs another '+cash(C.rush(t))+' per square. ':'No early fee. ')+
+    'Keep both minimums for two full rounds after filling. Falling below either restarts the count. Promotion grants arrive after this check.')
+}
 function map(){
+ $('#markers').style.setProperty('--side',C.side)
+ $('#world').classList.toggle('overview',zoom<2.5)
  $('#layer').innerHTML=ic('layers',16)+(labels?'Hide addresses':'Addresses')
  $('#locate').innerHTML=ic('focus',17)
  $('.key').innerHTML=btn('growth',ic('build',17)+C.stages[me().stage].name+' · '+C.fill(g,g.seat)+'/'+C.size)
@@ -59,7 +78,7 @@ function map(){
 }
 function growth(){
  let t=me(),p=C.progress(g,g.seat),filled=C.fill(g,g.seat)
- let h='<h1>'+(t.stage+1)+' / 10 · '+C.stages[t.stage].name+'</h1>'+line('Starting land',filled+' / '+C.size)+note(filled<C.size?'Finish every home square to unlock neighboring land next round. Temporary programs never occupy land.':'Expansion unlocked. Select an open square sharing an edge with your city. Land costs '+cash(C.land(t))+' plus construction.')
+ let h='<h1>'+(t.stage+1)+' / 10 · '+C.stages[t.stage].name+'</h1>'+expansionStatus(t)
  if(p){
   const check=([key,v,n])=>line((v>=n?'✓ ':'○ ')+key,Math.floor(v).toLocaleString()+' / '+n)
   h+='<h2>Next · '+p.goal.name+'</h2><p>'+p.goal.reward+'. Keep every basic requirement and any one specialty for '+(p.goal.hold===1?'one round':'two consecutive rounds')+'.</p>'+line('Qualifying rounds',t.streak+' / '+p.goal.hold)+'<h3>All required</h3>'+p.basics.map(check).join('')+'<h3>Choose any one path</h3>'+p.paths.map(check).join('')
@@ -76,8 +95,8 @@ function site(i){
   return modal(C.towns[q.owner]+' · '+q.name,'<h1>'+C.works[q.k]+'</h1><p>'+desc[q.k]+'.</p>'+line('Built in round',q.open)+line('Upkeep',cash(C.upkeep[q.k]))+(q.k<5?btn('talk:'+q.k,'Meet '+C.owners[q.k],'secondary'):'')+btn('town:'+q.owner,'View city','secondary'))
  }
  if(locked||done())return modal('Square '+q.name,'<h1>'+(q.owner>=0?C.towns[q.owner]:'Open land')+'</h1>'+note(done()?'Match complete':locked)+(q.owner>=0?btn('town:'+q.owner,'Inspect city','secondary'):btn('growth','Review expansion rules','secondary')))
- const fee=q.home<0?C.land(me()):0
- modal((fee?'Expansion':'Home grid')+' · '+q.name,'<h1>Build on '+q.name+'</h1><p>'+(fee?'Prices include '+cash(fee)+' for land. A rival can bid for the same square.':'Choose a permanent project. Placement affects housing and business demand.')+'</p>'+C.plots.map(k=>{
+ const fee=q.home<0?C.land(me())+C.rush(me()):0
+ modal((q.home<0?'Expansion':'Home grid')+' · '+q.name,'<h1>Build on '+q.name+'</h1><p>'+(q.home<0?'Prices include '+cash(fee)+' for land.'+(C.rush(me())?' This includes a '+cash(C.rush(me()))+' early fee.':'')+' A rival can bid for the same square.':'Choose a permanent project. Placement affects housing and business demand.')+'</p>'+C.plots.map(k=>{
    let why=C.order(g,g.seat,{k,site:i}).error
    if(why||has(k)&&![5,6,7].includes(k))return ''
    return row('place:'+k+':'+i,icons[k],C.works[k],desc[k],cash(C.cost[k]+fee))
@@ -87,11 +106,11 @@ function place(k,i){
  selected=i;map()
  const q=g.sites[i],outside=q.owner===-1
  const bid=outside?'<label>Optional land bid<select id="premium" data-kind="'+k+'"><option value="0">Base price</option><option value="1000">Offer $1,000 extra</option><option value="2000">Offer $2,000 extra</option></select></label><p>Highest offer wins. Ties use a seeded draw. A losing bid is fully released.</p>':''
- modal(q.name+' · '+(outside?'Expansion':'Home grid'),'<h1>'+C.works[k]+'</h1><p>'+desc[k]+'.</p>'+line('Construction',cash(C.cost[k]))+line('Land',cash(outside?C.land(me()):0))+line('Upkeep per round',cash(C.upkeep[k]))+bid+'<br>'+stage(k,i)+btn('site:'+i,'Other buildings','secondary'))
+ modal(q.name+' · '+(outside?'Expansion':'Home grid'),'<h1>'+C.works[k]+'</h1><p>'+desc[k]+'.</p>'+line('Construction',cash(C.cost[k]))+line('Land',cash(outside?C.land(me()):0))+(outside?line('Early expansion fee',cash(C.rush(me()))):'')+line('Upkeep per round',cash(C.upkeep[k]))+bid+'<br>'+stage(k,i)+btn('site:'+i,'Other buildings','secondary'))
 }
 function progressCard(){
  const n=C.fill(g,g.seat),t=me(),ready=n===C.size
- return btn('growth','<div class="line"><b>'+C.stages[t.stage].name+' · '+(t.stage+1)+'/10</b><span>'+n+' / '+C.size+' built</span></div><div class="track">'+Array.from({length:C.size},(_,i)=>'<i class="'+(i<n?'used':'')+'"></i>').join('')+'</div><div class="line"><small>'+(ready?'Expansion open · '+cash(C.land(t))+' per lot':(C.size-n)+' more to unlock expansion')+'</small>'+ic('next',16)+'</div>','growth')
+ return btn('growth','<div class="line"><b>'+C.stages[t.stage].name+' · '+(t.stage+1)+'/10</b><span>'+n+' / '+C.size+' built</span></div><div class="track">'+Array.from({length:C.size},(_,i)=>'<i class="'+(i<n?'used':'')+'"></i>').join('')+'</div><div class="line"><small>'+(ready?(C.rush(t)?'Stability '+t.ready+'/2 · '+cash(C.rush(t))+' early fee':'Ready to expand · '+cash(C.land(t))+' land fee'):(C.size-n)+' more to unlock expansion')+'</small>'+ic('next',16)+'</div>','growth')
 }
 function stage(k,site){
  if(done())return ''
@@ -124,7 +143,7 @@ function project(k){
     let sites=C.choices(g,g.seat,k,orders)
     if(heldUnique(k))return site(C.held(g,g.seat,k).i)
     if(has(k)&&![5,6,7].includes(k))return site(has(k).site)
-    return modal('Choose a square','<h1>'+C.works[k]+'</h1><p>'+desc[k]+'. Select a square by address or tap it on the map.</p>'+(sites.length?sites.map(q=>row('place:'+k+':'+q.i,icons[k],q.name,q.home<0?'Outside · Land included':'Home grid',cash(C.cost[k]+(q.home<0?C.land(me()):0)))).join(''):note('No available square this round.'))+btn('close','Back to map','secondary'))
+    return modal('Choose a square','<h1>'+C.works[k]+'</h1><p>'+desc[k]+'. Select a square by address or tap it on the map.</p>'+(sites.length?sites.map(q=>row('place:'+k+':'+q.i,icons[k],q.name,q.home<0?'Outside · Land included':'Home grid',cash(C.cost[k]+(q.home<0?C.land(me())+C.rush(me()):0)))).join(''):note('No available square this round.'))+btn('close','Back to map','secondary'))
  }
  modal('Public program','<h1>'+C.works[k]+'</h1><p>'+desc[k]+'.</p>'+line('Setup',cash(C.cost[k]))+(k===8&&C.conflict(g)?note('Opening the gym cancels practice.','warn'):'')+'<br>'+stage(k))
 }
@@ -160,7 +179,7 @@ function results(){
  modal('City Journal · Round '+log.turn,h)
 }
 function rules(){
- modal('Field guide','<h1>Win the City Grid</h1><p>Manage a town against three simulated cities. You start with three actions each round. The highest score after 20 rounds wins.</p><h3>Start inside your grid</h3><p>Choose any + square to build. Your town hall counts toward all nine. Only permanent projects count. After filling the grid, build outside along shared edges. Housing beside parks helps satisfaction. Workshops beside housing hurt it. Businesses near transit attract more demand. Secure an independent buyer in Trade.</p><h3>Three equal measures</h3>'+note('Satisfaction · Average weighted by residents each round.<br><br>Delivery · Percentage of contracted units filled. Scores zero until at least 20 units have come due.<br><br>Services · Share of total demand served. Each resident needs one place.')+'<p>Exact scores decide. Ties favor higher satisfaction, then shared victory. Each permanent project generates $85 in property taxes per round. Your starting cash is $30,000. Recover from a deficit through emergency aid with a service penalty.</p><p>Zoom and drag the map. Select a plus sign to build. Scores, rivals and negotiations use local rules. Progress saves in this browser.</p>'+primary('close','Back to the city')+btn('new','New match','text'))
+ modal('Field guide','<h1>Win the City Grid</h1><p>Manage a town against three simulated cities. You start with three actions each round. The highest score after 20 rounds wins.</p><h3>Start inside your grid</h3><p>Choose any + square to build. Each 5×5 neighborhood starts 15 empty squares from the nearest rival boundary. Town hall counts toward your 25 squares. Only permanent projects count. After filling the grid, expand along shared edges. Hold 95% service coverage and $4,000 for two full rounds to avoid a $3,000 early fee per square. Housing beside parks helps satisfaction. Workshops beside housing hurt it. Businesses near transit attract more demand. Secure an independent buyer in Trade.</p><h3>Three equal measures</h3>'+note('Satisfaction · Average weighted by residents each round.<br><br>Delivery · Percentage of contracted units filled. Scores zero until at least 20 units have come due.<br><br>Services · Share of total demand served. Each resident needs one place.')+'<p>Exact scores decide. Ties favor higher satisfaction, then shared victory. Each permanent project generates $85 in property taxes per round. Your starting cash is $30,000. Recover from a deficit through emergency aid with a service penalty.</p><p>Zoom and drag the map. Select a plus sign to build. Scores, rivals and negotiations use local rules. Progress saves in this browser.</p>'+primary('close','Back to the city')+btn('new','New match','text'))
 }
 function standings(){
  const r=C.ranking(g),best=r[0],victors=r.filter(x=>x.total===best.total&&x.a===best.a)
@@ -231,14 +250,14 @@ function dispatch(action){
   let seed=Number($('#seed').value)
   if(!Number.isInteger(seed)||seed<1||seed>999999){$('#seed').reportValidity();return}
   g=C.newGame(seed,+$('#seat').value);orders=[];tax=9;level=1;veto=false;selected=-1;tab='paper';filter=-1;labels=false
-  focus(500,450,1);save();close();paint(true);$('#content').scrollTop=0;return}
+  homeView(g.seat);save();close();paint(true);$('#content').scrollTop=0;return}
  case 'layers':labels=!labels;map();return
  case 'filter':filter=filter===n?-1:n;map();return
  case 'center':case 'focus':close();{
- const [x,y]=C.homes[cmd==='focus'?g.seat:n];focus((x+.5)*1000/C.side,(y+.5)*900/C.side,2.15)
+ homeView(cmd==='focus'?g.seat:n)
  };$('#atlas').scrollIntoView({block:'nearest'});return
  case 'reset':focus(500,450,1);return
- case 'plus':case 'minus':focus((.5-tx)*1000/zoom,(.5-ty)*900/zoom,Math.min(3,Math.max(1,zoom+(cmd==='plus'?.5:-.5))));return
+ case 'plus':case 'minus':focus((.5-tx)*1000/zoom,(.5-ty)*900/zoom,Math.min(6,Math.max(1,zoom+(cmd==='plus'?.5:-.5))));return
  }
 }
 document.addEventListener('click',ev=>{
@@ -259,20 +278,21 @@ document.addEventListener('change',ev=>{
 let drag=null
 const atlas=$('#atlas')
 atlas.onpointerdown=e=>{
- if(zoom<=1)return
+ if(zoom<=1||e.target.closest('.toolbar,.key,.zooms'))return
  drag=[tx,ty,e.clientX,e.clientY];
 }
 atlas.onpointermove=e=>{
- if(!drag)return
+ if(!drag||!e.buttons)return
  if(!atlas.hasPointerCapture(e.pointerId)){
    if(Math.hypot(e.clientX-drag[2],e.clientY-drag[3])<6)return
    atlas.setPointerCapture(e.pointerId)
  }
- tx=drag[0]+(e.clientX-drag[2])/atlas.clientWidth
- ty=drag[1]+(e.clientY-drag[3])/atlas.clientHeight
+ tx=drag[0]+(e.clientX-drag[2])/$('#world').clientWidth
+ ty=drag[1]+(e.clientY-drag[3])/$('#world').clientHeight
  transform()
 }
 atlas.onpointerup=atlas.onpointercancel=atlas.onlostpointercapture=()=>drag=null
+homeView(g.seat)
 paint(true)
 
 function brief(){

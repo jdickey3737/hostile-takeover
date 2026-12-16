@@ -2,7 +2,10 @@
 const City = (() => {
   const towns = ['Elm Heights','Eastgate','Northside','West End']
   const colors = ['#08796a','#be4c2e','#665499','#94611c']
-  const homes=[[4,8],[8,8],[8,4],[4,4]]
+  const width=5, gap=15, margin=4, radius=(width-1)/2, size=width**2
+  const pitch=width+gap, side=margin*2+width+pitch
+  const low=margin+radius, high=low+pitch
+  const homes=[[low,high],[high,high],[high,low],[low,low]]
   const firms=['Retail','Manufacturing','Design','Food service','Hospitality']
   const owners = ['Mara Silva','Finn Wells','Nora Bell','Sam Cho','Imani Reed']
   const buyers=['Metro Retail','Vale Builders','Studio Union','City Schools','Rail Tours']
@@ -22,12 +25,17 @@ const City = (() => {
     n=Math.imul(n^(n>>>16),0x45d9f3b)
     return ((n^(n>>>16))>>>0)/4294967296
   }
-  const side=13, radius=1, size=(radius*2+1)**2
   const plots=[0,1,2,3,4,5,6,7,11]
   const fixed=k=>plots.includes(k)
-  const coordinate=(x,y)=>String.fromCharCode(65+x)+(y+1)
+  const coordinate=(x,y)=>(x>=26?String.fromCharCode(64+Math.floor(x/26)):'')+String.fromCharCode(65+x%26)+(y+1)
   const neighbors=(g,q)=>[q.i-side,q.i+side,q.i-1,q.i+1].map(i=>g.sites[i]).filter(v=>v&&Math.abs(v.x-q.x)+Math.abs(v.y-q.y)===1)
-  const fill=(g,id)=>g.sites.filter(q=>q.home===id&&q.k!==null).length
+  function fill(g,id){
+    const [x,y]=homes[id]
+    let n=0
+    for(let v=y-radius;v<=y+radius;v++)
+      for(let u=x-radius;u<=x+radius;u++)if(g.sites[v*side+u].k!==null)n++
+    return n
+  }
   const expanded=(g,id)=>fill(g,id)===size
   function newGame(seed=173,seat=0){
     const sites=Array.from({length:side**2},(_,i)=>{
@@ -38,15 +46,15 @@ const City = (() => {
     })
     return {seed,seat,turn:1,sites,logs:[],towns:towns.map((name,id)=>({
       name,id,cash:30000,pop:200,tax:9,happy:65,build:[],firms:[],contracts:[],decisions:{},visits:0,
-      delivered:0,due:0,personTurns:0,wellbeing:0,served:0,need:0,level:1,report:null,stage:0,streak:0,history:[],reach:[]
+      delivered:0,due:0,personTurns:0,wellbeing:0,served:0,need:0,level:1,report:null,stage:0,streak:0,ready:0,history:[],reach:[]
     }))}
   }
-  function lock(g,id,q){
+  function lock(g,id,q,full){
     if(!q)return 'Select a square'
     if(q.owner!==-1&&q.owner!==id)return 'Reserved for '+towns[q.owner]
     if(q.k!==null)return 'Already built'
     if(q.home===id)return ''
-    if(!expanded(g,id))return 'Fill your starting squares first'
+    if(!(full??expanded(g,id)))return 'Fill your starting squares first'
     if(!neighbors(g,q).some(v=>v.owner===id))return 'Expand along a shared edge'
     return ''
   }
@@ -64,7 +72,8 @@ const City = (() => {
   }
   function choices(g,id,k,reserved=[]){
     if(!fixed(k))return []
-    return g.sites.filter(q=>!lock(g,id,q)&&!reserved.some(a=>a.site===q.i)&&!order(g,id,{k,site:q.i}).error)
+    const full=expanded(g,id)
+    return g.sites.filter(q=>!lock(g,id,q,full)&&!reserved.some(a=>a.site===q.i)&&!order(g,id,{k,site:q.i}).error)
   }
   // A promotion tests the closing city. Expansion checks the opening map instead.
   // Pilot targets represent relative development compressed into 20 rounds.
@@ -82,6 +91,10 @@ const City = (() => {
   ].map(([name,plots,pop,coverage,happy,trade,green,visits,hold,reward])=>
     ({name,plots,pop,coverage,happy,trade,green,visits,hold,reward}))
   const actions=t=>t.stage>=7?4:3
+  const readiness={rounds:2,coverage:95,reserve:4000,premium:3000}
+  const coverage=t=>Math.min(100,100*capacity(t)/t.pop)
+  const stable=t=>coverage(t)>=readiness.coverage&&t.cash>=readiness.reserve
+  const rush=t=>t.ready>=readiness.rounds?0:readiness.premium
   const land=t=>t.stage>=9?0:t.stage>=4?1000:1500
   const operating=t=>t.pop*(t.stage>=6?8:9)+t.build.reduce((v,k)=>v+upkeep[k],0)
   const guarantee=t=>t.stage>=3?400:600
@@ -148,7 +161,7 @@ const City = (() => {
       if(![5,6,7].includes(k)&&held(g,id,k))return {error:'Already built in your city'}
       const outside=q.home<0,premium=a.premium??0
       if(!(outside?[0,1000,2000]:[0]).includes(premium))return {error:'Invalid land offer'}
-      return {k,site:q.i,premium,name:works[k],fee:cost[k]+(outside?land(t)+premium:0),detail:q.name+(outside?' · Expansion':' · Home grid')}
+      return {k,site:q.i,premium,name:works[k],fee:cost[k]+(outside?land(t)+rush(t)+premium:0),detail:q.name+(outside?' · Expansion':' · Home grid')}
     }
     if([8,9].includes(k)&&!heat(g))return {error:'Only during a heat wave'}
     return {k,name:works[k],fee:cost[k],detail:upkeep[k]?'Ongoing upkeep $'+upkeep[k]:'This round only'}
@@ -179,6 +192,7 @@ const City = (() => {
     function add(k){
       let a={k}
       if(fixed(k)){
+        if(expanded(g,id)&&rush(t))return
         const options=choices(g,id,k,list)
         const value=q=>(k===6?adjacent(g,q,7)-adjacent(g,q,1):k===7?adjacent(g,q,6):0)+
           (k<=4?adjacent(g,q,11):0)+rand(g.seed,g.turn,q.i,id)
@@ -242,7 +256,7 @@ const City = (() => {
       pay(t,a.name,-a.fee)
     }
     for(const t of T)if(!expanded(original,t.id)&&expanded(g,t.id))
-      t.report.news.unshift('Home grid full · Build on a neighboring square next round.')
+      t.report.news.unshift('Home grid full · Expand early for a surcharge or stabilize for two rounds.')
     // One mobile venture per industry chooses among viable hosts, including its incumbent.
     const incoming=T.map(()=>[])
     for(let k=0;k<5;k++){
@@ -280,7 +294,7 @@ const City = (() => {
         let needsCooling=heat(g)&&rand(g.seed,r,t.id,i,1)<.46
         let winner=-1,utility=4+rand(g.seed,r,t.id,i,6)*6
         for(let v of T){
-          let trip=Math.hypot(homes[t.id][0]-homes[v.id][0],homes[t.id][1]-homes[v.id][1])/(v.build.includes(11)?2.2:1.25)
+          let trip=Math.hypot(homes[t.id][0]-homes[v.id][0],homes[t.id][1]-homes[v.id][1])/pitch*(v.build.includes(11)?1.82:3.2)
           let late=i%2===1
           let relief=needsCooling?(active(v,8)&&!late?10:active(v,9)?5:0):0
           let choice=relief+v.build.filter(k=>k===7).length*1.2+(v.firms.includes(4)?5:0)+(active(v,10)?(r%8===7?9:5):0)+rand(g.seed,r,t.id,i,v.id,4)*5-trip-v.visits/45
@@ -319,11 +333,17 @@ const City = (() => {
       const n=moves[t.id]+Math.min(places[t.id],Math.max(0,Math.floor((t.happy-62)/2)))
       t.pop+=n;t.report.change=n
     }
-    for(const t of T)promote(g,t)
+    for(const t of T){
+      // Only complete rounds after the initial build count. Grants cannot qualify a town.
+      const wasReady=!rush(t)
+      t.ready=expanded(original,t.id)&&stable(t)?Math.min(t.ready+1,readiness.rounds):0
+      if(wasReady!==!rush(t))t.report.news.push(rush(t)?'Expansion surcharge restored. Rebuild reserves and service coverage.':'Expansion ready. The early fee has expired.')
+      promote(g,t)
+    }
     g.logs.push({turn:r,news:me.report.news.slice(),balance:me.cash,happy:me.happy,plans:plans.map(p=>p.map(a=>a.name))})
     g.turn++
     return g
   }
-  return {influence,operating,guarantee,stages,actions,land,progress,towns,colors,homes,side,size,fixed,plots,neighbors,lock,fill,layout,expanded,choices,firms,owners,buyers,works,cost,upkeep,events,rand,newGame,capacity,housing,held,heat,conflict,order,plan,estimate,contract,score,ranking,resolve}
+  return {width,gap,readiness,coverage,rush,influence,operating,guarantee,stages,actions,land,progress,towns,colors,homes,side,size,fixed,plots,neighbors,lock,fill,layout,expanded,choices,firms,owners,buyers,works,cost,upkeep,events,rand,newGame,capacity,housing,held,heat,conflict,order,plan,estimate,contract,score,ranking,resolve}
 })()
 if(typeof module!=='undefined')module.exports=City

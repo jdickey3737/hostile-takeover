@@ -4,9 +4,17 @@ Open **Hostile Takeover.html** from the repository root in a browser. The game r
 
 ## Build first, then expand
 
-Four towns begin with protected 3 × 3 neighborhoods. Town hall occupies the center. Tap any + square to place a permanent project. Housing beside a park improves satisfaction. A neighboring workshop creates noise. Transit improves the prospects of nearby private businesses. A market without customers can remain empty. Each permanent project yields $85 in property taxes each round and carries its own upkeep.
+Four towns begin with protected 5 × 5 neighborhoods on a 33 × 33 map. Adjacent town halls are 20 squares apart, leaving exactly 15 unclaimed squares between the edges of the nearest allotments. Town hall occupies the center. Tap any + square to place a permanent project. Housing beside a park improves satisfaction. A neighboring workshop creates noise. Transit improves the prospects of nearby private businesses. A market without customers can remain empty. Each permanent project yields $85 in property taxes each round and carries its own upkeep.
 
-Finish all nine home squares before expanding. The following planning round opens unclaimed land sharing an edge with your territory. No diagonal jumps, building chains in one turn or entering a rival’s allotment. A program, contract or planned order never fills a square. Outside construction includes a land fee plus an optional premium. Highest premium wins with a seeded tiebreak. Losing bids release all reserved money.
+Finish all 25 home squares before expanding. The following planning round opens unclaimed land sharing an edge with your territory. No diagonal jumps, building chains in one turn or entering a rival’s allotment. A program, contract or planned order never fills a square. Outside construction includes a land fee, any early expansion fee and an optional premium. Highest premium wins with a seeded tiebreak. Losing bids release all reserved money.
+
+## When is expansion affordable?
+
+You start zoomed in. Use **Fit map** to compare all four towns, or **Find home** to return. The new board uses a separate browser save slot so previous 3 × 3 saves remain untouched.
+
+Even with unlimited money, filling 24 lots takes at least eight planning rounds. After filling, hold at least 95% service capacity relative to the closing population and $4,000 cash for two consecutive full rounds. Count cash after costs and before the promotion grant. A lapse resets the streak. The town can pay a $3,000 early fee per new square while unprepared. This fee is independent of the stage-based land price and any bid premium. Rivals wait for readiness.
+
+A city that fills in round 8 can expand in round 9 at a premium or in round 11 at regular cost if it meets both checks in rounds 9 and 10. Development stages and expansion readiness remain independent.
 
 ## Ten development stages
 
