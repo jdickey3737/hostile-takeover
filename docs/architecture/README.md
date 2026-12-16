@@ -1,6 +1,10 @@
 # Hostile Takeover · Game architecture
 
-**Design for review by James and Nick · December 16, 2026 · No implementation authorized by this document**
+**Panel-reviewed build direction · December 16, 2026 · Architecture only**
+
+[Start with the build plan](build-plan.md) · [Read the review and disagreements](panel-review.md)
+
+The first deliverable is a four-round rehearsal. The target below describes the full match. Follow the build plan for scope and acceptance if a broader example implies more features.
 
 A player starts with 30 people and a few occupied lots. They make a place that residents and businesses choose, compete for influence, and learn to run an increasingly complex municipality. By the end, managing a region should take about as much attention as managing the first neighborhood.
 
@@ -63,4 +67,4 @@ If the family goes elsewhere, the player can inspect the actual competing destin
 
 ## What this design asks us to prove
 
-First prove that one novice can build a connected home, administer a tax and staffing decision, and understand a rival's success after a heat wave. Then prove that four competitors can finish with more than one viable strategy. Finally test the proposed metropolitan scale against a finite population and land supply. These are development tests. Players remain free to choose their own priorities.
+First prove that newcomers can choose housing or commerce, understand a rival's success after a heat wave and respond. Test taxes and staffing in the next increment. Then prove that four competitors can finish with more than one viable strategy. Finally test the proposed metropolitan scale against a finite population and land supply. These are development tests. Players remain free to choose their own priorities.

@@ -4,6 +4,10 @@
 
 **Interaction goal.** On the first screen, a player can tell what their neighborhood needs, how to try a solution, what they are committing and how the game ends. At metropolitan scale the same controls operate on larger areas. The original lots and households remain accessible.
 
+## Opening rehearsal versus complete game
+
+The [build plan](build-plan.md) defines which actions actually appear. A–C show a four-round rehearsal, one human seat, three scripted rivals, and the two opening opportunities below. Show current fixed tax and receipts, a minimal staff veto and the observed rival outcome. Omit inactive controls for appointment, tax editing, upgrades and diplomacy. Offer a separate sample of how the future championship works, clearly labeled as a paper exercise. Keep **Save plan** distinct from **Lock round**. Confirm the exact held funds, liabilities and last saved revision before a final lock.
+
 ## Five destinations, one plan
 
 | Destination | First neighborhood | Later municipality |
@@ -16,7 +20,7 @@
 
 Keep round, time remaining, treasury, recurring surplus, actions and **Review plan** accessible across destinations. A single inbox holds the last report, public headline, unresolved proposals and staff exceptions. A bulletin never hides the previous report. Selecting town hall on the map opens City Hall. Returning restores map position, selected lot and focus. On a phone use a bottom sheet with the selected site visible. Desktop uses a side panel. Both consume identical views.
 
-## Opening screen
+## Target opening screen for the full match
 
 ~~~text
 ELM HEIGHTS                         Round 1 of 24
@@ -40,7 +44,7 @@ Show a dash for income before the first close. A clearly labeled forecast is opt
 ### A two-action building flow
 
 1. Tap H26. Show legal footprints and access. The initial neighborhood has three blocks of single homes, one market hall, one service center and town hall. The other 19 lots are empty.
-2. Choose duplexes. If disconnected, offer **Show connections** with adjacent valid edges and transit alternatives. A street is a line and a lot is a surface. Give them distinct controls. Offer cardinal direction buttons, keyboard arrows, one map tab stop and a route back to the plan. Aim for 44-pixel touch targets.
+2. Choose duplexes. If disconnected, offer **Show connections** with adjacent valid edges and, from D when unlocked, transit alternatives. A street is a line and a lot is a surface. Give them distinct controls. Offer cardinal direction buttons, keyboard arrows, one map tab stop and a route back to the plan. Aim for 44-pixel touch targets.
 3. Preview a connected street between G26 and H26 plus duplexes on H26. Using opening prototype prices, show two actions, one lot, $2,500 now, $200 added upkeep per round before modifiers. Label eight new homes with up to three people each. Show current and planned housing 36 → 60, travel 40 → 80 and basic services 45 → 45. “A second center would be needed for resident 46.” Show no projected arrivals as guaranteed.
 4. Confirm the pair or modify the plan. Undoing the street leaves the duplex order visible with an access warning. A player can accept the risk of paying upkeep for an idle building. A duplicate reservation or physically impossible placement is invalid.
 5. At close show what opened, actual arrivals and the next binding constraint. “Four spare places inside occupied homes” differs from “One vacant home for up to four.” A household needs one suitable vacant unit.
@@ -96,4 +100,4 @@ Aggregate by persistent geographic IDs and jurisdiction at the time of each tran
 
 ## Coaching-free acceptance
 
-Use the [ten backlogs](../backlogs/README.md). In a six-person pilot, five should queue connected housing and explain what remains uncertain within four minutes. All six should be able to decline an unwanted delegated gym order. Test a player returning from a report on a phone, a keyboard-only player, a city with no available lot, and a governor merging two departments. Record assistance and wrong turns separately from time spent choosing a strategy. These are targets for future testing.
+Use the [ten backlogs](../backlogs/README.md). In the [opening pilot](build-plan.md#decide-whether-to-continue), first let six people pursue their own strategies. Test housing and retail separately afterward. All six should be able to decline an unwanted delegated gym order. Test a player returning from a report on a phone, a keyboard-only player, a city with no available lot, and a governor merging two departments when step F is ready. Record assistance and wrong turns separately from time spent choosing a strategy. These are targets for future testing.

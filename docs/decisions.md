@@ -1,5 +1,7 @@
 # Design decisions for v1.0
 
+**Build order agreed by the ten AI reviewers.** Start with [A–C, the four-round local rehearsal](architecture/build-plan.md). See the [panel record](architecture/panel-review.md) for the alternatives and remaining experiments. This is a recommendation for James and Nick.
+
 The [architecture proposal](architecture/README.md) describes the next edition, including the shared economic baseline and proposed government structure. [Open decisions](architecture/operations.md#decisions-still-open) remain subject to review.
 
 Start with the [two-hour match](two-hour-match.md) and [victory profiles](victory.md). Daily play, government cycles, elections and legacy projects below belong to the later [long-form edition](game-design-v1.0.md). These choices are ready for testing. They do not imply both authors have approved every number.

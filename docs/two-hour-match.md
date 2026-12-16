@@ -2,6 +2,8 @@
 
 **First release target.** A group can start fresh, build rival cities and crown a winner in one sitting. The long-running world, daily turns and 84-day seasons are deferred. Preserve the same citizen logic, grid and simultaneous decisions so a later edition can change the pace without changing what makes a city desirable.
 
+Before the full match, use the [four-round opening rehearsal](architecture/build-plan.md) and the separate [paper victory test](architecture/simulation.md#winning-and-development-are-separate).
+
 ## First timing experiment
 
 | Activity | Budget |
@@ -11,7 +13,7 @@
 | Reveal the winner, compare cities and see the turning points | 6 minutes |
 | **Total** | **120 minutes** |
 
-The clock runs for everyone together. Players negotiate and revise private orders during planning. Resolve early when everyone locks in. At the deadline, execute the last valid saved plan. If a player has none, maintain existing policies and commitments and leave unused actions idle. Never auto-accept a new agreement. Keep the last round report visible during planning so nobody must absorb the whole result in 30 seconds.
+The clock runs for everyone together. Players negotiate and revise private orders during planning. Resolve early when everyone locks in. At the deadline, execute the last durably accepted plan. If a player has none, maintain existing policies and commitments and leave unused actions idle. Never auto-accept a new agreement. Keep the last round report visible during planning so nobody must absorb the whole result in 30 seconds.
 
 ## What should happen during play?
 

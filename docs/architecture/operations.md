@@ -61,14 +61,9 @@ Collect per-module duration, input and output counts, rejected commands, unresol
 
 ## Delivery sequence after design review
 
-| Slice | Demonstration | Acceptance gate for development |
-|---|---|---|
-| 1. Local vertical slice | Build and undo a connected duplex, adjust a tax, appoint or veto a staff member and see one close | Costs match the preview. A reload preserves the plan. One action cannot be charged twice. The opening usability test passes |
-| 2. Economy and citizens | Same seed with alternative taxes, unemployment, inflation and rival investments | Ledger balances to the smallest unit. Regional rates and local outcomes differ for explainable reasons. A visitor purchase can fund later wages |
-| 3. Competition and reports | Four private plans, shared event, negotiated deal, competing bid and voluntary rivalry | No pre-lock leaks. Disconnect and duplicate submission settle once. Reversing collection order yields the same result |
-| 4. Growth and integration | Upgrade a multi-lot project, acquire a populated area by consent, merge offices and keep service coverage visible | Preserve population, titles, obligations, payroll, history and one accountable authority per duty |
-| 5. Victory and scale | Compare multiple winning strategies, dormant leaders and late comebacks. Run the two-hour and population benchmarks | Demonstrate reachable nontrade and trade victories, deterministic ties and a no-qualifier outcome. Test pacing with actual players |
-| 6. Optional storytelling | Explain a rival visit and interpret an event proposal with AI on and off | Same authoritative outcome in both modes. A fabricated claim fails validation. No added time on the critical path |
+Follow the [agreed build sequence](build-plan.md#build-in-this-order). It replaces the original single-close prototype and prevents future systems becoming prerequisites for the opening. A–C use an in-process local coordinator and durable practice saves. D introduces changing economic conditions and management. E verifies an entire competition in a headless environment. F adds network transport and player agreements. G validates scale, play time and optional narration.
+
+Count settlement and review together inside the proposed 30-second allowance. Record lock-to-report time and the time needed to interpret the result separately during the opening pilot. If resolution takes five seconds, only 25 seconds remain in that allowance. Preserve reports into the next planning period. Treat schedule overruns as pacing failures to investigate rather than shortening the next player's time.
 
 **New release checklist.** Unit-test each rule, validate boundaries and save formats, replay fixed incidents, run randomized conservation checks, compare strategies on matched seeds and seats, test recovery after interrupted commits, and observe uncoached play. Use the [review backlogs](../backlogs/README.md) to select what to test next.
 

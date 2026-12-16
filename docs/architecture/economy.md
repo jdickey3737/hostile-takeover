@@ -35,6 +35,12 @@ A simple outside-market benchmark uses a hiring probability *h* and job separati
 
 A downturn may raise outside unemployment, reduce outside demand and slow hiring. Local firms can resist the downturn through cash reserves, diversified customers or established contracts. Each effect needs an explicit channel to prevent a single shock being applied twice.
 
+## When money becomes spendable
+
+At the opening snapshot, freeze residence and the effective wage-tax rate. The employer reserves gross pay once against actual funds. Record a guaranteed pending credit for net pay and a separate withholding payable. Household shopping can use that net amount after essential commitments. Later posting extinguishes those pending claims and posts the final journal once. Never add the same wages to the spending limit twice. If a position was vetoed or could not be funded, it creates no guaranteed pay. Current shopping receipts cannot retroactively fund those wages.
+
+For A–C use a fixed payroll and explicit external counterparties. Use the [rehearsal contract](build-plan.md#retail-contract-fixture) for temporary buyer cash flows. In D test a worker with no savings or other obligations and a $30 funded shift at 9%. The worker can spend $27.30 before final posting. Withholding of $2.70 belongs to the opening home treasury even if the worker moves. A veto before lock removes the proposed employment and both transfers. First prove this journal arithmetic in A using fixed test inputs. Defer profit taxes until a firm has a verified cost ledger.
+
 ## City Hall and the ledger
 
 Show the last settled value, proposed policy and affected payer. Rate changes are private until lock. Estimate from recorded tax bases and label changes in behavior as uncertain. Tax types and rates are independently configurable.

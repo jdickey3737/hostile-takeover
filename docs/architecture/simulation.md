@@ -50,10 +50,10 @@ Permanent IDs must survive title changes, staff replacements, map zoom and save 
 
 | Order | Operation | Critical boundary |
 |---|---|---|
-| 1 | Validate final acknowledged drafts, staff proposals, vetoes, commitments and mutual agreements | Use last accepted revision at the deadline. With no valid draft, continue standing policies and commitments. Never infer new consent |
+| 1 | Freeze revisions, then validate commitments and identical mutual agreements | Use the locked or last durably accepted revision at the cutoff. With no valid draft, continue standing policies and commitments. Never infer new consent |
 | 2 | Resolve contested rights, voluntary deals, staffing changes and policy effective dates | Compare all valid offers together. Apply disclosed tie rules. Release losing holds. No extra land reach from same-round purchases |
-| 3 | Commission eligible projects, apply closures, then calculate routes and service capacity | Count simultaneously connected street chains. Advance long projects by one interval. An upgrade cannot operate twice |
-| 4 | Settle existing operator decisions, match jobs and reserve payroll, essentials, utilities and taxes | New tenant awards activate next round. Only available income and approved credit can be spent. Pull price parameters from the frozen region |
+| 3 | Collect completed footprints, closures and edges. Build the whole street graph, then evaluate entrances and service capacity | Same rule as preview. Isolated streets add zero trips. An idle building pays upkeep but provides zero places. Advance each project once |
+| 4 | Match jobs at current firms. Reserve funded gross payroll and compute spending power before shopping | New operators start next round. Credit guaranteed net pay once for spending and withhold tax for the opening residence. Deduct prior claims and essential costs before discretionary purchases |
 | 5 | Generate household choices and allocate scarce capacity | Use a shared travel estimate, collect all demands, allocate, then reroute rejected demands once. Remaining demand stays home, goes outside or remains unmet |
 | 6 | Post fulfilled sales, tax remittances, payroll, upkeep, aid and debt obligations | Charge only fulfilled transactions. Record outside counterparties. No sale can fund its own same-round payroll decision |
 | 7 | Measure realized living conditions. Clear household moves, pay moving costs and update occupancy | Credit service where delivered. A move changes the next round's residence and tax base. No family can move twice |
@@ -61,6 +61,12 @@ Permanent IDs must survive title changes, staff replacements, map zoom and save 
 | 9 | Verify invariants, commit the whole revision, release reports and start optional narratives | A failure leaves the previous revision intact. Publish no partial winner, debit or story |
 
 Policies can affect prices or benefits only from their disclosed effective round. Changing a tax after seeing a closed sale is impossible. Reserve resources once for conditional action bundles. A stale quote returns a difference the player must accept. Any project conditional on winning a disputed site declares whether it is canceled if the bid fails.
+
+### Conditional agreement test
+
+Before territorial transfers between players, test one joint festival in step F. Both seats reserve $600 and one action for the same dated venue and agreement version. Each may preauthorize one private fallback fitting that seat's available budget and action. Hold the larger cost once. A counteroffer requires fresh consent. A locked seat cannot be bound to revised terms. Consent of one party is never a guarantee.
+
+At cutoff, execute the festival once only if both frozen plans contain identical accepted terms and meet funding conditions. Otherwise release the festival reservations and execute only valid, preauthorized fallbacks. Leave unused slots idle. Show each party its own receipt and the shared outcome without exposing the other's private plan. Test withdrawal by the unlocked partner, reversed submission order, an invalid fallback and a third town attracting the audience.
 
 ### Fairness and determinism
 
@@ -75,16 +81,27 @@ Score each feasible option against a common snapshot. Resolve a scarce home or j
 | Request | Response contract |
 |---|---|
 | Preview plan | Effective turn, rule version, action count, costs now and later, maximum liability, legal sites, dependencies, coverage deltas, unknowns and expiry. No future attendance, hidden rival plans or authoritative writes |
-| Save or lock | Request ID, expected revision, plan hash and consent records in. Accepted revision, server time, lock status, remaining budget and authoritative plan summary out |
+| Save | Request ID, expected revision, complete draft including explicit holds, delegation, exclusions, vetoes, dependencies, policy changes, quote IDs and consents in. Persist canonical plan, expanded staff actions and prices. Return accepted revision, plan hash, server time, remaining budget and readable summary |
+| Lock | Request ID, expected accepted revision and its hash in. Lock exactly that stored plan or return a conflict. Return a receipt with revision, hash and time |
 | Resolve | Opening snapshot hash, frozen plan hashes, calendar and seed reference in. Ordered decisions, change sets, transaction IDs, invariant results and new snapshot hash out |
-| Inspect outcome | A visible receipt or score ID in. Relevant source round, known inputs, observed result, competing factors, permitted links and uncertainty out |
+| Inspect outcome | A visible receipt or score ID in. Return original commitment, status, effective round, next evaluation, observed blocker, evidence and available responses. Link subsequent repair and occupancy receipts to the original commitment ID. Distinguish restored access from actual arrivals |
 
 Example — a player queues a $700 street and a $1,800 duplex. The server holds $2,500 once. Repeating the same save returns the same receipt. Undoing the street releases $700 and warns that the duplex is disconnected. On close, $1,800 is posted once if the player keeps that plan. A rejected or canceled order cannot create a building, wage, visit or score.
+
+### Acknowledgment lost at the deadline
+
+Serialize saves, locks and the cutoff against the same match phase. Whichever valid operation commits first takes effect. At cutoff write one immutable manifest of seat revision IDs and hashes. An unlocked seat uses its last durable plan even when the response never reached its device. A locked seat cannot be edited. Reject new requests after cutoff. For a retried ID with identical content, return the original receipt and current phase without executing it again. An edited plan needs a new ID. Never rerun delegation after freeze.
+
+Local practice uses the same revision rules and a manual cutoff. Show **Saving**, **Saved**, **Locked**, **Could not save** or **Checking last save**. A missing response signals uncertainty. Never label that draft lost or accepted until reconciled. On reconnect show **Which plan ran?** with its actual receipt. Test dropping the response to the street undo above. A committed undo charges $1,800 once. An undo received after cutoff leaves the $2,500 pair intact. Restarting the worker must reproduce either outcome from its manifest.
 
 ## Winning and development are separate
 
 The [victory document](../victory.md) defines the candidate profiles and matrix. Evaluate every profile independently on the same eight 0–100 outcomes. Track streaks per profile. A player can switch emphasis. Combining rounds from different profiles cannot form a qualifying streak. Display all deficits, the remaining clock and the last viable start. Growth stage changes tools and management reach. It does not decide the winner.
 
-**Candidate policy for a paper test.** Publish rules at setup. A city must remain solvent, meet the disclosed minimum stage and satisfy a full profile on three consecutive closes. Record earned qualifications through the end, subject to final solvency. Rank qualifying cities by the average of their eight dimensions over the last three closes. Count a city once. Break a tie by sustained outside influence, then shared victory. If no one qualified, award a clearly labeled provisional result to the solvent city with the smallest sum of remaining threshold deficits on its closest path, using the same tie rule. If all are insolvent, use the smallest unpaid obligations per resident before the tie rule. Treat fallback frequency, path difficulty and dormant winners as test failures to investigate. No financial or stage minimum is final yet.
+**Paper rules for the first test.** Use the published seven profiles and eight minimums. Supply the normalized scores on the cards. For this test, every founding neighborhood meets the minimum stage. Solvent means no unpaid obligations and a nonnegative available balance after mandatory charges, excluding emergency aid and discretionary awards. A streak requires all eight thresholds on the same profile and solvency at each of three consecutive closes. A city earns a qualification once that streak completes. Earlier qualifications persist but only solvent cities at close 24 are eligible finalists.
+
+Rank eligible finalists by mean score over all eight measures and closes 22–24. Count a city once. If none are eligible, including when every previous qualifier ends insolvent, compare only solvent cities at the finish. First prefer more solvent closes across 22–24, then the smallest three-close deficit. Label this a provisional result. For each single profile, add the positive gaps between its eight thresholds and actual scores separately for turns 22, 23 and 24, then divide the sum by three. Choose the lowest such average for each city. Never combine different profiles across the three rounds. If all cities are insolvent, prefer the lowest total unpaid obligations per resident, treating a city without residents as last. Resolve any tie by highest average regional influence over those same three closes, then shared result. Compare unrounded values. Report the exact rule used.
+
+Rehearse a round-22 start versus a round-23 start, alternating profiles, an earlier qualifier ending insolvent, a last-turn surge, a city recovering from two insolvent closes and an exact tie. Investigate dominant paths, repeated fallbacks and dormant winners before promoting this policy beyond paper tests. The numerical scoring scales, stage minimum and compensation for profile difficulty remain experimental.
 
 The competition module may compute a proposed score beside the current score in a replay. It cannot silently replace the rules of a live match.

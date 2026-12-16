@@ -48,6 +48,8 @@ Each row is a complete set of minimums. These numbers are **playtest proposals**
 
 ## Decisions to test before changing the winner
 
+Use the [paper-test policy](architecture/simulation.md#winning-and-development-are-separate) for qualification, insolvency, ties and the provisional fallback. This is a test policy pending evidence. The [four-round opening rehearsal](architecture/build-plan.md) has no champion.
+
 - Publish the scale for each measure, minimum stage and solvency test. Verify that a small, prosperous city can win without signing an export contract.
 - Compare qualification rates across seeds and seats. Test whether a city's size, a rare crisis or one starting advantage dominates any path.
 - Decide whether an earned qualification expires before season end. Publish a difficulty-adjusted comparison for multiple qualifiers, an exact tie rule and a fallback when nobody qualifies. A city qualifying on several paths enters the final ranking only once.
