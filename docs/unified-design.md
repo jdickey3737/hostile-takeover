@@ -1,6 +1,6 @@
 # Hostile Takeover
 
-**Unified game design · Draft 0.2 · December 15, 2026**
+**Unified game design · Draft 0.3 · December 15, 2026**
 
 Build a neighborhood that people choose to live in. Grow it into a regional economy, win office and shape the world your rivals depend on.
 
@@ -22,7 +22,7 @@ There are three kinds of success. One player wins the season on points. Voters d
 
 | Moment | What the player does |
 |---|---|
-| Morning paper | Read what changed, why households moved, which promises came due and what shock is forecast. |
+| Morning paper | Read what changed, why households moved, which promises came due and which tradeoff is coming and who will bear the cost. |
 | Planning | Choose two priorities, then allocate the available actions. Preview travel times, coverage, cash after upkeep and exposure to risk. |
 | Negotiation | Exchange offers, counter offers and sign terms. Each party sees its obligations, exit costs and reserved funds. |
 | Daily cutoff | All plans lock together. No player sees another player’s uncommitted orders. |
@@ -35,9 +35,9 @@ Set standing instructions for upkeep, expiring services and routine purchases. A
 ### Resolution order
 
 1. Freeze opening balances, borders, occupants, contracts and eligible voters. Validate resources and honor signed reservations. Never process competing claims in order of login.
-2. Complete projects due this round. Apply tax and service policies. Allocate available crews and imports, then clear the shared market and apply the announced event.
+2. Complete projects due this round. Apply tax and service policies. Allocate available crews and imports, then clear the shared market and settle the economic effects of the announced event.
 3. Deliver contracts. Settle taxes on the opening population, business revenue, upkeep, debt, compensation and enforcement. Record service failures and any bailout.
-4. Recalculate street access, living conditions and approval. Resolve household and business moves together. New occupants start paying taxes next round.
+4. Recalculate street access and living conditions. Apply each leader’s event response to exposed blocks before household weighting and approval. Resolve household and business moves together. New occupants start paying taxes next round.
 5. Settle expiring challenges, asset purchases and boundary ballots. Run elections using the frozen voter rolls. Ownership, borders and offices change next round. A ballot cannot count the same resident twice.
 6. Check advancement and the season clock. Publish receipts, rankings when due and next round’s forecast. At the final close, include settled assets and liabilities in scoring.
 
@@ -95,6 +95,14 @@ Families double the weight of housing availability, schools and public safety. W
 Each round a share of households compares reachable vacancies. Move only for an improvement of at least five points. Allocate scarce homes proportionally among qualifying groups with a reproducible draw for remainders. Conserve households across transfers and record outside arrivals separately. Businesses follow labor, demand, transport and taxes. Report unmet demand alongside arrivals and departures.
 
 > Forty families applied for twelve homes near the new school. Twelve moved in. Eight existing households left after rents rose. The next apartment block would ease rents but push the school over capacity.
+
+### City events and hard choices
+
+Every one of the 15 factors can improve or deteriorate through a public decision. The [event rulebook](events.md) gives each factor a dilemma, plus five opportunities and a worked migration example. Forecast the affected blocks, duration, exact gains and losses, available mitigation and caretaker choice one round ahead. Each affected leader picks one response outside the normal action budget. If absent, their published standing response applies.
+
+For example, when the regional grid comes under strain, prioritizing homes gives Basic services +12 and Job access −8 as shops close. Prioritizing employers gives Earnings +9 and Basic services −10. A household microgrid cuts the second option’s service loss to five points. A city starting at 32 for Basic services would otherwise fall to 22 and trigger the satisfaction cap. With the microgrid it stays at 27.
+
+The newspaper explains which neighborhoods carried the cost, whether preparation paid off and how the decision affected migration and the next vote. Temporary modifiers expire. Residents who moved away must be won back.
 
 ## 5. The shared economy
 
@@ -179,6 +187,7 @@ Start with the [three-round rehearsal](playtest.md). It compresses time and simp
 | Supplier leverage | One player has spare water capacity and the other faces a drought. Offer the $95 contract. | Can both explain why they accepted or rejected it? |
 | Political independence | Use the $100,000 plant example. Give the seller a repair option and the buyer a lease option. | Can each identify who gets fees, taxes and votes afterward? |
 | Small Turf comeback | Start Harbor behind on population with the growth challenge available. | Can it win a worthwhile prize without overtaking Eastgate in size? |
+| Event tradeoffs | [Play the bridge closure twice](events.md#worked-example-and-playtest) and swap the alternate transit route. | Can each player explain who gains, who loses and why preparation matters? |
 | Missed deadline | Let one player miss the market shock. | Does the caretaker preserve a meaningful decision tomorrow? |
 
 After paper testing, trial one human and two AI leaders with distinct trade preferences. Add a four-player daily neighborhood before connecting neighborhoods to a borough. Keep the same order deadlines, public information and financial constraints for AI and people. Support phone and desktop layouts, map zoom, accessible reports and inspectable calculations. For private pass-and-play, hide each plan between turns.
