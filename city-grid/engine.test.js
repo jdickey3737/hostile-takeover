@@ -169,3 +169,15 @@ test('equal routes split traffic, gaps break streets and a station bypasses cong
  assert.deepEqual(flow([...tail,street]).links.map(e=>e.trips),[0,0])
  assert.deepEqual(C.traffic(g,t,C.network(g,0,[...tail,street]),60).links.map(e=>e.trips),[60,60])
 })
+test('each housing type has a fixed maximum across all ten stages',()=>{
+ const g=C.newGame()
+ for(let stage=0;stage<10;stage++){
+   const t=g.towns[0];t.stage=stage
+   for(const [k,units,perUnit] of [[6,3,4],[21,8,3],[22,28,2],[23,42,2]]){
+     assert.equal(C.homesByType[k].units,units)
+     assert.equal(C.homesByType[k].perUnit,perUnit)
+     assert.equal(C.network(g,0,[at(k,6,25),at(11,5,25)]).homes,200+units*perUnit)
+     assert.equal(C.maintenance(t,k),C.upkeep[k]-(stage?20:0))
+   }
+ }
+})

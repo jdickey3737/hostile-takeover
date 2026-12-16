@@ -12,14 +12,14 @@ Finish all 25 home squares before expanding. The following planning round opens 
 
 The first 200 residents already have homes, services and local travel. Try single homes, a service center and a street on three different squares sharing an edge with town hall. Tap **Population limit** to compare the planned capacities and choose a target. Migration stops at the lowest of connected housing, civic capacity and transport capacity. People still decide whether to come.
 
-| Block | Cost | Places | Tradeoff |
-|---|---:|---:|---|
-| Single homes | $1,300 | 12 | Three homes pay up to $270 per round |
-| Duplexes | $1,800 | 24 | Lower rents improve affordability |
-| Apartments | $3,000 | 56 | Need town hall or an existing business building within two blocks |
-| Luxury condos | $5,100 | 84 | From City, need both town hall and an existing station within two blocks. Reduce affordability and earn a levy |
+| Block | Cost | Units × people | Max residents | Tradeoff |
+|---|---:|---:|---:|---|
+| Single homes | $1,300 | 3 × 4 | 12 | Three homes pay up to $270 per round |
+| Duplexes | $1,800 | 8 × 3 | 24 | Lower rents improve affordability |
+| Apartments | $3,000 | 28 × 2 | 56 | Need town hall or an existing business building within two blocks |
+| Luxury condos | $5,100 | 42 × 2 | 84 | From City, need both town hall and an existing station within two blocks. Reduce affordability and earn a levy |
 
-Ward adds five places per housing square. After the initial 200 places fill, estimate occupancy proportionally across connected new housing before migration. Each whole occupied single home pays $90 per round, independent of the local tax rate. Condos pay an extra $8 per estimated resident. The budget shows current estimates and the journal records actual collections.
+Each housing square has a fixed limit. Four duplexes provide eight separate units. Ward cuts upkeep by $20 per housing square. After the initial 200 places fill, estimate occupancy proportionally across connected new housing before migration. Each whole occupied single home pays $90 per round, independent of the local tax rate. Condos pay an extra $8 per estimated resident. The budget shows current estimates and the journal records actual collections.
 
 | Service | Covered initially | Added per connected building |
 |---|---:|---:|
@@ -53,7 +53,7 @@ These names describe what the player can manage. They grant no office, votes or 
 | Stage | Built | People | Services | Satisfaction | Trade / green homes / visits | Consecutive closes | Capability |
 |---|---:|---:|---:|---:|---|---:|---|
 | 1 Neighborhood | 1 | 200 | — | — | — | — | Three actions |
-| 2 Ward | 3 | 205 | 85% | 62 | 10 / 1 / 20 | 1 | Five more places per housing block |
+| 2 Ward | 3 | 205 | 85% | 62 | 10 / 1 / 20 | 1 | Save $20 upkeep per housing square |
 | 3 Borough | 5 | 212 | 90% | 65 | 10 / 1 / 30 | 1 | Ten more places per service center |
 | 4 City | 7 | 220 | 90% | 67 | 20 / 1 / 40 | 1 | $400 guarantee fee |
 | 5 Metropolis | 9 | 228 | 92% | 69 | 20 / 2 / 50 | 2 | $1,000 land fee |

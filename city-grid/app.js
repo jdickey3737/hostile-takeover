@@ -1,5 +1,5 @@
 'use strict'
-const C=City,$=selector=>document.querySelector(selector),storage='city-grid-v4'
+const C=City,$=selector=>document.querySelector(selector),storage='city-grid-v5'
 const paths={
  paper:'M6 3h15v16q0 2-2 2H5q-2 0-2-2V7h3Zm4 5h7m-7 4h7m-7 4h4',
  trade:'M3 7h18l-5-5m5 15H3l5 5',
@@ -93,8 +93,8 @@ function site(i){
  if(pending)return modal('Square '+q.name,'<h1>'+pending.name+'</h1>'+note('Planned · '+cash(pending.fee))+btn('remove:'+pending.k+':'+i,'Remove from plan','secondary'))
  if(q.k!==null){
   if(q.k===-1)return town(q.owner)
-  if(q.owner===g.seat&&C.drives(q.k))return modal(q.name+' · Transport','<h1>'+C.works[q.k]+'</h1>'+line('Upkeep',cash(C.upkeep[q.k]))+trafficReport(C.network(g,g.seat,orders))+btn('needs','Plan for growth','secondary'))
-  return modal(C.towns[q.owner]+' · '+q.name,'<h1>'+C.works[q.k]+'</h1><p>'+desc[q.k]+'.</p>'+(g.towns[q.owner].net.offline.some(v=>v.i===i)?note('No route to this building.','warn'):'')+line('Built in round',q.open)+line('Upkeep',cash(C.upkeep[q.k]))+(q.k<5?btn('talk:'+q.k,'Meet '+C.owners[q.k],'secondary'):'')+btn('town:'+q.owner,'View city','secondary'))
+  if(q.owner===g.seat&&C.drives(q.k))return modal(q.name+' · Transport','<h1>'+C.works[q.k]+'</h1>'+line('Upkeep',cash(C.maintenance(g.towns[q.owner],q.k)))+trafficReport(C.network(g,g.seat,orders))+btn('needs','Plan for growth','secondary'))
+  return modal(C.towns[q.owner]+' · '+q.name,'<h1>'+C.works[q.k]+'</h1><p>'+describe(q.k)+'.</p>'+(g.towns[q.owner].net.offline.some(v=>v.i===i)?note('No route to this building.','warn'):'')+line('Built in round',q.open)+line('Upkeep',cash(C.maintenance(g.towns[q.owner],q.k)))+(q.k<5?btn('talk:'+q.k,'Meet '+C.owners[q.k],'secondary'):'')+btn('town:'+q.owner,'View city','secondary'))
  }
  if(locked||done())return modal('Square '+q.name,'<h1>'+(q.owner>=0?C.towns[q.owner]:'Open land')+'</h1>'+note(done()?'Match complete':locked)+(q.owner>=0?btn('town:'+q.owner,'Inspect city','secondary'):btn('growth','Review expansion rules','secondary')))
  const fee=q.home<0?C.land(me())+C.rush(me()):0
@@ -109,7 +109,7 @@ function place(k,i){
  selected=i;map()
  const q=g.sites[i],outside=q.owner===-1
  const bid=outside?'<label>Optional land bid<select id="premium" data-kind="'+k+'"><option value="0">Base price</option><option value="1000">Offer $1,000 extra</option><option value="2000">Offer $2,000 extra</option></select></label><p>Highest offer wins. Ties use a seeded draw. A losing bid is fully released.</p>':''
- modal(q.name+' · '+(outside?'Expansion':'Home grid'),'<h1>'+C.works[k]+'</h1><p>'+describe(k)+'.</p>'+line('Construction',cash(C.cost[k]))+line('Land',cash(outside?C.land(me()):0))+(outside?line('Early expansion fee',cash(C.rush(me()))):'')+line('Upkeep per round',cash(C.upkeep[k]))+preview(k,i)+bid+'<br>'+stage(k,i)+btn('site:'+i,'Other buildings','secondary'))
+ modal(q.name+' · '+(outside?'Expansion':'Home grid'),'<h1>'+C.works[k]+'</h1><p>'+describe(k)+'.</p>'+line('Construction',cash(C.cost[k]))+line('Land',cash(outside?C.land(me()):0))+(outside?line('Early expansion fee',cash(C.rush(me()))):'')+line('Upkeep per round',cash(C.maintenance(me(),k)))+preview(k,i)+bid+'<br>'+stage(k,i)+btn('site:'+i,'Other buildings','secondary'))
 }
 function progressCard(){
  const n=C.fill(g,g.seat),t=me(),ready=n===C.size
@@ -140,12 +140,14 @@ function deal(k){
  if(!c)h+=stage(k+12)
  modal('Independent buyer',h+btn('talk:'+k,'Speak with '+C.owners[k],'text'))
 }
-const desc=['Attract a retail operator','Manufacturing · Keep away from housing','Attract designers and support hotels','Needs an active retail supplier','Needs design studios','Serve 45 more people, 55 from Borough','40 places, 45 from Ward · Pair with a park','Boost adjacent housing and attract visitors','Open a cooling gym','Hand out water this round','Attract visitors for one round','Raise demand for adjacent businesses and protect shipments']
+const desc=['Attract a retail operator','Manufacturing · Keep away from housing','Attract designers and support hotels','Needs an active retail supplier','Needs design studios','Serve 45 more people, 55 from Borough','Single homes','Boost adjacent housing and attract visitors','Open a cooling gym','Hand out water this round','Attract visitors for one round','Raise demand for adjacent businesses and protect shipments']
 Object.assign(desc,{11:'85 trips · Connect buildings within two blocks',17:'40 trips · Link to town hall, station or connected street'})
 for(const service of C.services.slice(1))desc[service.k]='Required above '+service.base+' residents · +'+service.places+' each'
 for(const [k,h] of Object.entries(C.homesByType))desc[k]=h.description
 function describe(k){
- return C.residential(k)?C.homePlaces(me(),k)+' places · '+desc[k].replace(/(24|56|84) residents · /,''):desc[k]
+ if(!C.residential(k))return desc[k]
+ const h=C.homesByType[k]
+ return 'Max '+C.homePlaces(k)+' residents · '+h.units+' units × '+h.perUnit+' people · '+desc[k]
 }
 function capacityCard(n=C.network(g,g.seat,orders)){
  const gap=C.bottlenecks(n,me().pop+1)

@@ -10,13 +10,13 @@ const City = (() => {
   const owners = ['Mara Silva','Finn Wells','Nora Bell','Sam Cho','Imani Reed']
   const buyers=['Metro Retail','Vale Builders','Studio Union','City Schools','Rail Tours']
   const homesByType={
-    6:{places:12,cost:1300,upkeep:85,afford:0,description:'3 homes · $90 property tax per occupied home'},
-    21:{places:24,cost:1800,upkeep:130,afford:5,description:'Affordable duplexes · 24 residents · Lower rents'},
-    22:{places:56,cost:3000,upkeep:260,afford:1,description:'56 residents · Urban blocks by the hall or a business'},
-    23:{places:84,cost:5100,upkeep:460,afford:-5,description:'84 residents · Downtown transit · Higher tax yield'}
+    6:{units:3,perUnit:4,cost:1300,upkeep:85,afford:0,description:'$90 property tax per occupied home'},
+    21:{units:8,perUnit:3,cost:1800,upkeep:130,afford:5,description:'4 duplexes · Lower rents'},
+    22:{units:28,perUnit:2,cost:3000,upkeep:260,afford:1,description:'Urban blocks by the hall or a business'},
+    23:{units:42,perUnit:2,cost:5100,upkeep:460,afford:-5,description:'Downtown transit · Higher tax yield'}
   }
   const residential=k=>Object.hasOwn(homesByType,k)
-  const homePlaces=(t,k)=>homesByType[k].places+(t.stage>=1?5:0)
+  const homePlaces=k=>homesByType[k].units*homesByType[k].perUnit
   function zoning(g,id,q,k){
     if(k!==22&&k!==23)return ''
     const near=g.sites.filter(v=>v.owner===id&&Math.abs(v.x-q.x)+Math.abs(v.y-q.y)<=2)
@@ -102,7 +102,7 @@ const City = (() => {
   // Pilot targets represent relative development compressed into 20 rounds.
   const stages=[
     ['Neighborhood',1,200,0,0,0,0,0,0,'Three actions and the local building catalog'],
-    ['Ward',3,205,85,62,10,1,20,1,'Housing gains 5 places per block'],
+    ['Ward',3,205,85,62,10,1,20,1,'Save $20 in upkeep per housing square'],
     ['Borough',5,212,90,65,10,1,30,1,'Service centers support 10 more people each'],
     ['City',7,220,90,67,20,1,40,1,'Local buyer guarantees cost $400 instead of $600'],
     ['Metropolis',9,228,92,69,20,2,50,2,'New land costs $1,000 instead of $1,500'],
@@ -119,7 +119,8 @@ const City = (() => {
   const stable=t=>coverage(t)>=readiness.coverage&&t.cash>=readiness.reserve
   const rush=t=>t.ready>=readiness.rounds?0:readiness.premium
   const land=t=>t.stage>=9?0:t.stage>=4?1000:1500
-  const operating=t=>t.pop*(t.stage>=6?8:9)+t.build.reduce((v,k)=>v+upkeep[k],0)
+  const maintenance=(t,k)=>upkeep[k]-(t.stage>=1&&residential(k)?20:0)
+  const operating=t=>t.pop*(t.stage>=6?8:9)+t.build.reduce((v,k)=>v+maintenance(t,k),0)
   const guarantee=t=>t.stage>=3?400:600
   function progress(g,id){
     const t=g.towns[id],goal=stages[t.stage+1]
@@ -228,9 +229,9 @@ const City = (() => {
       return {...s,each,n,limit:s.base+n*each}
     })
     const housingLots=lots.filter(q=>residential(q.k)&&reachable(q))
-    const homes=200+housingLots.reduce((n,q)=>n+homePlaces(t,q.k),0)
+    const homes=200+housingLots.reduce((n,q)=>n+homePlaces(q.k),0)
     const affordability=clamp(housingLots.reduce((n,q)=>n+homesByType[q.k].afford,0),-15,15)
-    const singleHomes=count(6)*3,premiumPlaces=count(23)*homePlaces(t,23)
+    const singleHomes=count(6)*homesByType[6].units,premiumPlaces=count(23)*homePlaces(23)
     const mobility=200+count(STREET)*40+count(11)*85
     const civic=Math.min(...limits.map(s=>s.limit))
     const links=front.map(q=>({i:q.i,k:q.k,to:neighbors(g,q).filter(v=>distance.get(v.i)===distance.get(q.i)-1).map(v=>v.i)}))
@@ -238,7 +239,7 @@ const City = (() => {
       const nearby=neighbors(g,q).filter(v=>connected.has(v.i)).map(v=>v.i)
       for(const v of stations)if(Math.abs(v.x-q.x)+Math.abs(v.y-q.y)===2)nearby.push(v.i)
       const min=Math.min(...nearby.map(i=>distance.get(i)))
-      return {to:nearby.filter(i=>distance.get(i)===min),places:residential(q.k)?homePlaces(t,q.k):0,venue:!residential(q.k)}
+      return {to:nearby.filter(i=>distance.get(i)===min),places:residential(q.k)?homePlaces(q.k):0,venue:!residential(q.k)}
     })
     return {links,origins,venues:origins.filter(o=>o.venue).length,homes,mobility,civic,affordability,singleHomes,premiumPlaces,limits,offline,access:[...served],routes:[...connected],
       growth:Math.min(homes,mobility,civic),parks:count(7),stations:count(11)}
@@ -495,6 +496,6 @@ const City = (() => {
     g.turn++
     return g
   }
-  return {traffic,propertyTax,homesByType,residential,homePlaces,zoning,network,services,requirements,bottlenecks,repeatable,drives,width,gap,readiness,coverage,rush,influence,operating,guarantee,stages,actions,land,progress,towns,colors,homes,side,size,fixed,plots,neighbors,lock,fill,layout,expanded,choices,firms,owners,buyers,works,cost,upkeep,events,rand,newGame,capacity,housing,held,heat,conflict,order,plan,estimate,contract,score,ranking,resolve}
+  return {maintenance,traffic,propertyTax,homesByType,residential,homePlaces,zoning,network,services,requirements,bottlenecks,repeatable,drives,width,gap,readiness,coverage,rush,influence,operating,guarantee,stages,actions,land,progress,towns,colors,homes,side,size,fixed,plots,neighbors,lock,fill,layout,expanded,choices,firms,owners,buyers,works,cost,upkeep,events,rand,newGame,capacity,housing,held,heat,conflict,order,plan,estimate,contract,score,ranking,resolve}
 })()
 if(typeof module!=='undefined')module.exports=City
