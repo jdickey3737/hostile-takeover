@@ -87,6 +87,22 @@ Tax rates affect affordability through real costs and services through funded pr
 
 **Heat wave example.** Publish only the event and options the player can discover. Show that the gym consumes one action and $1,200. Do not reveal attendance. Allocate actual visits, including to competing cities. If nobody uses the gym, host expenditure still settles. Apply personal cooling relief to people who actually accessed it. Any separate preparedness benefit needs its own defined cause. A journal item may identify a closer station or a closed venue if the decision record confirms it.
 
+## Trade infrastructure
+
+Seaports, airports and train depots can each increase trade by opening routes or adding transport capacity. A hub with no eligible buyer or available goods can sit idle. If a producer has ten units and buyers want nine, sending four through a seaport, two through an airport and three by rail fills that demand. Adding a second terminal alone cannot sell the tenth unit.
+
+The [shipment check](../../foundation/core/trade.mts) takes eligible routes, available stock, buyer demand and usable hub capacity for a round. Each shipment consumes all three limits. Routes may share a hub, producer or customer. A simulation must resolve competing orders before submitting the complete allocation. Only fulfilled transactions should reach the ledger. Export volume alone creates no tax or payroll.
+
+Keep siting, unlocks, construction and maintenance costs, links to other towns, freight types, allocation priorities and route advantages open for playtesting. Coastline and resource generation remain a separate experiment. This does not add a hub requirement to the opening retail guarantee.
+
+### Farms and land use · proposed experiment
+
+A farm needs dedicated land. A player could select a connected group of lots and designate agricultural use in one action. Show the land committed, remaining building space and access to buyers before confirmation. Keep the designation separate from a working farm. A willing operator, production and a route to demand determine whether anything sells.
+
+Test this choice when players first compete for land. Keep a productive farm close to town or convert its land for homes and depend more on imports. Explain the lost production and existing commitments before conversion. Avoid recurring permit work on ordinary lots. Try a separate zoning-rights system only if playtests show that negotiating land use creates meaningful decisions for rivals.
+
+This is a proposal for the resource experiment. No farm footprint, yields, stage requirement, conversion price or legal rights are fixed. The base opening remains playable without farms or coastlines.
+
 ## Calibration and experiments
 
 Store each real-world reference with year, place, currency, denominator, source link, affected parameter and transformation. Use [FiSC](https://www.lincolninst.edu/data/fiscally-standardized-cities/) for comparable city accounts, [BLS expenditure surveys](https://www.bls.gov/cex/) for budget categories and [Census employment flows](https://lehd.ces.census.gov/data/) for commuting. These are calibration candidates. Neither municipal tax rates nor response probabilities transfer directly between cities.

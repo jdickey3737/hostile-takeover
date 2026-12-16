@@ -1,15 +1,22 @@
 import { available, money, post } from './ledger.mts'
 import type { Balances, Hold, Transfer } from './ledger.mts'
+import { householdEntries } from './households.mts'
+import type { Activity, TaxReceipt } from './households.mts'
+import { develop } from './neighborhood.mts'
+import type { Development, Neighborhood, Project } from './neighborhood.mts'
+import { house } from './housing.mts'
+import type { Household, Move } from './housing.mts'
 
 // Order references point to prevalidated, seat-local offers, never client prices.
 // The fixture has one of each offer. Later rules can issue distinct IDs per site.
-export type Offer = { id: string; actions: number; price: number; liability: number; recipient: string }
+export type Offer = { id: string; actions: number; price: number; liability: number; recipient: string; project?: Project }
 export type Opening = {
   match: string; turn: number; rules: string; seed: number
-  seats: { id: string; account: string; actions: number; offers: Offer[] }[]
+  seats: { id: string; account: string; actions: number; offers: Offer[]; neighborhood?: Neighborhood }[]
   balances: Balances
   holds?: Hold[]
   previousClose?: string
+  households?: Household[]
 }
 // Trusted simulation inputs at close. A due amount can be partly charged
 // and partly released. Any amount not yet due stays reserved.
@@ -18,17 +25,20 @@ export type Command =
   | { kind: 'save'; seat: string; revision: number; orders: string[] }
   | { kind: 'lock'; seat: string; revision: number; hash: string }
   | { kind: 'cutoff' }
-  | { kind: 'settle'; due?: Due[]; transfers?: Transfer[] }
+  | { kind: 'settle'; due?: Due[]; transfers?: Transfer[]; activity?: Activity; moves?: Move[] }
 export type Digest = (value: unknown) => string
 type Plan = {
   seat: string; revision: number; hash: string; locked: boolean; orders: string[]
   actions: number; immediate: number; liability: number; available: number
+  development?: Development
+  afterUpkeep?: number
 }
 export type Round = {
   opening: Opening; openingHash: string; phase: 'planning' | 'frozen' | 'settled'
   plans: Plan[]
   manifest?: { seat: string; revision: number; hash: string }[]
-  result?: { entries: Transfer[]; holds: Hold[]; closing: Balances; available: Balances; due?: Due[] }
+  result?: { entries: Transfer[]; holds: Hold[]; closing: Balances; available: Balances;
+             due?: Due[]; taxes?: TaxReceipt[]; households?: Household[] }
 }
 
 function unique(ids: string[]) {
@@ -57,11 +67,20 @@ export function openRound(input: Opening, digest: Digest): Round {
     unique(seat.offers.map(o => o.id))
     seat.offers.sort(byId)
     for (const offer of seat.offers) {
+      if (offer.project && !seat.neighborhood) throw new Error('Project requires a neighborhood')
       money(offer.price)
       money(offer.liability)
       count(offer.actions)
       if (offer.recipient === seat.account || !Object.hasOwn(balances, offer.recipient))
         throw new Error('Invalid counterparty')
+    }
+  }
+  if (opening.households) {
+    const towns = seats.map(s => ({seat:s.id,development:s.neighborhood && develop(s.neighborhood,[])}))
+    opening.households = house(towns, opening.households)
+    for (const h of opening.households) {
+      if (!Object.hasOwn(balances,h.account) || seats.some(s => s.account === h.account))
+        throw new Error('Invalid household account')
     }
   }
   const openingHash = digest(opening)
@@ -89,7 +108,15 @@ function quote(opening: Opening, openingHash: string, seatId: string, orders: st
   const free = available(opening.balances, opening.holds ?? [])[seat.account] - immediate - liability
   if (free < 0) throw new Error('Insufficient funds')
   const hash = digest({ openingHash, seat: seatId, revision, offers })
+  const development = seat.neighborhood && develop(seat.neighborhood,offers.flatMap(o => o.project ? [o.project] : []))
+  if (development?.upkeep) {
+    const recipient = development.map.upkeepRecipient
+    if (!recipient || !Object.hasOwn(opening.balances,recipient) || recipient === seat.account)
+      throw new Error('Missing upkeep recipient')
+    if (development.upkeep > free) throw new Error('Insufficient funds for upkeep')
+  }
   return { seat: seatId, revision, hash, locked: false, orders: offers.map(o => o.id),
+           ...(development ? {development, afterUpkeep:free-development.upkeep} : {}),
            actions, immediate, liability, available: free }
 }
 
@@ -104,7 +131,12 @@ export function nextOpening(state: Round, seats: Opening['seats'], digest: Diges
   if (state.phase !== 'settled' || !state.result) throw new Error('Round still open')
   const { match, turn, rules, seed } = state.opening
   return structuredClone({
-    match, turn: turn + 1, rules, seed, seats, previousClose: digest(state),
+    match, turn: turn + 1, rules, seed, previousClose: digest(state),
+    ...(state.result.households ? {households:state.result.households} : {}),
+    seats:seats.map(s => {
+      const neighborhood = state.plans.find(p => p.seat === s.id)?.development?.map
+      return neighborhood ? {...s, neighborhood} : s
+    }),
     balances: state.result.closing, holds: state.result.holds
   })
 }
@@ -117,10 +149,18 @@ export function apply(state: Round, cmd: Command, digest: Digest): Round {
     const entries: Transfer[] = [], holds: Hold[] = []
     for (const ref of state.manifest) {
       const p = state.plans.find(p => p.seat === ref.seat)
-      if (!p || p.revision !== ref.revision ||
-          quote(state.opening,state.openingHash,p.seat,p.orders,p.revision,digest).hash !== ref.hash)
+      if (!p || p.revision !== ref.revision) throw new Error('Frozen plan changed')
+      const accepted = quote(state.opening,state.openingHash,p.seat,p.orders,p.revision,digest)
+      if (accepted.hash !== ref.hash || digest({...accepted,locked:p.locked}) !== digest(p))
         throw new Error('Frozen plan changed')
       const { seat, offers } = selected(state.opening, p.seat, p.orders)
+      if (accepted.development?.upkeep) {
+        entries.push({
+          id:JSON.stringify(['upkeep',state.opening.turn,seat.id]),
+          from:seat.account, to:accepted.development.map.upkeepRecipient!,
+          amount:accepted.development.upkeep
+        })
+      }
       for (const o of offers) {
         const id = JSON.stringify([state.opening.match, state.opening.turn, seat.id, o.id])
         if (o.price) entries.push({ id, from: seat.account, to: o.recipient, amount: o.price })
@@ -131,6 +171,17 @@ export function apply(state: Round, cmd: Command, digest: Digest): Round {
     const due = structuredClone(cmd.due ?? []).sort(byId)
     unique(due.map(d => d.id))
     entries.push(...structuredClone(cmd.transfers ?? []).sort(byId))
+    const residents = state.opening.households
+    if (cmd.moves?.length && !residents) throw new Error('Missing households')
+    const households = residents && house(state.plans,residents,cmd.moves)
+    for (const shift of cmd.activity?.shifts ?? []) {
+      const worker = residents?.find(h => h.account === shift.worker)
+      if (worker && !state.opening.seats.some(s => s.id === worker.home.seat && s.account === shift.home))
+        throw new Error('Withholding must use opening residence')
+    }
+    const activity = cmd.activity && householdEntries(state.opening.balances, [...carried, ...holds],
+      entries, state.opening.seats.map(s => s.account), cmd.activity)
+    if (activity) entries.push(...activity.wages)
     // Ordinary spending cannot borrow against this close's releases or income.
     if (due.length) post(state.opening.balances, entries, [...carried, ...holds])
     for (const d of due) {
@@ -145,8 +196,15 @@ export function apply(state: Round, cmd: Command, digest: Digest): Round {
       })
     }
     holds.push(...carried.filter(h => h.amount > 0))
-    const closing = post(state.opening.balances, entries, holds)
+    let closing = post(state.opening.balances, entries, holds)
+    if (activity) {
+      entries.push(...activity.checkout)
+      unique(entries.map(e => e.id))
+      closing = post(closing, activity.checkout, holds)
+    }
     return { ...state, phase: 'settled', result: {
+      ...(households ? {households} : {}),
+      ...(activity ? {taxes:activity.taxes} : {}),
       entries, holds, closing, available: available(closing,holds), ...(due.length ? {due} : {})
     } }
   }

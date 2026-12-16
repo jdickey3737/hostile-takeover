@@ -1,0 +1,45 @@
+import { fixture } from './opening.mts'
+import type { Building, Neighborhood, Street } from '../core/neighborhood.mts'
+
+export function street(from:number,to:number): Street {
+  return {kind:'street',from,to}
+}
+export function building(id:string,lot:number,fields:Partial<Building>={}): Building {
+  return {kind:'building',id,type:id,lots:[lot],entrance:lot,homes:0,placesPerHome:0,
+          servicePlaces:0,upkeep:0,...fields}
+}
+
+// A test layout only. Lot 12 is the center and 13 is its eastern neighbor.
+export function block(): Neighborhood {
+  return {
+    width:5,height:5,anchor:12,upkeepRecipient:'maintenance',
+    streets:[street(12,7),street(12,11),street(12,17),street(7,6),street(17,16)],
+    buildings:[
+      building('hall',12),building('market',11),building('services',7,{servicePlaces:45}),
+      ...[6,16,17].map(lot => building('homes-'+lot,lot,{type:'homes',homes:3,placesPerHome:4}))
+    ]
+  }
+}
+
+export function neighborhoodOpening() {
+  const opening = fixture()
+  opening.rules = 'opening-map-v1'
+  opening.balances.maintenance = 0
+  opening.households = []
+  for (const s of opening.seats) {
+    s.neighborhood = block()
+    for (let i=0; i<8; i++) {
+      const id = s.id+'-family-'+i
+      opening.balances[id] = 0
+      opening.households.push({
+        id, account:id, size:i === 0 ? 2 : 4,
+        home:{seat:s.id, building:'homes-'+[6,16,17][Math.floor(i/3)], unit:i%3}
+      })
+    }
+    for (const o of s.offers) {
+      if (o.id === 'street') o.project = street(12,13)
+      if (o.id === 'duplex') o.project = building('duplex',13,{homes:8,placesPerHome:3,upkeep:20_000})
+    }
+  }
+  return opening
+}

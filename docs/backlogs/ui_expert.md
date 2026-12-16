@@ -49,4 +49,10 @@ Players may confuse a promotion streak with championship progress. Label the cur
 
 **Check** with a late-game scenario. Four of five players should name a viable path and explain why two different profiles cannot share a streak.
 
+### UI-07 · Deferred · Review icon clarity on phone and desktop
+
+Inventory map symbols, building choices and action icons once the opening screens are ready. Check whether players can distinguish a building from an action, a planned project from an active one, and a warning from a blocked order.
+
+**Check** at actual map and toolbar sizes. Ask newcomers what each icon means and what will happen when they select it. Record confused pairs. Verify readable labels, accessible names and cues that work without color before choosing replacements.
+
 **What could change the ranking** — If first-time phone players consistently move between planning and map without hesitation but miss a delegated commitment, advance UI-03 ahead of UI-02. Retain keyboard access regardless.

@@ -1,6 +1,21 @@
 # Local round foundation
 
-This is the first part of [Step A](../docs/architecture/build-plan.md). It runs linked rounds without a screen. The question it answers is whether the plan a player saved produces the correct charges and carries obligations forward, even after a restart or a lost confirmation.
+This implements parts of [Steps A and B](../docs/architecture/build-plan.md). It runs linked rounds without a screen. The scenario supplies decisions so that construction, household moves and financial settlement can be tested independently of the eventual interface and citizen AI.
+
+## Follow a neighborhood through four rounds
+
+Run `node foundation/local/walkthrough.mts` from the repository root. This [scripted example](local/walkthrough.mts) uses four local 5×5 grids. Each begins with 30 residents in eight households, one empty home, five streets and six developed lots. The towns have separate local coordinates. The shared world map comes later.
+
+| Round | What happened in Town A | Usable homes | Residents | Available |
+| --- | --- | ---: | ---: | ---: |
+| 1 | The town signs a guarantee and builds duplexes without street access. A visitor shops here. | 9 | 30 | $25,752.00 |
+| 2 | A street connects eight homes. The visitor's household moves into one. The first shipment arrives in full. | 17 | 32 | $27,004.00 |
+| 3 | The town starts receiving the worker's wage tax. Six of ten export units ship. | 17 | 32 | $28,098.70 |
+| 4 | The last delivery fails. The remaining $550 reservation pays the penalty. | 17 | 32 | $27,903.40 |
+
+The visitor spends $25 plus $2 of destination sales tax each round. A funded $30 shift provides $27.30 in take-home pay and $2.70 in withholding. The example fixes these amounts, the move and the deliveries. Its purpose is to make the accounting easy to trace.
+
+The construction preview shows funds after orders and reservations in `available`. For maps it also shows `afterUpkeep`. The example charges $200 upkeep from the first close even when the duplex has no access. The local test requires funding for that bill. Insolvency rules remain open. Closing reports count actual occupants separately from capacity, identify spare places inside occupied homes and show vacancies by household size.
 
 ## Run the checks
 
@@ -44,9 +59,13 @@ The [continuity tests](test/continuity.test.mts) model a town signing only the g
 | --- | --- |
 | [Round](core/round.mts) | Validate plans and advance the round. The caller supplies the hash function and opening data. |
 | [Ledger](core/ledger.mts) | Check integer amounts in cents, protect reserved funds and balance transfers. A payroll helper splits gross pay using a supplied withholding amount. |
+| [Household transactions](core/households.mts) | Fund shifts before shopping, keep withholding at the opening residence and attribute sales tax to the destination. A town retaining its own payroll withholding records it separately from cash received. |
+| [Neighborhood](core/neighborhood.mts) | Check shared streets and footprints, trace access from the supplied anchor and count housing, services and upkeep. |
+| [Housing](core/housing.mts) | Check simultaneous whole-household moves against connected units and report occupancy. |
+| [Trade](core/trade.mts) | Independently check a proposed shipment allocation against stock, demand and shared hub capacity. See [trade infrastructure](../docs/architecture/economy.md#trade-infrastructure). |
 | [Local session](local/session.mts) | Store accepted commands and receipts in SQLite. Reopen with the same opening and one file per round. Replay checks each recorded result. |
 | [Tests](test/round.test.mts) | Exercise retries, cutoff timing, invalid plans, reordered inputs, accounting and corrupted receipts. |
 
 Reuse a request ID only to retry the same command. A retry returns the original receipt and the current phase. A changed command needs a new ID.
 
-This adapter assumes a trusted local caller. Hosted play, browser storage and automatic deadlines remain open. The caller schedules obligations and supplies outcomes. The core places no buildings, chooses no tenants and runs no household simulation. The existing prototype runs separately.
+This adapter assumes a trusted local caller. Hosted play, browser storage and automatic deadlines remain open. The caller schedules obligations, selects sites and supplies cleared purchases, moves and deliveries. The trade checker has no automatic effect on the ledger. Tenant selection, movement preferences, competing claims, insolvency and hub placement are outside this example. The existing playable prototype runs separately.
