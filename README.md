@@ -4,6 +4,8 @@ Build a neighborhood people choose to live in. Compete for residents, visitors a
 
 ## [Game architecture · Panel-reviewed build plan](docs/architecture/README.md)
 
+The [local round foundation](foundation/README.md) implements the first part of Step A. It runs independently of the playable prototype.
+
 Read the [four-round build plan](docs/architecture/build-plan.md) and [ten-reviewer decision record](docs/architecture/panel-review.md). Explore the [map and City Hall](docs/architecture/player.md), then trace [simultaneous turns](docs/architecture/simulation.md), [money and employment](docs/architecture/economy.md) and [scaling to a million residents](docs/architecture/operations.md). These proposals are separate from the playable prototype.
 
 ## [First release · Two-hour match](docs/two-hour-match.md)
