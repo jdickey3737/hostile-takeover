@@ -5,7 +5,7 @@
 | Topic | Current rule | What would make us revisit it? |
 |---|---|---|
 | World | Permanent cities with 84-day scoring seasons | An established player can coast on accumulated assets |
-| Victory | Ten paths with extra weight for the best three | One combination wins across all maps and backgrounds |
+| Victory | [Eight dimensions, minimums on every path and three consecutive closes](victory.md) | One combination wins across all maps and backgrounds |
 | Profiles | Three starting offers, variable private resources, equal civic grants | One profile cannot recover or pivot |
 | Government | Continuous 7, 14, 28 and 56 round cycles | Promotions make a lower office impossible to contest |
 | Citizen choice | Residents decide travel, purchases and moves independently | A venue receives customers merely for existing |

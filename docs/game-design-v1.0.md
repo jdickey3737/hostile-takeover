@@ -345,6 +345,8 @@ A permit bribe or illicit endorsement can accelerate a project or win temporary 
 
 ## Winning a season
 
+> **Design update.** [Winning through influence](victory.md) supersedes the original formula below for future playtests. The original remains here for comparison.
+
 **There are ten ways to build a winning record and one published championship formula.** The player’s three strongest categories carry 65% of the result. No career selection locks a player into a path. Two leaders competing for the same title might never seek the same office, own the same kind of business or build the same landmark.
 
 ### The ten paths

@@ -16,7 +16,7 @@ The main design specification for a persistent, nonviolent city-building competi
 | Plan a day and delegate routine decisions | [Daily play and staff](docs/game-design-v1.0.md#daily-play) |
 | Understand why residents choose a rival | [Citizen behavior and the 15 factors](docs/game-design-v1.0.md#how-residents-decide) |
 | Negotiate a takeover or compete for office | [Property and jurisdiction](docs/game-design-v1.0.md#one-border-two-decisions) · [Elections](docs/game-design-v1.0.md#growth-and-government) |
-| Compare strategies and calculate a championship | [Ten paths to victory](docs/game-design-v1.0.md#winning-a-season) |
+| Compare the current victory profiles | [Eight dimensions and shared minimums](docs/victory.md) |
 
 ## Test the design
 
