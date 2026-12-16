@@ -1,6 +1,6 @@
 # Local round foundation
 
-This is the first part of [Step A](../docs/architecture/build-plan.md). It runs one round without a screen. The question it answers is whether the plan a player saved produces the correct charges, even after a restart or a lost confirmation.
+This is the first part of [Step A](../docs/architecture/build-plan.md). It runs linked rounds without a screen. The question it answers is whether the plan a player saved produces the correct charges and carries obligations forward, even after a restart or a lost confirmation.
 
 ## Run the checks
 
@@ -15,9 +15,20 @@ node --test foundation/test/*.test.mts city-grid/engine.test.js
 1. Supply an opening with a rules version, seats, balances, action limits and eligible offers. Players submit offer IDs. The opening supplies prices.
 2. Preview a plan without saving it. Save against the current revision. Undo by saving the revised list, including an empty list to cancel everything.
 3. Lock a specific revision and hash to prevent further edits. A manual cutoff freezes every seat's latest accepted plan, including untouched empty plans.
-4. Settle once. The result lists transfers, outstanding holds, cash and spendable funds.
+4. Settle once. The trusted simulation can supply transfers and the portion of each previous hold due now. Charge at most that portion, release its unused balance and keep future amounts reserved. Ordinary spending must be funded before these releases and incoming payments.
+5. Call `nextOpening(settledRound, nextSeats, digest)` with the next set of eligible offers. This carries forward cash, holds and the previous state hash. Open a separate journal for the new turn.
 
 In the [test opening](test/opening.mts), a town starts with $30,000. A street, duplex and retail guarantee cost $3,100 together. Cash falls to $26,900. The guarantee also reserves $1,650, leaving **$25,250 available**. Removing the guarantee before locking releases the reservation and cancels the $600 signing fee.
+
+## Four-round accounting check
+
+The [continuity tests](test/continuity.test.mts) model a town signing only the guarantee. The test supplies deliveries for rounds 2–4. Each close settles $550 of the original reservation. The final change includes the $600 fee.
+
+| Units delivered each round | Net per shipment | Total change |
+| --- | ---: | ---: |
+| 10 | +$1,600 | +$4,200 |
+| 6 | +$740 | +$1,620 |
+| 0 | −$550 | −$2,250 |
 
 ## Module boundaries
 
@@ -30,4 +41,4 @@ In the [test opening](test/opening.mts), a town starts with $30,000. A street, d
 
 Reuse a request ID only to retry the same command. A retry returns the original receipt and the current phase. A changed command needs a new ID.
 
-This adapter assumes a trusted local caller. Hosted play, browser storage and automatic deadlines remain open. The fixture exercises costs only. It places no buildings, chooses no tenants and runs no household simulation. Holds appear in the closing result. Carrying them into later rounds and settling contracts are future work. The existing prototype runs separately.
+This adapter assumes a trusted local caller. Hosted play, browser storage and automatic deadlines remain open. The caller schedules obligations and supplies outcomes. The core places no buildings, chooses no tenants and runs no household simulation. The existing prototype runs separately.
