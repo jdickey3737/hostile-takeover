@@ -14,6 +14,8 @@ import type { Transfer } from '../core/ledger.mts'
 import { activityView } from '../core/activity.mts'
 import { setStart,orderKey,placedOrder } from './placement.mts'
 import { parkStart,parkGame,preparePark,settleApplicants,actionLimit,bidMonth,lastChallenge,gate } from './founding.mts'
+import { townEvents } from './log.mts'
+import type { TownEvent } from './log.mts'
 import { workPlan } from './construction.mts'
 import type { Order,Work } from './construction.mts'
 
@@ -36,7 +38,7 @@ function roll(seed:number,...keys:unknown[]){
 type Trip={id:string;from:string;to:string}
 type TownState={lease?:number;work:Work[];tenant:string;tax:number;guarantee:boolean;trips:Trip[]}
 export type Game={opening:Opening;towns:TownState[];history:Summary[];finished:boolean;shortfall?:number;lastMove:Record<string,number>}
-type Summary={month:number;residents:number;cash:number;net:number;property:number;tax:number;sales:number;operations:number;projects:number;other:number;news:string[];visits:number;orders:string[];delivered:number}
+type Summary={events:TownEvent[];month:number;residents:number;cash:number;net:number;property:number;tax:number;sales:number;operations:number;projects:number;other:number;news:string[];visits:number;orders:string[];delivered:number}
 export function startGame(seed:number,start=0):Game{
   const opening=roadOpening()
   if(start!==parkStart)setStart(opening.seats[0].neighborhood!,start)
@@ -283,7 +285,7 @@ export function closeMonth(input:Game,orders:string[],tax:number):Game{
   const net=property+r.taxes.wages+r.taxes.sales-operations
   const other=r.closing.cash-r.opening.cash-net+r.payments.orders
   for(const challenge of r.challenges??[])news.push('Northgate · '+challenge.outcome+' · '+challenge.gained+' gained, '+challenge.lost+' lost. '+(challenge.outcome==='failed'?'Northgate received $6,000.':challenge.outcome==='won'?'Fee held pending the payout rule.':'Ends month '+challenge.end+'.'))
-  g.history.push({month:m,residents:r.housing!.residents,cash:r.closing.cash,net,property,tax:r.taxes.wages,
+  g.history.push({events:[],month:m,residents:r.housing!.residents,cash:r.closing.cash,net,property,tax:r.taxes.wages,
     sales:r.taxes.sales,operations,projects:r.payments.orders,other,news,visits,delivered,orders:[...orders]})
   g.opening=nextOpening(state,o.seats,hash)
   if(m<months){
@@ -294,6 +296,7 @@ export function closeMonth(input:Game,orders:string[],tax:number):Game{
     }
   }
   g.finished=m===months||!!g.shortfall
+  g.history.at(-1)!.events=townEvents(input,g,plans[0],r,shifts,purchases,names)
   return g
 }
 

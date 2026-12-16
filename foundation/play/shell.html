@@ -57,6 +57,16 @@ dialog.placing{width:min(96vw,590px);max-height:96dvh;padding:14px}
 .ledger .row b{white-space:nowrap}
 #status{max-width:145px}#status small{font-size:11px}
 @media(max-width:400px){#status{max-width:110px}#status b{display:block}footer{gap:5px}footer button{font-size:12px}}
+ .loglinks{display:grid;grid-template-columns:1fr auto;gap:6px}
+.loglinks button{font-size:13px;padding:6px 8px}#logButton{color:#fff;background:#13564b}
+#latest{font-size:13px;margin-top:9px}#latest:empty{display:none}
+.logentry{padding:8px 0 8px 11px;border-left:3px solid #9fb1b9;margin:5px 0;line-height:1.4}
+.logentry[data-kind=Residents]{border-color:#199075}.logentry[data-kind=Business]{border-color:#c68234}
+.logentry[data-kind=Construction]{border-color:#557bb2}.logentry[data-kind=Rivals]{border-color:#a4504b}
+.logentry small{font-size:11px;font-weight:650}
+#logFilter{display:flex;justify-content:space-between;align-items:center;background:white;position:sticky;top:0;padding:6px 0}
+#logList h3{font-size:15px;background:#e2eee9;padding:8px;border-radius:6px}
+dialog:has(#logList) .top{position:sticky;bottom:0;background:white;padding:6px 0}
 </style>
 <header><strong>HOSTILE TAKEOVER</strong><div class="line"><button id="help">How to play</button><button id="reset">Restart</button></div></header>
 <main>
@@ -68,7 +78,8 @@ dialog.placing{width:min(96vw,590px);max-height:96dvh;padding:14px}
 <aside>
 <div class="line"><div><div class="sub" id="month"></div><h1>Elm Heights</h1><button id="layoutName"></button></div><button id="reports">Reports</button></div>
 <div id="numbers" class="metrics"></div>
-<div id="goal" class="info"></div><button id="goals">Goals &amp; requirements ↗</button><div id="event"></div><div id="work"></div>
+<div id="goal" class="info"></div><div class="loglinks"><button id="goals">Goals &amp; requirements ↗</button><button id="logButton">Town log ↗</button></div>
+<section id="latest" aria-label="Latest town events" aria-live="polite"></section><div id="event"></div><div id="work"></div>
 <div id="planning">
 <div class="line"><h2 id="actions"></h2><button id="budget">Budget</button></div>
 <small id="hint"></small>

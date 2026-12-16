@@ -57,6 +57,16 @@ dialog.placing{width:min(96vw,590px);max-height:96dvh;padding:14px}
 .ledger .row b{white-space:nowrap}
 #status{max-width:145px}#status small{font-size:11px}
 @media(max-width:400px){#status{max-width:110px}#status b{display:block}footer{gap:5px}footer button{font-size:12px}}
+ .loglinks{display:grid;grid-template-columns:1fr auto;gap:6px}
+.loglinks button{font-size:13px;padding:6px 8px}#logButton{color:#fff;background:#13564b}
+#latest{font-size:13px;margin-top:9px}#latest:empty{display:none}
+.logentry{padding:8px 0 8px 11px;border-left:3px solid #9fb1b9;margin:5px 0;line-height:1.4}
+.logentry[data-kind=Residents]{border-color:#199075}.logentry[data-kind=Business]{border-color:#c68234}
+.logentry[data-kind=Construction]{border-color:#557bb2}.logentry[data-kind=Rivals]{border-color:#a4504b}
+.logentry small{font-size:11px;font-weight:650}
+#logFilter{display:flex;justify-content:space-between;align-items:center;background:white;position:sticky;top:0;padding:6px 0}
+#logList h3{font-size:15px;background:#e2eee9;padding:8px;border-radius:6px}
+dialog:has(#logList) .top{position:sticky;bottom:0;background:white;padding:6px 0}
 </style>
 <header><strong>HOSTILE TAKEOVER</strong><div class="line"><button id="help">How to play</button><button id="reset">Restart</button></div></header>
 <main>
@@ -68,7 +78,8 @@ dialog.placing{width:min(96vw,590px);max-height:96dvh;padding:14px}
 <aside>
 <div class="line"><div><div class="sub" id="month"></div><h1>Elm Heights</h1><button id="layoutName"></button></div><button id="reports">Reports</button></div>
 <div id="numbers" class="metrics"></div>
-<div id="goal" class="info"></div><button id="goals">Goals &amp; requirements ↗</button><div id="event"></div><div id="work"></div>
+<div id="goal" class="info"></div><div class="loglinks"><button id="goals">Goals &amp; requirements ↗</button><button id="logButton">Town log ↗</button></div>
+<section id="latest" aria-label="Latest town events" aria-live="polite"></section><div id="event"></div><div id="work"></div>
 <div id="planning">
 <div class="line"><h2 id="actions"></h2><button id="budget">Budget</button></div>
 <small id="hint"></small>
@@ -1337,6 +1348,84 @@ function settleApplicants(current            ,d            ,news         ){
 
 
 
+// Project only local activity and public results from a settled month.
+function townEvents(before     ,after     ,plan                         ,
+  report                                  ,shifts        ,purchases           ,townNames         ){
+  const events            =[]
+  const add=(category       ,text       )=>events.push({category,text})
+  const cash=(n       )=>'$'+(n/100).toLocaleString('en-US')
+  const local=before.opening.seats[0],town=after.towns[0],m=report.turn
+  const row=after.history.at(-1)
+  const origin=before.opening.households ,now=after.opening.households
+  const townName=(seat       )=>townNames[before.opening.seats.findIndex(t=>t.id===seat)]
+  const cell=(i       )=>String.fromCharCode(65+i%12)+(1+Math.floor(i/12))
+  const titles                      ={infill:'Three homes',duplex:'Four duplexes',market:'Market Hall',
+    park:'Park',services:'Service center',connect:'Highway approach',street:'Street','ramp-east':'East ramp','ramp-west':'West ramp'}
+  const address=(h          )=>{
+    const b=plan.live.map.buildings.find(b=>b.id===h.home.building)
+    return (b.type==='duplex'?'duplex unit ':'home ')+(h.home.unit+1)+' at '+cell(b.lots[0])+'–'+cell(b.lots.at(-1) )
+  }
+  if(after.shortfall)add('Budget','Game over. Next month’s obligations exceed available cash by '+cash(after.shortfall)+'.')
+  for(const h of now){
+    const old=origin.find(a=>a.id===h.id)
+    const family='A family of '+h.size
+    if(h.home.seat===local.id&&old?.home.seat!==local.id)
+      add('Residents',family+' moved in'+(old?' from '+townName(old.home.seat):'')+' · '+address(h)+'.')
+    if(old?.home.seat===local.id&&h.home.seat!==local.id)
+      add('Residents',family+' moved from '+address(old)+' to '+townName(h.home.seat)+'.')
+  }
+  if(!events.some(e=>e.category==='Residents')&&row.residents)
+    add('Residents','No moves this month. '+row.residents+' residents stayed.')
+  for(const w of plan.finished){
+    const b=w.project
+    const cells=b.kind==='streetPlan'?b.cells:b.kind==='road'?roadCells(plan.live.map,b):[]
+    const site=b.kind==='building'?' at '+cell(b.lots[0])+'–'+cell(b.lots.at(-1) ):cells.length?' · '+cells.map(cell).join(', '):''
+    add('Construction',titles[w.id]+' completed'+site+'.'+(b.kind==='ramp'?' Highway travel opened in both directions.':''))
+  }
+  for(const w of plan.pending)add('Construction',titles[w.id]+(w.started===m?' started':' under construction')+' · due month '+w.due+'.')
+  for(const id of report.construction?.restored??[])add('Construction',titles[id]+' gained street access.')
+  for(const id of report.construction?.disconnected??[])add('Construction',titles[id]+' is idle. Connect its entrance to a street.')
+  if(plan.co)add('Business','Co-op signed a lease. Trading starts in month '+(m+1)+'.')
+  if(town.tenant&&(town.tenant==='Co-op'?before.towns[0].lease===m:before.towns[0].tenant==='Grocer'&&before.history.at(-1)?.news.some(s=>s.includes('secured the grocer'))))
+    add('Business','The '+town.tenant.toLowerCase()+' opened in Market Hall.')
+  for(const s of row.news){
+    if(s.startsWith('Northgate ·'))add('Rivals',s)
+    if(s.includes('secured the grocer')||s.includes('escrow.')||s.startsWith('Full shipment'))add('Business',s)
+    if(s.includes('cooling')||s.includes('relief'))add('Services',s)
+  }
+  const residents=origin.filter(h=>h.home.seat===local.id)
+  const localAccounts=new Set(residents.map(h=>h.account))
+  const work=shifts.filter(s=>s.home===local.account)
+  if(work.length)add('Business','Residents worked '+work.length+' shifts and earned '+cash(work.reduce((v,s)=>v+s.gross,0))+' before tax.')
+  const shoppers=purchases.filter(p=>localAccounts.has(p.buyer))
+  for(const seat of before.opening.seats){
+    const sales=shoppers.filter(p=>p.destination===seat.account)
+    if(sales.length)add('Business',sales.length+' local '+(sales.length===1?'household':'households')+' spent '+cash(sales.reduce((v,p)=>v+p.price,0))+' before tax in '+townName(seat.id)+'.')
+  }
+  const skipped=residents.length-shoppers.length
+  if(skipped)add('Business',skipped+' '+(skipped===1?'household made':'households made')+' no market purchase.')
+  if(row.visits)add('Business',row.visits+' visiting '+(row.visits===1?'household spent':'households spent')+' '+cash(report.visitors .incoming)+' including '+cash(report.visitors .salesTax)+' in local tax.')
+  const trips=town.trips.length
+  if(trips)add('Services',trips+' local '+(trips===1?'journey':'journeys')+' recorded on the Activity map.')
+  if(town.tax!==before.towns[0].tax)add('Budget','Wage tax changed from '+before.towns[0].tax+'% to '+town.tax+'%.')
+  for(const o of plan.chosen)add('Budget',o.name+' · '+cash(o.price)+(o.challenge?' placed in escrow.':' paid.')+(o.liability?' Another '+cash(o.liability)+' held for deliveries.':''))
+  if(report.reservations.released)add('Budget',cash(report.reservations.released)+' released from contract holds.')
+  add('Budget','Collected '+cash(row.property)+' property tax, '+cash(row.tax)+' wage tax and '+cash(row.sales)+' sales tax.')
+  add('Budget','Paid '+cash(plan.base)+' for services and utilities and '+cash(plan.live.upkeep)+' for building upkeep.')
+  add('Budget','Closed with '+cash(row.cash)+' cash and '+cash(report.closing.held)+' held for contracts.')
+  return events
+}
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -1614,7 +1703,7 @@ function closeMonth(input     ,orders         ,tax       )     {
   const net=property+r.taxes.wages+r.taxes.sales-operations
   const other=r.closing.cash-r.opening.cash-net+r.payments.orders
   for(const challenge of r.challenges??[])news.push('Northgate · '+challenge.outcome+' · '+challenge.gained+' gained, '+challenge.lost+' lost. '+(challenge.outcome==='failed'?'Northgate received $6,000.':challenge.outcome==='won'?'Fee held pending the payout rule.':'Ends month '+challenge.end+'.'))
-  g.history.push({month:m,residents:r.housing .residents,cash:r.closing.cash,net,property,tax:r.taxes.wages,
+  g.history.push({events:[],month:m,residents:r.housing .residents,cash:r.closing.cash,net,property,tax:r.taxes.wages,
     sales:r.taxes.sales,operations,projects:r.payments.orders,other,news,visits,delivered,orders:[...orders]})
   g.opening=nextOpening(state,o.seats,hash)
   if(m<months){
@@ -1625,6 +1714,7 @@ function closeMonth(input     ,orders         ,tax       )     {
     }
   }
   g.finished=m===months||!!g.shortfall
+  g.history.at(-1) .events=townEvents(input,g,plans[0],r,shifts,purchases,names)
   return g
 }
 
@@ -2497,8 +2587,36 @@ function draw(d,p){
 function forecast(p){
  return '<div class="ledger">'+line('Cash on hand',cashText(game.opening.balances['town-A']))+line('Held for contracts',cashText(-p.held-p.reserve))+line('Planned orders',cashText(-p.cost))+line('Services incl. utilities',cashText(-p.base))+line('Building upkeep',cashText(p.base-p.bills))+line('Free before receipts',cashText(p.free))+'</div><p>Water, power, sewer and waste collection are automatic. Their cost is included in services.'+(parkGame(game)?' Base services cost $50 plus $9 per resident each month.':'')+'</p><p>Each occupied single home pays $90. Wages are taxed at '+save.tax+'%. Purchases earn 8% sales tax where they happen. New arrivals pay next month. A hold limits spending without reducing cash.</p>'
 }
+function logEntry(e){
+ return '<div class="logentry" data-kind="'+e.category+'"><small>'+e.category+'</small>'+e.text+'</div>'
+}
+function latestEvents(h){
+ if(!h)return ''
+ const top=h.events[0]
+ return '<small>Month '+h.month+' · Latest events</small>'+logEntry(top)
+}
+function openLog(){
+ const months=[...game.history].reverse()
+ const starting={category:'Construction',text:parkGame(game)?'Elm Heights founded with a 3×3 park at E5–G7 and $9,000.':'Elm Heights opened with 30 residents and $9,000.'}
+ const groups=months.map(h=>({title:'Month '+h.month+' · '+h.residents+' residents',events:h.events}))
+ groups.push({title:'Founding',events:[starting]})
+ const filters=[...new Set(groups.flatMap(g=>g.events.map(e=>e.category)))].sort()
+ dialog('Town log','<label id="logFilter">Show events<select id="logKind"><option>All</option>'+filters.map(c=>'<option>'+c+'</option>').join('')+'</select></label>'+
+  '<div id="logList"></div>'+(!months.length?'<p>End the month to see what happened. Draft orders can still change.</p>':''),'Done')
+ function updateLog(){
+  const kind=$('logKind').value
+  $('logList').innerHTML=groups.map(g=>{
+   const events=g.events.filter(e=>kind==='All'||e.category===kind)
+   return events.length?'<h3>'+g.title+'</h3>'+events.map(logEntry).join(''):''
+  }).join('')
+  $('modal').scrollTop=0
+ }
+ $('logKind').onchange=updateLog
+ updateLog()
+}
+$('logButton').onclick=openLog
 function report(h){
- return '<div class="ledger">'+line('Property tax',cashText(h.property))+line('Wage tax',cashText(h.tax))+line('Sales tax',cashText(h.sales))+line('Operations incl. utilities',cashText(-h.operations))+line('Recurring balance',cashText(h.net))+'</div>'+line('Orders',cashText(-h.projects))+line('Contracts and awards',cashText(h.other))+line('Closing cash',cashText(h.cash))+line('People · visiting shoppers',h.residents+' · '+h.visits)+'<ul>'+h.news.map(n=>'<li>'+n.replace(/^([a-z-]+) (finished|is being)/,(_,id,v)=>label(id)+' '+v)+'</li>').join('')+'</ul>'
+ return h.events.filter(e=>e.category==='Residents'&&e.text.startsWith('A family')).map(logEntry).join('')+'<div class="ledger">'+line('Property tax',cashText(h.property))+line('Wage tax',cashText(h.tax))+line('Sales tax',cashText(h.sales))+line('Operations incl. utilities',cashText(-h.operations))+line('Recurring balance',cashText(h.net))+'</div>'+line('Orders',cashText(-h.projects))+line('Contracts and awards',cashText(h.other))+line('Closing cash',cashText(h.cash))+line('People · visiting shoppers',h.residents+' · '+h.visits)+'<ul>'+h.news.map(n=>'<li>'+n.replace(/^([a-z-]+) (finished|is being)/,(_,id,v)=>label(id)+' '+v)+'</li>').join('')+'</ul>'
 }
 const pause=()=>game.history.length===4&&!save.extended&&!game.finished
 function render(){
@@ -2537,6 +2655,7 @@ function render(){
  if(t.lease)jobs.push('Co-op opens M'+t.lease)
  for(const b of develop(game.opening.seats[0].neighborhood,[]).sites)if(!b.connected&&!(fresh&&b.id==='park'))jobs.push(label(b.id)+' needs a street at its entrance')
  $('work').innerHTML=jobs.length?'<div class="notice"><b>Projects</b><br>'+jobs.join('<br>')+'</div>':''
+ $('latest').innerHTML=latestEvents(h)
  $('planning').hidden=end;$('undo').hidden=end;$('reports').disabled=!h
  $('recap').innerHTML=end?'<h2>'+(short?'Unable to fund month '+m:residents>=target&&h.net>0?'Practice goal reached':'Practice goal still open')+'</h2><p>'+(pause()?(fresh?'Continue for two more months to aim for 36 residents and a surplus.':'Keep this town for two optional months or restart with a different plan.'):'Your rehearsal has ended.')+'</p>'+report(h):''
  $('commit').textContent=pause()?'Play months 5–6':game.finished?'New game':'Review month'

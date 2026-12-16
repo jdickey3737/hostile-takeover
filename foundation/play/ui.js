@@ -156,8 +156,36 @@ function draw(d,p){
 function forecast(p){
  return '<div class="ledger">'+line('Cash on hand',cashText(game.opening.balances['town-A']))+line('Held for contracts',cashText(-p.held-p.reserve))+line('Planned orders',cashText(-p.cost))+line('Services incl. utilities',cashText(-p.base))+line('Building upkeep',cashText(p.base-p.bills))+line('Free before receipts',cashText(p.free))+'</div><p>Water, power, sewer and waste collection are automatic. Their cost is included in services.'+(parkGame(game)?' Base services cost $50 plus $9 per resident each month.':'')+'</p><p>Each occupied single home pays $90. Wages are taxed at '+save.tax+'%. Purchases earn 8% sales tax where they happen. New arrivals pay next month. A hold limits spending without reducing cash.</p>'
 }
+function logEntry(e){
+ return '<div class="logentry" data-kind="'+e.category+'"><small>'+e.category+'</small>'+e.text+'</div>'
+}
+function latestEvents(h){
+ if(!h)return ''
+ const top=h.events[0]
+ return '<small>Month '+h.month+' · Latest events</small>'+logEntry(top)
+}
+function openLog(){
+ const months=[...game.history].reverse()
+ const starting={category:'Construction',text:parkGame(game)?'Elm Heights founded with a 3×3 park at E5–G7 and $9,000.':'Elm Heights opened with 30 residents and $9,000.'}
+ const groups=months.map(h=>({title:'Month '+h.month+' · '+h.residents+' residents',events:h.events}))
+ groups.push({title:'Founding',events:[starting]})
+ const filters=[...new Set(groups.flatMap(g=>g.events.map(e=>e.category)))].sort()
+ dialog('Town log','<label id="logFilter">Show events<select id="logKind"><option>All</option>'+filters.map(c=>'<option>'+c+'</option>').join('')+'</select></label>'+
+  '<div id="logList"></div>'+(!months.length?'<p>End the month to see what happened. Draft orders can still change.</p>':''),'Done')
+ function updateLog(){
+  const kind=$('logKind').value
+  $('logList').innerHTML=groups.map(g=>{
+   const events=g.events.filter(e=>kind==='All'||e.category===kind)
+   return events.length?'<h3>'+g.title+'</h3>'+events.map(logEntry).join(''):''
+  }).join('')
+  $('modal').scrollTop=0
+ }
+ $('logKind').onchange=updateLog
+ updateLog()
+}
+$('logButton').onclick=openLog
 function report(h){
- return '<div class="ledger">'+line('Property tax',cashText(h.property))+line('Wage tax',cashText(h.tax))+line('Sales tax',cashText(h.sales))+line('Operations incl. utilities',cashText(-h.operations))+line('Recurring balance',cashText(h.net))+'</div>'+line('Orders',cashText(-h.projects))+line('Contracts and awards',cashText(h.other))+line('Closing cash',cashText(h.cash))+line('People · visiting shoppers',h.residents+' · '+h.visits)+'<ul>'+h.news.map(n=>'<li>'+n.replace(/^([a-z-]+) (finished|is being)/,(_,id,v)=>label(id)+' '+v)+'</li>').join('')+'</ul>'
+ return h.events.filter(e=>e.category==='Residents'&&e.text.startsWith('A family')).map(logEntry).join('')+'<div class="ledger">'+line('Property tax',cashText(h.property))+line('Wage tax',cashText(h.tax))+line('Sales tax',cashText(h.sales))+line('Operations incl. utilities',cashText(-h.operations))+line('Recurring balance',cashText(h.net))+'</div>'+line('Orders',cashText(-h.projects))+line('Contracts and awards',cashText(h.other))+line('Closing cash',cashText(h.cash))+line('People · visiting shoppers',h.residents+' · '+h.visits)+'<ul>'+h.news.map(n=>'<li>'+n.replace(/^([a-z-]+) (finished|is being)/,(_,id,v)=>label(id)+' '+v)+'</li>').join('')+'</ul>'
 }
 const pause=()=>game.history.length===4&&!save.extended&&!game.finished
 function render(){
@@ -196,6 +224,7 @@ function render(){
  if(t.lease)jobs.push('Co-op opens M'+t.lease)
  for(const b of develop(game.opening.seats[0].neighborhood,[]).sites)if(!b.connected&&!(fresh&&b.id==='park'))jobs.push(label(b.id)+' needs a street at its entrance')
  $('work').innerHTML=jobs.length?'<div class="notice"><b>Projects</b><br>'+jobs.join('<br>')+'</div>':''
+ $('latest').innerHTML=latestEvents(h)
  $('planning').hidden=end;$('undo').hidden=end;$('reports').disabled=!h
  $('recap').innerHTML=end?'<h2>'+(short?'Unable to fund month '+m:residents>=target&&h.net>0?'Practice goal reached':'Practice goal still open')+'</h2><p>'+(pause()?(fresh?'Continue for two more months to aim for 36 residents and a surplus.':'Keep this town for two optional months or restart with a different plan.'):'Your rehearsal has ended.')+'</p>'+report(h):''
  $('commit').textContent=pause()?'Play months 5–6':game.finished?'New game':'Review month'

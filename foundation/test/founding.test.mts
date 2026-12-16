@@ -86,3 +86,20 @@ test('first-turn homes and streets work in either order, with taxes starting in 
   }
   assert.equal(closeMonth(fresh(),['infill@60:3'],9).history[0].residents,0)
 })
+
+test('town log tracks individual arrivals, later taxes, replay and street edits without duplicates',()=>{
+  const g=fresh()
+  const orders=['street@75','infill@60:3']
+  draft(g,orders)
+  assert.equal(g.history.length,0)
+  const m=closeMonth(g,orders,9)
+  const families=m.history[0].events.filter(e=>e.category==='Residents')
+  assert.equal(families.length,3)
+  assert.equal(new Set(families.map(e=>e.text)).size,3)
+  assert.ok(families.every(e=>e.text.includes('A family of 4 moved in')))
+  const second=closeMonth(m,['street@87'],9)
+  assert.deepEqual(second.history[0],m.history[0])
+  assert.ok(second.history[1].events.some(e=>e.text.includes('$270 property tax')))
+  assert.ok(second.history[1].events.every(e=>!e.text.includes('moved in')))
+  assert.deepEqual(second.history,closeMonth(closeMonth(fresh(),orders,9),['street@87'],9).history)
+})
