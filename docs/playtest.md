@@ -1,5 +1,7 @@
 # Paper playtest
 
+Start with the [two-hour match rehearsal](two-hour-match.md#what-to-measure-with-james-and-nick) for the first release. The shorter exercise below tests the later election system.
+
 This short exercise uses simplified actions, finances and elections. Its three-round election and fixed challenge stake are test shortcuts. Use the v1.0 calendar and stake caps in full games. For the full rules and follow-up scenarios, see [Game Design v1.0](game-design-v1.0.md).
 
 **Two-player rehearsal** — James and Nick can each take one of Harbor Heights and Eastgate. Play three rounds, swap sides and try again. Compare the rivalry outcome with the election result. Save the four-player version below for testing coalition politics.

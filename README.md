@@ -1,6 +1,10 @@
 # Hostile Takeover
 
-Build a neighborhood people choose to live in. Win enough trust to govern a city, or build the business every city depends on.
+Build a neighborhood people choose to live in. Compete for residents, visitors and influence.
+
+## [First release · Two-hour match](docs/two-hour-match.md)
+
+Start fresh and crown a winner in one sitting. The first timing experiment uses 24 simultaneous rounds, including time for negotiation, citizen decisions and a final comparison. The persistent world is a later edition.
 
 ## [City Grid prototype](city-grid/README.md)
 
@@ -8,7 +12,7 @@ Build a neighborhood people choose to live in. Win enough trust to govern a city
 
 ## [Game Design v1.0](docs/game-design-v1.0.md)
 
-The main design specification for a persistent, nonviolent city-building competition. One daily deadline brings all player plans together. Citizens decide where to go, what to buy and whether to move. A season crowns a champion every 84 days while the world keeps going.
+The original long-form design for a persistent, nonviolent city-building competition. One daily deadline brings all player plans together. Citizens decide where to go, what to buy and whether to move. A season crowns a champion every 84 days while the world keeps going.
 
 | Explore | Start here |
 |---|---|

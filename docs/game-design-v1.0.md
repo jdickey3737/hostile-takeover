@@ -1,5 +1,7 @@
 # Hostile Takeover | Game Design v1.0
 
+> **First release update.** The [two-hour match](two-hour-match.md) takes priority. This document preserves the longer game for a later edition.
+
 **December 15, 2026 · James and Nick · Design specification**
 
 A competitive city builder and leadership simulation for a persistent online world. Start with a few blocks. Build a place people choose to visit, work in and call home. Rise from neighborhood politics to regional leadership, or become the supplier every mayor depends on.
@@ -19,7 +21,7 @@ The answer comes from the map, contracts, decisions made in secret and the choic
 | Competition | Three to fourteen days for rivalries, recurring elections, 84-day championships and permanent career records |
 | Boundary | All takeovers use commerce, consent, civic influence and elections. No military conquest or intimidation |
 
-**How to read v1.0.** This is the working design for prototyping. It consolidates the [daily Turf concept](game-design.md), [Statehood](statehood.md) and subsequent design discussions. The rules below take precedence over earlier drafts. Numbers are balance hypotheses awaiting playtests. The examples illustrate possible outcomes.
+**How to read v1.0.** This is the original long-form design. It consolidates the [daily Turf concept](game-design.md), [Statehood](statehood.md) and subsequent design discussions. The rules below take precedence over earlier drafts. Numbers are balance hypotheses awaiting playtests. The examples illustrate possible outcomes.
 
 ### Find a rule
 

@@ -1,5 +1,7 @@
 # Winning through influence
 
+The [two-hour match](two-hour-match.md) is the first target for these profiles.
+
 **Current design decision.** Every winning city must meet minimum standards in all eight dimensions. Players can pursue several paths at once and switch strategies without declaring a specialty. No office, persona or specific trade contract is mandatory.
 
 This replaces the [original v1.0 championship formula](game-design-v1.0.md#winning-a-season) for future playtests. The playable City Grid build still averages satisfaction, contract fulfillment and service coverage.

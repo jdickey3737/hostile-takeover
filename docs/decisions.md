@@ -1,10 +1,10 @@
 # Design decisions for v1.0
 
-[Game Design v1.0](game-design-v1.0.md) is the working specification. These choices are ready for testing. They do not imply both authors have approved every number.
+Start with the [two-hour match](two-hour-match.md) and [victory profiles](victory.md). Daily play, government cycles, elections and legacy projects below belong to the later [long-form edition](game-design-v1.0.md). These choices are ready for testing. They do not imply both authors have approved every number.
 
 | Topic | Current rule | What would make us revisit it? |
 |---|---|---|
-| World | Permanent cities with 84-day scoring seasons | An established player can coast on accumulated assets |
+| First release | Fresh two-hour matches. Test 24 simultaneous rounds. | Players run out of time to recover or spend long periods waiting |
 | Victory | [Eight dimensions, minimums on every path and three consecutive closes](victory.md) | One combination wins across all maps and backgrounds |
 | Profiles | Three starting offers, variable private resources, equal civic grants | One profile cannot recover or pivot |
 | Government | Continuous 7, 14, 28 and 56 round cycles | Promotions make a lower office impossible to contest |
