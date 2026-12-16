@@ -24,6 +24,8 @@ The original long-form design for a persistent, nonviolent city-building competi
 
 ## Test the design
 
+- [Design review panel](docs/design-review.md) includes three reusable reviewer briefs, their first findings and a repeatable opening comparison.
+
 - [Open events](docs/events.md) covers 20 headlines and how free-form ideas resolve.
 - [Paper playtest](docs/playtest.md) includes a three-round economy and heat wave rehearsal.
 - [Design decisions](docs/decisions.md) records the v1.0 choices and questions for playtesting.
