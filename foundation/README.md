@@ -4,7 +4,7 @@ This implements parts of [Steps A and B](../docs/architecture/build-plan.md). It
 
 ## Follow a neighborhood through four rounds
 
-Run `node foundation/local/walkthrough.mts` from the repository root. This [scripted example](local/walkthrough.mts) uses four local 12×12 starting grids. Each begins with 30 residents in eight households, one empty home, 11 street cells and six developed sites. The [regional map](core/region.mts) connects local coordinates to a shared highway network. Towns A and B both choose the optional connector on the first close. Each uses four local cells and one action. Its zero price is test data pending a balance decision.
+Run `node foundation/local/walkthrough.mts` from the repository root. This [scripted example](local/walkthrough.mts) uses four local 12×12 starting grids. The normal opening has 30 residents in eight households, one empty home, 11 street cells and six developed sites. The [regional map](core/region.mts) connects local coordinates to a shared highway network. For this walkthrough only, towns A and B already have four additional access road cells. Each places an on/off ramp using one action at the first close. The normal opening requires separate orders for the road and ramp. Both use zero-price fixtures pending balance testing.
 
 See the [land study](../docs/architecture/land.md) for footprint assumptions. Regenerate the embedded regional and neighborhood data and [3D renderer](visual/town.mjs) in `Roads.html` with `node foundation/local/update-study.mts` after changing the layouts. Existing edge-based saves and tests keep the original map format.
 

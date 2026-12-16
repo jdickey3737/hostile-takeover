@@ -9,16 +9,21 @@ export function walkthrough() {
   opening.balances.buyer = 1_000_000
   opening.balances.employer = 12_000
   opening.balances.shop = 0
+  // Start with approach roads in this fixture to keep the three-action opening.
+  for(const seat of opening.seats.slice(0,2)){
+    const road=seat.offers.find(o=>o.id==='connect')!.project!
+    if(road.kind==='road')seat.neighborhood!.roads!.push(road)
+  }
   const worker = 'B-family-0'
   const reports = []
   for (const [i,units] of [0,10,6,0].entries()) {
     const game = session(':memory:',opening)
     try {
-      const orders = i === 0 ? ['duplex','guarantee','connect'] : i === 1 ? ['street'] : []
+      const orders = i === 0 ? ['duplex','guarantee','ramp-west'] : i === 1 ? ['street'] : []
       const draft = game.preview('A',orders)
       game.submit('save',{kind:'save',seat:'A',revision:0,orders})
       game.submit('lock',{kind:'lock',seat:'A',revision:draft.revision,hash:draft.hash})
-      if (!i) game.submit('rival',{kind:'save',seat:'B',revision:0,orders:['connect']})
+      if (!i) game.submit('rival',{kind:'save',seat:'B',revision:0,orders:['ramp-east']})
       game.submit('cutoff',{kind:'cutoff'})
       const hold = opening.holds?.find(h => h.account === 'town-A')
       const home = opening.households!.find(h => h.account === worker)!.home.seat

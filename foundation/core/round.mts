@@ -1,4 +1,6 @@
-import { regionalRoutes } from './region.mts'
+import { escrow, challengeResult, temporaryRoute, validateChallenge } from './challenge.mts'
+import type { Challenge, Terms } from './challenge.mts'
+import { regionalRoutes, rampSite } from './region.mts'
 import type { Region } from './region.mts'
 import { available, money, post } from './ledger.mts'
 import type { Balances, Hold, Transfer } from './ledger.mts'
@@ -11,13 +13,14 @@ import type { Household, Move } from './housing.mts'
 
 // Order references point to prevalidated, seat-local offers, never client prices.
 // The fixture has one of each offer. Later rules can issue distinct IDs per site.
-export type Offer = { id: string; actions: number; price: number; liability: number; recipient: string; project?: Project }
+export type Offer = { id: string; actions: number; price: number; liability: number; recipient: string; project?: Project; challenge?: Terms }
 export type Opening = {
   match: string; turn: number; rules: string; seed: number
   seats: { id: string; account: string; actions: number; offers: Offer[]; neighborhood?: Neighborhood }[]
   balances: Balances
   holds?: Hold[]
   region?: Region
+  challenges?: Challenge[]
   previousClose?: string
   households?: Household[]
 }
@@ -42,7 +45,7 @@ export type Round = {
   plans: Plan[]
   manifest?: { seat: string; revision: number; hash: string }[]
   result?: { entries: Transfer[]; holds: Hold[]; closing: Balances; available: Balances;
-             due?: Due[]; taxes?: TaxReceipt[]; households?: Household[]; flows?: VisitorFlow[] }
+             due?: Due[]; taxes?: TaxReceipt[]; households?: Household[]; flows?: VisitorFlow[]; challenges?: Challenge[] }
 }
 
 function unique(ids: string[]) {
@@ -66,12 +69,13 @@ export function openRound(input: Opening, digest: Digest): Round {
   unique(seats.map(s => s.account))
   seats.sort(byId)
   for (const seat of seats) {
-    if (!Object.hasOwn(balances, seat.account)) throw new Error('Missing treasury')
+    if (seat.account===escrow || !Object.hasOwn(balances, seat.account)) throw new Error('Missing treasury')
     count(seat.actions)
     unique(seat.offers.map(o => o.id))
     seat.offers.sort(byId)
     for (const offer of seat.offers) {
       if (offer.project && !seat.neighborhood) throw new Error('Project requires a neighborhood')
+      if (Boolean(offer.challenge)!==(offer.recipient===escrow)) throw new Error('Invalid escrow recipient')
       money(offer.price)
       money(offer.liability)
       count(offer.actions)
@@ -113,6 +117,21 @@ function quote(opening: Opening, openingHash: string, seatId: string, orders: st
   if (free < 0) throw new Error('Insufficient funds')
   const hash = digest({ openingHash, seat: seatId, revision, offers })
   const development = seat.neighborhood && develop(seat.neighborhood,offers.flatMap(o => o.project ? [o.project] : []))
+  if (development?.map.ramp) {
+    const region = opening.region
+    const town = region?.towns.find(t => t.seat === seatId)
+    if (!region || !town || !rampSite(region,town,development.map.ramp.side))
+      throw new Error('Ramp must be next to a highway')
+  }
+  for (const offer of offers) {
+    if (!offer.challenge) continue
+    const terms=offer.challenge
+    const target=opening.seats.find(s=>s.id===terms.target)?.neighborhood
+    if (!opening.households || offer.project || offers.filter(o=>o.challenge?.target===terms.target).length>1 ||
+        opening.challenges?.some(c=>c.sponsor===seatId && c.target===terms.target))
+      throw new Error('Invalid or duplicate challenge')
+    validateChallenge(opening.region,{seat:seatId,development},target && develop(target,[]),terms,opening.turn,offer.price)
+  }
   if (development?.upkeep) {
     const recipient = development.map.upkeepRecipient
     if (!recipient || !Object.hasOwn(opening.balances,recipient) || recipient === seat.account)
@@ -134,7 +153,9 @@ export function preview(state: Round, seatId: string, orders: string[], digest: 
 export function nextOpening(state: Round, seats: Opening['seats'], digest: Digest): Opening {
   if (state.phase !== 'settled' || !state.result) throw new Error('Round still open')
   const { match, turn, rules, seed } = state.opening
+  const continuing = state.result.challenges?.filter(c=>c.end>turn)
   return structuredClone({
+    ...(continuing?.length ? {challenges:continuing} : {}),
     ...(state.opening.region ? {region:state.opening.region} : {}),
     match, turn: turn + 1, rules, seed, previousClose: digest(state),
     ...(state.result.households ? {households:state.result.households} : {}),
@@ -152,6 +173,7 @@ export function apply(state: Round, cmd: Command, digest: Digest): Round {
     if (state.phase !== 'frozen' || !state.manifest) throw new Error('No frozen round')
     if (digest(state.opening) !== state.openingHash) throw new Error('Opening changed')
     const entries: Transfer[] = [], holds: Hold[] = []
+    const challenges = [...(state.opening.challenges ?? [])]
     for (const ref of state.manifest) {
       const p = state.plans.find(p => p.seat === ref.seat)
       if (!p || p.revision !== ref.revision) throw new Error('Frozen plan changed')
@@ -168,6 +190,10 @@ export function apply(state: Round, cmd: Command, digest: Digest): Round {
       }
       for (const o of offers) {
         const id = JSON.stringify([state.opening.match, state.opening.turn, seat.id, o.id])
+        if (o.challenge) challenges.push({
+          ...o.challenge,sponsor:seat.id,fee:o.price,start:state.opening.turn,end:state.opening.turn+o.challenge.duration-1,
+          origins:state.opening.households!.map(h=>({id:h.id,seat:h.home.seat}))
+        })
         if (o.price) entries.push({ id, from: seat.account, to: o.recipient, amount: o.price })
         if (o.liability) holds.push({ id, account: seat.account, amount: o.liability })
       }
@@ -178,7 +204,9 @@ export function apply(state: Round, cmd: Command, digest: Digest): Round {
     entries.push(...structuredClone(cmd.transfers ?? []).sort(byId))
     const residents = state.opening.households
     if (cmd.moves?.length && !residents) throw new Error('Missing households')
-    const route = state.opening.region && regionalRoutes(state.opening.region,state.plans)
+    const travel = challenges.reduce<{seat:string;development?:Development}[]>((towns,c)=>
+      temporaryRoute(state.opening.region!,towns,c),state.plans)
+    const route = state.opening.region && regionalRoutes(state.opening.region,travel)
     for (const move of cmd.moves ?? []) {
       const home = residents?.find(h => h.id === move.household)?.home.seat
       if (route && home && !route(home,move.to.seat)) throw new Error('No regional route for move')
@@ -193,13 +221,13 @@ export function apply(state: Round, cmd: Command, digest: Digest): Round {
     // Physical visits on regional maps require both a source and a reachable destination.
     for (const purchase of cmd.activity?.purchases ?? []) {
       const destination = state.opening.seats.find(s => s.account === purchase.destination)
-      const town = state.plans.find(p => p.seat === destination?.id)?.development
+      const town = travel.find(p => p.seat === destination?.id)?.development
       if (town?.regionalAccess === undefined) continue
       if (!town.sites.some(s => s.id === purchase.site && s.connected))
         throw new Error('Visit needs a connected destination')
       const home = residents?.find(h => h.account === purchase.buyer)?.home.seat
       if (home === destination?.id) continue
-      const origin = state.plans.find(p => p.seat === home)?.development
+      const origin = travel.find(p => p.seat === home)?.development
       if (!town.regionalAccess || (home && !origin?.regionalAccess) ||
           (route && destination && !route(destination.id,home)))
         throw new Error('No regional route for visit')
@@ -233,7 +261,21 @@ export function apply(state: Round, cmd: Command, digest: Digest): Round {
       unique(entries.map(e => e.id))
       closing = post(closing, activity.checkout, holds)
     }
+    if(entries.some(e=>e.from===escrow))throw new Error('Challenge funds are reserved')
+    const payouts: Transfer[]=[]
+    for(const challenge of challenges){
+      const {sponsor,target,start,defenderAward}=challengeResult(challenge,state.opening.turn,households ?? [])
+      if (!defenderAward) continue
+      const defender=state.opening.seats.find(s=>s.id===target)!
+      payouts.push({id:JSON.stringify(['defense',start,sponsor,target]),from:escrow,to:defender.account,amount:defenderAward})
+    }
+    if(payouts.length){
+      closing=post(closing,payouts,holds)
+      entries.push(...payouts)
+      unique(entries.map(e=>e.id))
+    }
     return { ...state, phase: 'settled', result: {
+      ...(challenges.length ? {challenges} : {}),
       ...(route ? {flows} : {}),
       ...(households ? {households} : {}),
       ...(activity ? {taxes:activity.taxes} : {}),

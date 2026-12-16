@@ -8,9 +8,9 @@ import { startingRegion,competingFrontage,regionalRoutes } from '../core/region.
 function scenario(connected:string[],gap=false) {
   const opening=roadOpening()
   Object.assign(opening.balances,{'A-family-0':10000,'B-family-0':10000,shop:0})
-  if (gap) opening.region!.highways=[]
+  if (gap) opening.region!.highways=opening.region!.highways.filter(r=>r.axis==='vertical'||r.to%opening.region!.width<13||r.from%opening.region!.width>20)
   const game=session(':memory:',opening)
-  for(const seat of connected) game.submit(seat,{kind:'save',revision:0,seat,orders:['connect']})
+  for(const seat of connected) game.submit(seat,{kind:'save',revision:0,seat,orders:['connect','ramp-west']})
   game.submit('cutoff',{kind:'cutoff'})
   return game
 }
@@ -81,4 +81,31 @@ test('both alignments preserve town land, exits, two-cell bends and the first sh
     assert.equal(shared.length,spacing===6?48:0)
     assert.ok(shared.every(p=>!highway.has(p.cell)))
   }
+})
+
+test('an access road alone stays local until a valid ramp pair is placed',t=>{
+  const game=session(':memory:',roadOpening())
+  t.after(()=>game.close())
+  assert.throws(()=>game.preview('A',['ramp-east']),/approach/)
+  assert.throws(()=>game.preview('A',['connect','ramp-west','ramp-east']),/Only one/)
+  for(const side of ['west','east']){
+    const plan=game.preview('A',['ramp-'+side,'connect'])
+    assert.equal(plan.development!.regionalAccess,true)
+    assert.equal(plan.development!.map.ramp!.side,side)
+  }
+  game.submit('road',{kind:'save',seat:'A',revision:0,orders:['connect']})
+  game.submit('other',{kind:'save',seat:'B',revision:0,orders:['connect','ramp-west']})
+  game.submit('freeze',{kind:'cutoff'})
+  assert.throws(()=>game.submit('try',{kind:'settle',moves:[move('B','A')]}),/regional route/)
+  game.submit('ok',{kind:'settle'})
+  assert.equal(game.report('A').construction!.approachReady,true)
+  assert.equal(game.report('A').construction!.regionalAccess,false)
+})
+
+test('a missing highway makes a proposed interchange invalid',t=>{
+  const input=roadOpening()
+  input.region!.highways=[]
+  const game=session(':memory:',input)
+  t.after(()=>game.close())
+  assert.throws(()=>game.preview('A',['connect','ramp-east']),/next to a highway/)
 })

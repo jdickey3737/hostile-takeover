@@ -25,3 +25,13 @@ After the first qualifying close, show the threatened town the rival, the shares
 ## What works today
 
 The [region](land.md) checks routes for purchases and moves. The close report tracks incoming and outgoing checkout totals including tax, with the visitor tax shown separately. Those cash figures have a different purpose from the pre-tax spending share above. The measurement helper has scripted tests. The simulation still needs individual histories, paid time and work locations before it can evaluate a live challenge.
+
+## Playable experiment · Sponsor a rival interchange
+
+This narrower exercise tests the cost of forcing a temporary highway connection. It does not transfer ownership. The connected challenger chooses a disconnected target and funds a temporary approach and ramp. The rival need not agree. Access runs both ways. A temporary link expires after the final challenge close. It does not create permanent housing access or erase independently built roads and ramps.
+
+The challenger deposits the fee in escrow at the first close. **If the challenge fails, the challenged town receives the entire fee once.** Moves and purchases stand. No one returns automatically when the ramp closes. A future voluntary move requires a legal route and a suitable home.
+
+The sample uses $6,000 and three rounds. Compare people who lived in each town when the challenge started with where they live at the deadline. The challenger must gain more people from the target than it loses to that target. A tie fails in this experiment. The fee on a win stays in escrow pending a payout rule. Fee, duration, eligibility and the population test remain tuning choices.
+
+In the [scripted example](../../foundation/local/rivalry.mts), Elm Heights and Northgate each start with $30,000 and 30 people. Elm Heights funds Northgate's temporary ramp. A family of four leaves Elm Heights for Northgate in round two. Northgate receives $6,000 in round three. After the ramp closes, Elm Heights has $24,000 and 26 residents. Northgate has $36,000 and 34. The separate operating-budget example illustrates how losing one occupied home affects property tax.

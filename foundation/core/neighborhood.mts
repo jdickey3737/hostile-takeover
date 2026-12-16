@@ -8,12 +8,14 @@ export type Building = {
   kind:'building'; id:string; type:string; lots:number[]; entrance:number
   homes:number; placesPerHome:number; servicePlaces:number; upkeep:number
 }
-export type Project = Street | Road | Building
+export type Ramp = {kind:'ramp'; side:'west'|'east'}
+export type Project = Street | Road | Building | Ramp
 export type Neighborhood = {
   width:number; height:number; anchor:number; streets:Street[]; buildings:Building[]
   upkeepRecipient?:string
   roads?:Road[]
   gateway?:number
+  ramp?:Ramp
 }
 
 function valid(map: Neighborhood, lot: number) {
@@ -52,6 +54,10 @@ export function develop(base: Neighborhood, projects: Project[]) {
   for (const p of structuredClone(projects)) {
     if (p.kind === 'street') map.streets.push(p)
     else if (p.kind === 'road' && map.roads) map.roads.push(p)
+    else if (p.kind === 'ramp') {
+      if (map.ramp) throw new Error('Only one ramp pair fits this approach')
+      map.ramp = p
+    }
     else if (p.kind === 'building') map.buildings.push(p)
     else throw new Error('Unknown project')
   }
@@ -91,6 +97,8 @@ export function develop(base: Neighborhood, projects: Project[]) {
   }
   map.streets.sort((a,b) => a.from-b.from || a.to-b.to)
   const reached = network?.distance ?? distances(map.anchor, lot => graph.get(lot) ?? [])
+  if (map.ramp && (map.gateway === undefined || !reached.has(map.gateway) ||
+      !['west','east'].includes(map.ramp.side))) throw new Error('Ramp requires a connected approach road')
   let homes = 0, housingPlaces = 0, servicePlaces = 0, upkeep = 0
   const sites = map.buildings.map(b => {
     const distance = network ? network.entrance(b.entrance) : reached.get(b.entrance)
@@ -107,7 +115,7 @@ export function develop(base: Neighborhood, projects: Project[]) {
   })
   const access = [...reached.keys()].sort((a,b) => a-b)
   const roadArea = network ? network.streets.size + network.freeways.size : 0
-  return {map, sites, ...(map.gateway === undefined ? {} : {regionalAccess:reached.has(map.gateway)}), access, homes, housingPlaces, servicePlaces, upkeep,
+  return {map, sites, ...(map.gateway === undefined ? {} : {approachReady:reached.has(map.gateway),regionalAccess:Boolean(map.ramp)}), access, homes, housingPlaces, servicePlaces, upkeep,
           ...(network ? {land:{streets:network.streets.size,freeways:network.freeways.size,buildings:occupied.size}} : {}),
           vacantLots:map.width * map.height - occupied.size - roadArea}
 }

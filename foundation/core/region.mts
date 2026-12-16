@@ -68,6 +68,19 @@ export function competingFrontage(region:Region, reach:number) {
   )).map(([cell,seats])=>({cell,seats:seats.sort()})).sort((a,b)=>a.cell-b.cell)
 }
 
+// One pair of slip lanes at the end of a public approach. The local
+// side is mirrored for rotated towns. Both mouths must touch pavement.
+export function rampSite(region:Region,t:Region['towns'][number],side:'west'|'east'){
+  const delta=(side==='west'?-1:1)*(t.turn===2?-1:1)
+  const step=t.turn===2?-region.width:region.width
+  const end=t.approach.to
+  const footprint=[end,end+delta]
+  const highway=new Set(region.highways.filter(r=>r.type==='freeway').flatMap(r=>roadCells(region,r)))
+  if(Math.floor(end/region.width)!==Math.floor((end+delta)/region.width) ||
+     footprint.some(i=>highway.has(i)||!highway.has(i+step)))return null
+  return {side,footprint, mouths:footprint.map(i=>i+step)}
+}
+
 // Only a designated exit joins the public network. Two adjoining highway
 // strips form a shared junction in this regional test map.
 export function regionalRoutes(region:Region, plans:{seat:string;development?:Development}[]) {
@@ -77,14 +90,16 @@ export function regionalRoutes(region:Region, plans:{seat:string;development?:De
     i%region.width?i-1:-1,(i+1)%region.width?i+1:-1]
   for (const t of region.towns) {
     const town=plans.find(p=>p.seat===t.seat)?.development
-    if (!town?.regionalAccess) continue
+    if (!town?.regionalAccess || !town.map.ramp) continue
+    const ramp=rampSite(region,t,town.map.ramp.side)
+    if(!ramp) continue
     const {width,height,gateway}=town.map
     if (gateway===undefined) continue
     const x=gateway%width, y=Math.floor(gateway/width)
     const exit=(t.y+(t.turn===2?height-1-y:y))*region.width+t.x+(t.turn===2?width-1-x:x)
     const approach=roadCells(region,t.approach)
     if (!approach.some(i=>adjacent(exit).includes(i))) throw new Error('Misaligned highway approach')
-    for (const i of approach) cells.add(i)
+    for (const i of [...approach,...ramp.footprint]) cells.add(i)
     cells.add(exit)
     exits.set(t.seat,exit)
   }

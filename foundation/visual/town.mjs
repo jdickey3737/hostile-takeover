@@ -92,7 +92,7 @@ export function renderTown(view,size=1280,turn=0,dusk=false) {
     box(x+(d<0?0:.85),y+.115,.05,.15,.77,0,0x52575b)
     box(x+(d<0?0:.8),y+.49,.053,.2,.021,0,0xf5ebcb)
    }
-   if(streets.has(i+d*12)||i===135&&d===1){
+   if(streets.has(i+d*12)||view.regionalAccess&&i===135&&d===1){
     box(x+.115,y+(d<0?0:.85),.05,.77,.15,0,0x52575b)
     box(x+.49,y+(d<0?0:.8),.053,.021,.2,0,0xf5ebcb)
    }

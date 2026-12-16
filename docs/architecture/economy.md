@@ -108,3 +108,18 @@ This is a proposal for the resource experiment. No farm footprint, yields, stage
 Store each real-world reference with year, place, currency, denominator, source link, affected parameter and transformation. Use [FiSC](https://www.lincolninst.edu/data/fiscally-standardized-cities/) for comparable city accounts, [BLS expenditure surveys](https://www.bls.gov/cex/) for budget categories and [Census employment flows](https://lehd.ces.census.gov/data/) for commuting. These are calibration candidates. Neither municipal tax rates nor response probabilities transfer directly between cities.
 
 For each rules version, test a low-tax suburb, high-service city, employer, visitor destination and diversified city across identical seeds and seats. Vary inflation and outside unemployment independently before combining stress scenarios. Track real household income, operating balance before aid, withheld taxes, employment, service access, migration, visitor retention and victories. An economically plausible result still needs to create a meaningful decision.
+
+## First-round cash pressure experiment
+
+The [budget comparison](../../foundation/local/budget.mts) in Activity isolates operating income from the challenge. Compare $9,000 and $30,000 of opening cash. The original $30,000 remains the rehearsal default. The test uses 30 residents, service costs of $9 per resident and upkeep of $255 for three housing blocks, $300 for the hall used by the market and $250 for basic services. These total $1,075. Holding costs fixed helps isolate occupancy changes.
+
+| Sample opening | Property tax | Wage tax | Sales tax | Recurring balance |
+| --- | ---: | ---: | ---: | ---: |
+| Eight occupied homes, five shifts, empty market | $720 | $180 | $0 | −$175 |
+| Eight occupied homes, eleven shifts, six purchases | $720 | $396 | $12 | +$53 |
+| Same market with four visiting shoppers | $720 | $396 | $20 | +$61 |
+| Seven occupied homes with the same shifts and purchases | $630 | $396 | $20 | −$29 |
+
+These cases use $90 per occupied single home, 9% withholding on $400 shifts, and 8% sales tax on $25 purchases. Jobs and sales are supplied examples. No tenant is guaranteed to produce a particular number of shifts or visits. The duplex comparison also charges $2,500 once for the building and street and $200 in recurring upkeep. Other proposed projects are outside this calculation.
+
+Without any tax receipts, $9,000 covers eight full rounds of baseline operations. With $900 already coming in, a $175 deficit could last 51 rounds. A smaller treasury alone gives little reason to act quickly in a 24-round match. Test a modest opening grant plus early opportunities to earn recurring revenue. Show the funding shortfall and forecast the effect of a player's next commitment. Do not count deposits, challenge prizes or construction subsidies as operating income.

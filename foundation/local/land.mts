@@ -15,12 +15,13 @@ export function landStudy() {
     park:[infill,park,layout.extension],
     duplex:[seat.offers.find(o => o.id === 'duplex')!.project!,layout.extension]
   }
-  return [false,true].flatMap(link => Object.entries(plans).flatMap(([plan,projects]) =>
+  return (['local','road','west','east'] as const).flatMap(link => Object.entries(plans).flatMap(([plan,projects]) =>
     (['none','street','freeway'] as const).map(corridor => {
       const extra = corridor === 'none' ? [] : [{...layout.corridor,type:corridor}]
-      const view = develop(seat.neighborhood!,[...projects,...extra,...(link ? [layout.connector] : [])])
+      const view = develop(seat.neighborhood!,[...projects,...extra,...(link!=='local' ? [layout.connector] : []),
+        ...(link==='west'||link==='east' ? [{kind:'ramp' as const,side:link}] : [])])
       const {map,sites,homes,housingPlaces,servicePlaces,vacantLots,land} = view
-      return {gateway:map.gateway,regionalAccess:view.regionalAccess,width:map.width,height:map.height,plan,corridor,sites,homes,housingPlaces,servicePlaces,vacantLots,land,
+      return {link,gateway:map.gateway,regionalAccess:view.regionalAccess,width:map.width,height:map.height,plan,corridor,sites,homes,housingPlaces,servicePlaces,vacantLots,land,
         buildings:map.buildings.map(({id,type,lots,entrance}) => ({id,type,lots,entrance})),
         roads:map.roads}
     })))

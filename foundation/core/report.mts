@@ -1,3 +1,4 @@
+import { challengeResult } from './challenge.mts'
 import type { Round } from './round.mts'
 import { available, money } from './ledger.mts'
 import { develop } from './neighborhood.mts'
@@ -45,17 +46,21 @@ export function treasuryReport(state: Round, viewer: string) {
   const before = seat.neighborhood && develop(seat.neighborhood,[])
   const after = plan.development
   const flow = result.flows?.find(f=>f.seat===viewer)
+  const challenges = result.challenges?.filter(c=>c.target===viewer || c.sponsor===viewer)
+    .map(c=>challengeResult(c,opening.turn,result.households ?? []))
+  const temporary = challenges?.some(c=>c.target===viewer) ?? false
   const construction = before && after && {
     homes:after.homes, housingPlaces:after.housingPlaces, servicePlaces:after.servicePlaces,
     addedHomes:after.homes-before.homes, addedUpkeep:after.upkeep-before.upkeep,
     vacantLots:after.vacantLots,
-    ...(after.regionalAccess === undefined ? {} : {regionalAccess:after.regionalAccess}),
+    ...(after.regionalAccess === undefined ? {} : {regionalAccess:after.regionalAccess || temporary,temporary:temporary && !after.regionalAccess,approachReady:after.approachReady,ramp:after.map.ramp?.side ?? null}),
     ...(after.land ? {land:{...after.land}} : {}),
     disconnected:after.sites.filter(s => !s.connected).map(s => s.id),
     restored:after.sites.filter(s => s.connected && before.sites.some(old =>
       old.id === s.id && !old.connected)).map(s => s.id)
   }
   return {
+    ...(challenges?.length ? {challenges} : {}),
     ...(construction ? {construction} : {}),
     ...(flow ? {visitors:{incoming:flow.visitorSpending,outgoing:flow.residentSpendingAway,
       net:flow.visitorSpending-flow.residentSpendingAway,salesTax:flow.visitorTax}} : {}),

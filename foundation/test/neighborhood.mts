@@ -1,3 +1,4 @@
+import { escrow } from '../core/challenge.mts'
 import { startingRegion } from '../core/region.mts'
 import { fixture } from './opening.mts'
 import { scaleLayout } from '../core/scale.mts'
@@ -49,8 +50,9 @@ export function neighborhoodOpening() {
 // Keep the same household and building IDs for comparisons with the edge map.
 export function roadOpening() {
   const opening = neighborhoodOpening()
-  opening.rules = 'regional-12x12-v1'
+  opening.rules = 'regional-ramps-v2'
   opening.region = startingRegion()
+  opening.balances[escrow]=0
   for (const seat of opening.seats) {
     const layout = scaleLayout()
     const map = seat.neighborhood!
@@ -62,6 +64,12 @@ export function roadOpening() {
     map.roads = layout.roads
     // Cost is deliberately unset in the balance model. Zero is test data.
     seat.offers.push({id:'connect',project:layout.connector,actions:1,price:0,liability:0,recipient:'contractor'})
+    for(const target of opening.region.towns.filter(t=>t.seat!==seat.id)){
+      seat.offers.push({id:'challenge-'+target.seat,actions:1,price:600_000,liability:0,recipient:escrow,
+        challenge:{target:target.seat,duration:3,approach:layout.connector,side:'west'}})
+    }
+    for(const side of ['west','east'] as const)
+      seat.offers.push({id:'ramp-'+side,project:{kind:'ramp',side},actions:1,price:0,liability:0,recipient:'contractor'})
     for (const b of map.buildings) {
       const site = layout.buildings.find(s => s.id === b.id)!
       b.lots = site.lots
