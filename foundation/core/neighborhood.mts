@@ -13,6 +13,7 @@ export type Neighborhood = {
   width:number; height:number; anchor:number; streets:Street[]; buildings:Building[]
   upkeepRecipient?:string
   roads?:Road[]
+  gateway?:number
 }
 
 function valid(map: Neighborhood, lot: number) {
@@ -75,6 +76,8 @@ export function develop(base: Neighborhood, projects: Project[]) {
   }
   map.roads?.sort((a,b) => a.from-b.from || a.to-b.to)
   const network = map.roads && roadNetwork(map,map.roads,new Set(occupied.keys()),map.anchor)
+  if (map.gateway !== undefined && (!network || !valid(map,map.gateway) ||
+      neighbors(map,map.gateway).length === 4)) throw new Error('Regional gateway must be a boundary cell')
   const graph = new Map<number,number[]>()
   for (const edge of map.streets) {
     if (edge.from > edge.to) [edge.from,edge.to] = [edge.to,edge.from]
@@ -104,7 +107,7 @@ export function develop(base: Neighborhood, projects: Project[]) {
   })
   const access = [...reached.keys()].sort((a,b) => a-b)
   const roadArea = network ? network.streets.size + network.freeways.size : 0
-  return {map, sites, access, homes, housingPlaces, servicePlaces, upkeep,
+  return {map, sites, ...(map.gateway === undefined ? {} : {regionalAccess:reached.has(map.gateway)}), access, homes, housingPlaces, servicePlaces, upkeep,
           ...(network ? {land:{streets:network.streets.size,freeways:network.freeways.size,buildings:occupied.size}} : {}),
           vacantLots:map.width * map.height - occupied.size - roadArea}
 }

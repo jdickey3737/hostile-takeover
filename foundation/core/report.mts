@@ -44,10 +44,12 @@ export function treasuryReport(state: Round, viewer: string) {
 
   const before = seat.neighborhood && develop(seat.neighborhood,[])
   const after = plan.development
+  const flow = result.flows?.find(f=>f.seat===viewer)
   const construction = before && after && {
     homes:after.homes, housingPlaces:after.housingPlaces, servicePlaces:after.servicePlaces,
     addedHomes:after.homes-before.homes, addedUpkeep:after.upkeep-before.upkeep,
     vacantLots:after.vacantLots,
+    ...(after.regionalAccess === undefined ? {} : {regionalAccess:after.regionalAccess}),
     ...(after.land ? {land:{...after.land}} : {}),
     disconnected:after.sites.filter(s => !s.connected).map(s => s.id),
     restored:after.sites.filter(s => s.connected && before.sites.some(old =>
@@ -55,6 +57,8 @@ export function treasuryReport(state: Round, viewer: string) {
   }
   return {
     ...(construction ? {construction} : {}),
+    ...(flow ? {visitors:{incoming:flow.visitorSpending,outgoing:flow.residentSpendingAway,
+      net:flow.visitorSpending-flow.residentSpendingAway,salesTax:flow.visitorTax}} : {}),
     ...(after && opening.households && result.households ?
       {housing:housingReport(viewer,after,opening.households,result.households)} : {}),
     turn:opening.turn, seat:viewer, revision:plan.revision, locked:plan.locked,

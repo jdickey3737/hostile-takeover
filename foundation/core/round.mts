@@ -1,3 +1,5 @@
+import { regionalRoutes } from './region.mts'
+import type { Region } from './region.mts'
 import { available, money, post } from './ledger.mts'
 import type { Balances, Hold, Transfer } from './ledger.mts'
 import { householdEntries } from './households.mts'
@@ -15,6 +17,7 @@ export type Opening = {
   seats: { id: string; account: string; actions: number; offers: Offer[]; neighborhood?: Neighborhood }[]
   balances: Balances
   holds?: Hold[]
+  region?: Region
   previousClose?: string
   households?: Household[]
 }
@@ -33,12 +36,13 @@ type Plan = {
   development?: Development
   afterUpkeep?: number
 }
+type VisitorFlow = { seat:string; visitorSpending:number; residentSpendingAway:number; visitorTax:number }
 export type Round = {
   opening: Opening; openingHash: string; phase: 'planning' | 'frozen' | 'settled'
   plans: Plan[]
   manifest?: { seat: string; revision: number; hash: string }[]
   result?: { entries: Transfer[]; holds: Hold[]; closing: Balances; available: Balances;
-             due?: Due[]; taxes?: TaxReceipt[]; households?: Household[] }
+             due?: Due[]; taxes?: TaxReceipt[]; households?: Household[]; flows?: VisitorFlow[] }
 }
 
 function unique(ids: string[]) {
@@ -131,6 +135,7 @@ export function nextOpening(state: Round, seats: Opening['seats'], digest: Diges
   if (state.phase !== 'settled' || !state.result) throw new Error('Round still open')
   const { match, turn, rules, seed } = state.opening
   return structuredClone({
+    ...(state.opening.region ? {region:state.opening.region} : {}),
     match, turn: turn + 1, rules, seed, previousClose: digest(state),
     ...(state.result.households ? {households:state.result.households} : {}),
     seats:seats.map(s => {
@@ -173,11 +178,37 @@ export function apply(state: Round, cmd: Command, digest: Digest): Round {
     entries.push(...structuredClone(cmd.transfers ?? []).sort(byId))
     const residents = state.opening.households
     if (cmd.moves?.length && !residents) throw new Error('Missing households')
+    const route = state.opening.region && regionalRoutes(state.opening.region,state.plans)
+    for (const move of cmd.moves ?? []) {
+      const home = residents?.find(h => h.id === move.household)?.home.seat
+      if (route && home && !route(home,move.to.seat)) throw new Error('No regional route for move')
+    }
     const households = residents && house(state.plans,residents,cmd.moves)
     for (const shift of cmd.activity?.shifts ?? []) {
       const worker = residents?.find(h => h.account === shift.worker)
       if (worker && !state.opening.seats.some(s => s.id === worker.home.seat && s.account === shift.home))
         throw new Error('Withholding must use opening residence')
+    }
+    const flows = state.plans.map(p => ({seat:p.seat,visitorSpending:0,residentSpendingAway:0,visitorTax:0}))
+    // Physical visits on regional maps require both a source and a reachable destination.
+    for (const purchase of cmd.activity?.purchases ?? []) {
+      const destination = state.opening.seats.find(s => s.account === purchase.destination)
+      const town = state.plans.find(p => p.seat === destination?.id)?.development
+      if (town?.regionalAccess === undefined) continue
+      if (!town.sites.some(s => s.id === purchase.site && s.connected))
+        throw new Error('Visit needs a connected destination')
+      const home = residents?.find(h => h.account === purchase.buyer)?.home.seat
+      if (home === destination?.id) continue
+      const origin = state.plans.find(p => p.seat === home)?.development
+      if (!town.regionalAccess || (home && !origin?.regionalAccess) ||
+          (route && destination && !route(destination.id,home)))
+        throw new Error('No regional route for visit')
+      const receiving = flows.find(f=>f.seat===destination?.id)!
+      const sending = flows.find(f=>f.seat===home)
+      const paid = money(money(purchase.price)+money(purchase.tax))
+      receiving.visitorSpending = money(receiving.visitorSpending+paid)
+      receiving.visitorTax = money(receiving.visitorTax+purchase.tax)
+      if (sending) sending.residentSpendingAway = money(sending.residentSpendingAway+paid)
     }
     const activity = cmd.activity && householdEntries(state.opening.balances, [...carried, ...holds],
       entries, state.opening.seats.map(s => s.account), cmd.activity)
@@ -203,6 +234,7 @@ export function apply(state: Round, cmd: Command, digest: Digest): Round {
       closing = post(closing, activity.checkout, holds)
     }
     return { ...state, phase: 'settled', result: {
+      ...(route ? {flows} : {}),
       ...(households ? {households} : {}),
       ...(activity ? {taxes:activity.taxes} : {}),
       entries, holds, closing, available: available(closing,holds), ...(due.length ? {due} : {})

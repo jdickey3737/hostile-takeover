@@ -15,13 +15,13 @@ export function landStudy() {
     park:[infill,park,layout.extension],
     duplex:[seat.offers.find(o => o.id === 'duplex')!.project!,layout.extension]
   }
-  return Object.entries(plans).flatMap(([plan,projects]) =>
+  return [false,true].flatMap(link => Object.entries(plans).flatMap(([plan,projects]) =>
     (['none','street','freeway'] as const).map(corridor => {
       const extra = corridor === 'none' ? [] : [{...layout.corridor,type:corridor}]
-      const view = develop(seat.neighborhood!,[...projects,...extra])
+      const view = develop(seat.neighborhood!,[...projects,...extra,...(link ? [layout.connector] : [])])
       const {map,sites,homes,housingPlaces,servicePlaces,vacantLots,land} = view
-      return {plan,corridor,sites,homes,housingPlaces,servicePlaces,vacantLots,land,
+      return {gateway:map.gateway,regionalAccess:view.regionalAccess,width:map.width,height:map.height,plan,corridor,sites,homes,housingPlaces,servicePlaces,vacantLots,land,
         buildings:map.buildings.map(({id,type,lots,entrance}) => ({id,type,lots,entrance})),
         roads:map.roads}
-    }))
+    })))
 }

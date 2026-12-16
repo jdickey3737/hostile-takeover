@@ -6,7 +6,7 @@ export type Shift = {
   id: string; employer: string; worker: string; home: string; gross: number; withheld: number
 }
 export type Purchase = {
-  id: string; buyer: string; seller: string; destination: string; price: number; tax: number
+  id: string; site?: string; buyer: string; seller: string; destination: string; price: number; tax: number
 }
 export type Activity = { shifts?: Shift[]; purchases?: Purchase[] }
 export type TaxReceipt = { account: string; kind: 'wages' | 'sales' | 'retained'; amount: number }

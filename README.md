@@ -2,7 +2,7 @@
 
 Build a neighborhood people choose to live in. Compete for residents, visitors and influence.
 
-[Download the interactive land study](https://github.com/jdickey3737/hostile-takeover/raw/refs/heads/main/Roads.html) and open it in a browser. Compare [four neighborhood layouts](docs/architecture/land.md) with a one-cell street or a two-cell freeway.
+[Download the interactive land study](https://github.com/jdickey3737/hostile-takeover/raw/refs/heads/main/Roads.html) and open it in a browser. Compare [12×12 neighborhoods and highway access](docs/architecture/land.md) in 3D, grid and regional views. Read the [takeover proposal](docs/architecture/takeover.md) for how a rival could earn a challenge through migration, trade and jobs.
 
 ## [Game architecture · Panel-reviewed build plan](docs/architecture/README.md)
 

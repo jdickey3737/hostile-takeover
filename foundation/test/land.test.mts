@@ -7,14 +7,17 @@ test('the land comparison uses the same grid as the game and every entrance has 
   const study = landStudy()
   const html = readFileSync(new URL('../../Roads.html',import.meta.url),'utf8')
   assert.ok(html.includes(JSON.stringify(study)))
-  assert.equal(study.length,12)
+  assert.equal(study.length,24)
   for (const view of study) {
     const used = ({opening:75,infill:84,park:89,duplex:88} as Record<string,number>)[view.plan]
     const extra = {none:0,street:3,freeway:6}[view.corridor]
-    assert.equal(100-view.vacantLots,used+extra)
+    assert.equal(view.regionalAccess,study.indexOf(view)>=12)
+    assert.equal(view.width,12)
+    assert.equal(view.height,12)
+    assert.equal(144-view.vacantLots,used+extra+(view.regionalAccess?4:0))
     assert.equal(view.sites.every(s => s.connected),true)
     assert.equal(view.homes,view.plan==='opening'?9:view.plan==='duplex'?17:12)
     assert.equal(view.servicePlaces,45)
-    assert.equal(view.land!.buildings+view.land!.streets+view.land!.freeways,used+extra)
+    assert.equal(view.land!.buildings+view.land!.streets+view.land!.freeways,used+extra+(view.regionalAccess?4:0))
   }
 })

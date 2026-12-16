@@ -4,13 +4,13 @@ This implements parts of [Steps A and B](../docs/architecture/build-plan.md). It
 
 ## Follow a neighborhood through four rounds
 
-Run `node foundation/local/walkthrough.mts` from the repository root. This [scripted example](local/walkthrough.mts) uses four local 10×10 starting grids. Each begins with 30 residents in eight households, one empty home, 11 street cells and six developed sites. The towns have separate local coordinates. The shared world map comes later.
+Run `node foundation/local/walkthrough.mts` from the repository root. This [scripted example](local/walkthrough.mts) uses four local 12×12 starting grids. Each begins with 30 residents in eight households, one empty home, 11 street cells and six developed sites. The [regional map](core/region.mts) connects local coordinates to a shared highway network. Towns A and B both choose the optional connector on the first close. Each uses four local cells and one action. Its zero price is test data pending a balance decision.
 
-See the [land study](../docs/architecture/land.md) for footprint assumptions. Regenerate the embedded map data in `Roads.html` with `node foundation/local/update-study.mts` after changing the layouts. Existing edge-based saves and tests keep the original map format.
+See the [land study](../docs/architecture/land.md) for footprint assumptions. Regenerate the embedded regional and neighborhood data and [3D renderer](visual/town.mjs) in `Roads.html` with `node foundation/local/update-study.mts` after changing the layouts. Existing edge-based saves and tests keep the original map format.
 
 | Round | What happened in Town A | Usable homes | Residents | Available |
 | --- | --- | ---: | ---: | ---: |
-| 1 | The town signs a guarantee and builds duplexes without street access. A visitor shops here. | 9 | 30 | $25,752.00 |
+| 1 | The town connects to the region, signs a guarantee and builds duplexes without street access. A visitor shops here. | 9 | 30 | $25,752.00 |
 | 2 | A street connects eight homes. The visitor's household moves into one. The first shipment arrives in full. | 17 | 32 | $27,004.00 |
 | 3 | The town starts receiving the worker's wage tax. Six of ten export units ship. | 17 | 32 | $28,098.70 |
 | 4 | The last delivery fails. The remaining $550 reservation pays the penalty. | 17 | 32 | $27,903.40 |

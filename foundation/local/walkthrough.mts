@@ -14,10 +14,11 @@ export function walkthrough() {
   for (const [i,units] of [0,10,6,0].entries()) {
     const game = session(':memory:',opening)
     try {
-      const orders = i === 0 ? ['duplex','guarantee'] : i === 1 ? ['street'] : []
+      const orders = i === 0 ? ['duplex','guarantee','connect'] : i === 1 ? ['street'] : []
       const draft = game.preview('A',orders)
       game.submit('save',{kind:'save',seat:'A',revision:0,orders})
       game.submit('lock',{kind:'lock',seat:'A',revision:draft.revision,hash:draft.hash})
+      if (!i) game.submit('rival',{kind:'save',seat:'B',revision:0,orders:['connect']})
       game.submit('cutoff',{kind:'cutoff'})
       const hold = opening.holds?.find(h => h.account === 'town-A')
       const home = opening.households!.find(h => h.account === worker)!.home.seat
@@ -28,7 +29,7 @@ export function walkthrough() {
         moves:i === 1 ? [{household:worker,to:{seat:'A',building:'duplex',unit:0}}] : [],
         activity:{
           shifts:[{id:'work',worker,employer:'employer',home:'town-'+home,gross:3000,withheld:270}],
-          purchases:[{id:'groceries',buyer:worker,seller:'shop',destination:'town-A',price:2500,tax:200}]
+          purchases:[{id:'groceries',site:'market',buyer:worker,seller:'shop',destination:'town-A',price:2500,tax:200}]
         }
       })
       const state = game.inspect()

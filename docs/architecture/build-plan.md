@@ -1,6 +1,6 @@
 # Build decision · Prove a meaningful opening
 
-**Map experiment.** The [10×10 starting grid](land.md) replaces the 5×5 edge layout for the new walkthrough. Retain the original opening as a comparison. A street order can cover several cells. Its fixture price applies to the whole order.
+**Map experiment.** The [12×12 starting grid](land.md) replaces the 5×5 edge layout for the new walkthrough. Retain the original opening as a comparison. A street order can cover several cells. Its fixture price applies to the whole order.
 
 [Architecture](README.md) · [Simulation](simulation.md) · [Economy](economy.md) · [Player experience](player.md)
 
@@ -24,7 +24,7 @@ Build each step against the same rule contracts. No new service deployment befor
 
 ## Scope of A–C
 
-- **Setup.** Use four 10×10 neighborhoods, 15 clear squares between allotments, 30 people in eight households, one vacant home, a market hall awaiting a tenant, basic service center, 11 street cells and $30,000 in each treasury. Three actions per close. No forced spending. Seeded opponents submit legal orders against the same public opening view. Include two rival policies to vary the result without scripting who wins.
+- **Setup.** Use four 12×12 neighborhoods, six cells between allotments in the compact test or 15 for comparison, 30 people in eight households, one vacant home, a market hall awaiting a tenant, basic service center, 11 street cells and $30,000 in each treasury. Three actions per close. No forced spending. Seeded opponents submit legal orders against the same public opening view. Include two rival policies to vary the result without scripting who wins.
 - **Bounded economy.** Use one versioned four-round fixture with fixed prices, wages and jobs for this short experiment. Show the fixed 9% resident wage rate and 8% destination sales tax. Regional inflation and unemployment are future scenario parameters, not active controls here. Current income, essentials, grocery purchases, upkeep, taxes, contractual transfers and movement must reconcile from step A. Outside counterparties fund outside earnings and purchases. No business profit tax until costs exist.
 - **Round one.** Show one vacant home and an empty market. Offer “Make room for families” and “Attract a retailer” equally. Show a common preview, Save plan, Undo and Lock round. One connected duplex costs $1,800 plus $700 for a new shared street, adds $200 upkeep, provides eight separate homes and uses a 4×3 site. The opening service ceiling stays 45. A legal alternative is a retail guarantee costing $600 and one action. A player may do both with three actions, or neither. Ask what else the player gave up.
 - **Round two.** A successful operator opens the following round. Show who actually traded, who opens next and where one household bought groceries. A player can add the missing street to an idle building. Readiness and actual occupancy have distinct receipts.

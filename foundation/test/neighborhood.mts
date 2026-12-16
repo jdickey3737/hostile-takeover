@@ -1,3 +1,4 @@
+import { startingRegion } from '../core/region.mts'
 import { fixture } from './opening.mts'
 import { scaleLayout } from '../core/scale.mts'
 import type { Building, Neighborhood, Street } from '../core/neighborhood.mts'
@@ -48,15 +49,19 @@ export function neighborhoodOpening() {
 // Keep the same household and building IDs for comparisons with the edge map.
 export function roadOpening() {
   const opening = neighborhoodOpening()
-  opening.rules = 'road-cells-10x10-v1'
+  opening.rules = 'regional-12x12-v1'
+  opening.region = startingRegion()
   for (const seat of opening.seats) {
     const layout = scaleLayout()
     const map = seat.neighborhood!
     map.width = layout.width
     map.height = layout.height
     map.anchor = layout.anchor
+    map.gateway = layout.gateway
     map.streets = []
     map.roads = layout.roads
+    // Cost is deliberately unset in the balance model. Zero is test data.
+    seat.offers.push({id:'connect',project:layout.connector,actions:1,price:0,liability:0,recipient:'contractor'})
     for (const b of map.buildings) {
       const site = layout.buildings.find(s => s.id === b.id)!
       b.lots = site.lots

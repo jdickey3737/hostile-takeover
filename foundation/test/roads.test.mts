@@ -29,12 +29,12 @@ test('a freeway reserves both columns and does not provide front-door access', (
   assert.equal(wide.vacantLots,base.vacantLots-6)
   assert.equal(wide.land!.freeways,6)
   assert.equal(develop(map,[{...corridor,type:'street'}]).vacantLots,base.vacantLots-3)
-  assert.throws(() => develop(map,[corridor,{...extension,from:9,to:9}]),/reserved/)
-  assert.throws(() => develop(map,[{...corridor,from:7,to:27}]),/building/)
-  const isolated = develop(map,[duplex,{...extension,type:'freeway',from:8,to:28,axis:'vertical'}])
+  assert.throws(() => develop(map,[corridor,{...extension,from:11,to:11}]),/reserved/)
+  assert.throws(() => develop(map,[{...corridor,from:7,to:31}]),/building/)
+  const isolated = develop(map,[duplex,{...extension,type:'freeway',from:8,to:32,axis:'vertical'}])
   assert.equal(isolated.homes,9)
   assert.equal(develop(map,[duplex,extension]).homes,17)
-  assert.equal(connections(base,58)[0].to,68)
+  assert.equal(connections(base,68)[0].to,80)
 })
 
 test('overlaps fail before saving and both freeway columns survive the next opening', t => {
@@ -42,7 +42,7 @@ test('overlaps fail before saving and both freeway columns survive the next open
   const seat = opening.seats[0]
   const {corridor} = scaleLayout()
   seat.offers.push({id:'wide',actions:1,price:0,liability:0,project:corridor,recipient:'contractor'})
-  seat.offers.push({id:'conflict',actions:1,price:0,liability:0,project:{...corridor,type:'street',from:9,to:29},recipient:'contractor'})
+  seat.offers.push({id:'conflict',actions:1,price:0,liability:0,project:{...corridor,type:'street',from:11,to:35},recipient:'contractor'})
   const game = session(':memory:',opening)
   t.after(() => game.close())
   assert.throws(() => game.submit('bad',{kind:'save',seat:'A',orders:['wide','conflict'],revision:0}),/reserved/)
@@ -54,7 +54,7 @@ test('overlaps fail before saving and both freeway columns survive the next open
   game.submit('settle',{kind:'settle'})
   const report = game.report('A').construction!
   assert.deepEqual(report.land,{buildings:76,streets:12,freeways:6})
-  assert.equal(report.vacantLots,6)
+  assert.equal(report.vacantLots,50)
   const later = session(':memory:',nextOpening(game.inspect(),opening.seats,digest))
   t.after(() => later.close())
   assert.throws(() => later.preview('A',['conflict']),/reserved/)

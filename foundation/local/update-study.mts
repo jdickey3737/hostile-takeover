@@ -1,8 +1,17 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { landStudy } from './land.mts'
+import { startingRegion, competingFrontage } from '../core/region.mts'
 const file = new URL('../../Roads.html',import.meta.url)
-const source = readFileSync(file,'utf8')
-const data = '<script type="application/json" id="layouts">'+JSON.stringify(landStudy())+'</script>'
-const pattern = /<script type="application\/json" id="layouts">.*?<\/script>/
-if (!pattern.test(source)) throw new Error('Missing layout data')
-writeFileSync(file,source.replace(pattern,data))
+let source = readFileSync(file,'utf8')
+const renderer = readFileSync(new URL('../visual/town.mjs',import.meta.url),'utf8')
+function embed(id:string,text:string) {
+  const pattern = new RegExp('(<script [^>]*id="'+id+'">)[\\s\\S]*?</script>')
+  if (!pattern.test(source)) throw new Error('Missing '+id)
+  source=source.replace(pattern,(_,tag)=>tag+text+'</script>')
+}
+embed('layouts',JSON.stringify(landStudy()))
+embed('region',JSON.stringify([startingRegion(6),startingRegion(15),startingRegion(6,false),startingRegion(15,false)].map(region=>({
+  ...region, contested:competingFrontage(region,4)
+}))))
+embed('renderer','\n'+renderer.replace('export function renderTown','function renderTown'))
+writeFileSync(file,source)
