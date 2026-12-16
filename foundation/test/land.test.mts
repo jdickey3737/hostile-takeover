@@ -9,9 +9,9 @@ test('the land comparison uses the same grid as the game and every entrance has 
   assert.ok(html.includes(JSON.stringify(study)))
   assert.equal(study.length,12)
   for (const view of study) {
-    const used = ({opening:75,infill:84,park:91,duplex:90} as Record<string,number>)[view.plan]
-    const extra = {none:0,street:16,freeway:32}[view.corridor]
-    assert.equal(256-view.vacantLots,used+extra)
+    const used = ({opening:75,infill:84,park:89,duplex:88} as Record<string,number>)[view.plan]
+    const extra = {none:0,street:3,freeway:6}[view.corridor]
+    assert.equal(100-view.vacantLots,used+extra)
     assert.equal(view.sites.every(s => s.connected),true)
     assert.equal(view.homes,view.plan==='opening'?9:view.plan==='duplex'?17:12)
     assert.equal(view.servicePlaces,45)

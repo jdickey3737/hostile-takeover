@@ -20,29 +20,29 @@ test('both widths are direction independent and stay inside the grid', () => {
     {...road,from:-1},{...road,to:1.5}]) assert.throws(() => roadCells(grid,bad))
 })
 
-test('a freeway reserves both rows and does not provide front-door access', () => {
+test('a freeway reserves both columns and does not provide front-door access', () => {
   const map = roadOpening().seats[0].neighborhood!
   const {extension,corridor} = scaleLayout()
   const duplex = roadOpening().seats[0].offers.find(o => o.id === 'duplex')!.project!
   const base = develop(map,[])
   const wide = develop(map,[corridor])
-  assert.equal(wide.vacantLots,base.vacantLots-32)
-  assert.equal(wide.land!.freeways,32)
-  assert.equal(develop(map,[{...corridor,type:'street'}]).vacantLots,base.vacantLots-16)
-  assert.throws(() => develop(map,[corridor,{...extension,from:224,to:225}]),/reserved/)
-  assert.throws(() => develop(map,[{...corridor,from:48,to:63}]),/building/)
-  const isolated = develop(map,[duplex,{...extension,type:'freeway',from:124,to:127}])
+  assert.equal(wide.vacantLots,base.vacantLots-6)
+  assert.equal(wide.land!.freeways,6)
+  assert.equal(develop(map,[{...corridor,type:'street'}]).vacantLots,base.vacantLots-3)
+  assert.throws(() => develop(map,[corridor,{...extension,from:9,to:9}]),/reserved/)
+  assert.throws(() => develop(map,[{...corridor,from:7,to:27}]),/building/)
+  const isolated = develop(map,[duplex,{...extension,type:'freeway',from:8,to:28,axis:'vertical'}])
   assert.equal(isolated.homes,9)
   assert.equal(develop(map,[duplex,extension]).homes,17)
-  assert.equal(connections(base,124)[0].to,123)
+  assert.equal(connections(base,58)[0].to,68)
 })
 
-test('overlaps fail before saving and both freeway rows survive the next opening', t => {
+test('overlaps fail before saving and both freeway columns survive the next opening', t => {
   const opening = roadOpening()
   const seat = opening.seats[0]
   const {corridor} = scaleLayout()
   seat.offers.push({id:'wide',actions:1,price:0,liability:0,project:corridor,recipient:'contractor'})
-  seat.offers.push({id:'conflict',actions:1,price:0,liability:0,project:{...corridor,type:'street',from:225,to:227},recipient:'contractor'})
+  seat.offers.push({id:'conflict',actions:1,price:0,liability:0,project:{...corridor,type:'street',from:9,to:29},recipient:'contractor'})
   const game = session(':memory:',opening)
   t.after(() => game.close())
   assert.throws(() => game.submit('bad',{kind:'save',seat:'A',orders:['wide','conflict'],revision:0}),/reserved/)
@@ -53,8 +53,8 @@ test('overlaps fail before saving and both freeway rows survive the next opening
   game.submit('freeze',{kind:'cutoff'})
   game.submit('settle',{kind:'settle'})
   const report = game.report('A').construction!
-  assert.deepEqual(report.land,{buildings:76,streets:14,freeways:32})
-  assert.equal(report.vacantLots,134)
+  assert.deepEqual(report.land,{buildings:76,streets:12,freeways:6})
+  assert.equal(report.vacantLots,6)
   const later = session(':memory:',nextOpening(game.inspect(),opening.seats,digest))
   t.after(() => later.close())
   assert.throws(() => later.preview('A',['conflict']),/reserved/)

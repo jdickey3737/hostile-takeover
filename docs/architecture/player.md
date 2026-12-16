@@ -1,6 +1,6 @@
 # From neighborhood to region
 
-**Road layout update.** The [land study](land.md) supersedes the edge-based street examples below for new maps. A regular street occupies one cell across and a freeway occupies two. Grid dimensions and building sizes are under test.
+**Road layout update.** The [10×10 starting grid](land.md) supersedes the edge-based street examples below for new maps. A regular street occupies one cell across and a freeway occupies two. Building sizes are under test.
 
 [Architecture home](README.md) · [Simulation contracts](simulation.md) · [Economy](economy.md)
 
@@ -32,7 +32,7 @@ Build a place people choose. Meet a victory profile
 for three straight rounds to contend for the title.
                                              See how to win
 
-[ 5×5 neighborhood with six developed lots and streets ]
+[ 10×10 neighborhood with six developed sites and streets ]
 
 One vacant home                         Make room for families
 Market hall awaiting a tenant           Attract a business
@@ -45,9 +45,9 @@ Show a dash for income before the first close. A clearly labeled forecast is opt
 
 ### A two-action building flow
 
-1. Tap H26. Show legal footprints and access. The initial neighborhood has three blocks of single homes, one market hall, one service center and town hall. The other 19 lots are empty.
-2. Choose duplexes. If disconnected, offer **Show connections** with adjacent valid edges and, from D when unlocked, transit alternatives. A street is a line and a lot is a surface. Give them distinct controls. Offer cardinal direction buttons, keyboard arrows, one map tab stop and a route back to the plan. Aim for 44-pixel touch targets.
-3. Preview a connected street between G26 and H26 plus duplexes on H26. Using opening prototype prices, show two actions, one lot, $2,500 now, $200 added upkeep per round before modifiers. Label eight new homes with up to three people each. Show current and planned housing 36 → 60, travel 40 → 80 and basic services 45 → 45. “A second center would be needed for resident 46.” Show no projected arrivals as guaranteed.
+1. Tap H26. Show legal footprints and access. The initial neighborhood has three blocks of single homes, one market hall, one service center and town hall. Eleven street cells leave 25 open cells.
+2. Choose duplexes. If disconnected, offer **Show connections** with adjacent valid edges and, from D when unlocked, transit alternatives. Each street segment reserves its own cells. Give them distinct controls. Offer cardinal direction buttons, keyboard arrows, one map tab stop and a route back to the plan. Aim for 44-pixel touch targets.
+3. Preview a connected street between G26 and H26 plus duplexes on H26. Using opening prototype prices, show two actions, 12 building cells and one new street cell, $2,500 now, $200 added upkeep per round before modifiers. Label eight new homes with up to three people each. Show current and planned housing 36 → 60, travel 40 → 80 and basic services 45 → 45. “A second center would be needed for resident 46.” Show no projected arrivals as guaranteed.
 4. Confirm the pair or modify the plan. Undoing the street leaves the duplex order visible with an access warning. A player can accept the risk of paying upkeep for an idle building. A duplicate reservation or physically impossible placement is invalid.
 5. At close show what opened, actual arrivals and the next binding constraint. “Four spare places inside occupied homes” differs from “One vacant home for up to four.” A household needs one suitable vacant unit.
 
@@ -92,7 +92,7 @@ At 30 residents show the budget and a short staff roster. Reveal the organizatio
 
 ## Growth without a mandatory checklist
 
-The starting 5×5 protection, plot ownership, service areas and jurisdiction are separate. Keep 15 clear squares between founding allotments in the baseline. Compare the prototype's full-grid restriction with a proposed alternative where an adjacent purchase becomes more affordable as the home territory strengthens. Display a quote with land price, connection cost, added overhead and any weak-capacity premium. Model limited reach, cash, administration, desirability and service continuity. Avoid a hidden readiness gate or an arbitrary demand to fill every lot.
+The starting 10×10 protection, plot ownership, service areas and jurisdiction are separate. Keep 15 clear squares between founding allotments in the baseline. Compare the prototype's full-grid restriction with a proposed alternative where an adjacent purchase becomes more affordable as the home territory strengthens. Display a quote with land price, connection cost, added overhead and any weak-capacity premium. Model limited reach, cash, administration, desirability and service continuity. Avoid a hidden readiness gate or an arbitrary demand to fill every lot.
 
 **A takeover is a restructuring decision.** A due-diligence view lists known debt, contracts, employees, residents, service deficits, cash, assets and unknowns before acceptance. A purchase may transfer a building without transferring jurisdiction. Influence can earn a negotiation opportunity. The basis for transferring control must be disclosed, agreed or resolved under the published nonviolent rules. Never silently count a rival's residents as one's own.
 

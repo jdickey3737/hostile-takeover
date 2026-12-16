@@ -48,7 +48,7 @@ export function neighborhoodOpening() {
 // Keep the same household and building IDs for comparisons with the edge map.
 export function roadOpening() {
   const opening = neighborhoodOpening()
-  opening.rules = 'road-cells-v1'
+  opening.rules = 'road-cells-10x10-v1'
   for (const seat of opening.seats) {
     const layout = scaleLayout()
     const map = seat.neighborhood!

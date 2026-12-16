@@ -6,9 +6,9 @@ import type { Project } from '../core/neighborhood.mts'
 export function landStudy() {
   const layout = scaleLayout()
   const seat = roadOpening().seats[0]
-  const infill = building('infill',106,{type:'homes',homes:3,placesPerHome:4,
-    lots:[74,75,76,90,91,92,106,107,108]})
-  const park = building('park',109,{lots:[93,94,109,110]})
+  const infill = building('infill',layout.infill.entrance,{type:'homes',homes:3,placesPerHome:4,
+    lots:layout.infill.lots})
+  const park = building('park',layout.park.entrance,{lots:layout.park.lots})
   const plans:Record<string,Project[]> = {
     opening:[],
     infill:[infill],

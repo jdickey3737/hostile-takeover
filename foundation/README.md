@@ -4,7 +4,7 @@ This implements parts of [Steps A and B](../docs/architecture/build-plan.md). It
 
 ## Follow a neighborhood through four rounds
 
-Run `node foundation/local/walkthrough.mts` from the repository root. This [scripted example](local/walkthrough.mts) uses four local 16×16 trial grids. Each begins with 30 residents in eight households, one empty home, 11 street cells and six developed sites. The towns have separate local coordinates. The shared world map comes later.
+Run `node foundation/local/walkthrough.mts` from the repository root. This [scripted example](local/walkthrough.mts) uses four local 10×10 starting grids. Each begins with 30 residents in eight households, one empty home, 11 street cells and six developed sites. The towns have separate local coordinates. The shared world map comes later.
 
 See the [land study](../docs/architecture/land.md) for footprint assumptions. Regenerate the embedded map data in `Roads.html` with `node foundation/local/update-study.mts` after changing the layouts. Existing edge-based saves and tests keep the original map format.
 
