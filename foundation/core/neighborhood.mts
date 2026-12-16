@@ -9,7 +9,7 @@ export type Building = {
   homes:number; placesPerHome:number; servicePlaces:number; upkeep:number
 }
 export type Ramp = {kind:'ramp'; side:'west'|'east'}
-export type Project = Street | Road | Building | Ramp
+export type Project = Street | Road | Building | Ramp | {kind:'streetPlan';cells:number[]}
 export type Neighborhood = {
   width:number; height:number; anchor:number; streets:Street[]; buildings:Building[]
   upkeepRecipient?:string
@@ -53,6 +53,10 @@ export function develop(base: Neighborhood, projects: Project[]) {
     throw new Error('Invalid neighborhood')
   for (const p of structuredClone(projects)) {
     if (p.kind === 'street') map.streets.push(p)
+    else if (p.kind === 'streetPlan' && map.roads) {
+      if (!p.cells.length) throw Error('Empty street plan')
+      for (const cell of p.cells) map.roads.push({kind:'road',type:'street',axis:'horizontal',from:cell,to:cell})
+    }
     else if (p.kind === 'road' && map.roads) map.roads.push(p)
     else if (p.kind === 'ramp') {
       if (map.ramp) throw new Error('Only one ramp pair fits this approach')

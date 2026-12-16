@@ -151,3 +151,21 @@ test('each starter has one reachable storefront and reservations prevent double 
     assert.equal(marketStatus(closeMonth(leased,[],9)).status,'Co-op')
   }
 })
+
+test('street plans bill once per cell, allow bends and separate branches in one action',()=>{
+  const start=startGame(42)
+  const orders=['street@68,80,81,82,95','connect','ramp-east']
+  const p=draft(start,orders)
+  assert.equal(p.chosen.length,3)
+  assert.equal(p.chosen[0].price,350000)
+  assert.equal(p.live.vacantLots,60)
+  for(const i of [68,80,81,82])assert.ok(p.live.access.includes(i))
+  assert.ok(!p.live.access.includes(95))
+  const next=closeMonth(start,orders,9)
+  assert.equal(next.history[0].projects,485000)
+  assert.ok(draft(next,['street@83']).live.access.includes(95))
+  assert.throws(()=>draft(next,['street@80']))
+  assert.equal(draft(start,['street@80:0']).cost,70000)
+  for(const bad of ['80,80','80,99','81,144','80,','80,81,82,83,84','0,1','80,81,','80,81,82,83,94,95,106,107,118,119,130,131'])
+    assert.throws(()=>draft(start,['street@'+bad]))
+})

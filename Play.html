@@ -46,6 +46,9 @@ dialog.placing{width:min(96vw,590px);max-height:96dvh;padding:14px}
 .choice svg{width:31%;flex:none;border-radius:5px}.choice small{margin-top:3px}.choice[aria-pressed=true] small{color:#e5f3ed}
 #goals{width:100%;color:#12534a}dialog .ledger b{text-align:right}
 #marketInfo{background:transparent;border:none;color:#12534a;padding:0;text-decoration:underline;text-underline-offset:3px;min-height:32px;font-size:13px}
+#list [data-site="street"]{border-radius:9px;border:1px solid #ced6d2;padding:10px 12px;background:white;color:inherit}
+#list [data-site="street"][aria-pressed=true]{background:#13564b;color:white}
+#list [data-id="street"]{font-size:13px;text-align:center;color:#98352b;margin-top:3px}
 </style>
 <header><strong>HOSTILE TAKEOVER</strong><div class="line"><button id="help">How to play</button><button id="reset">Restart</button></div></header>
 <main>
@@ -268,6 +271,10 @@ function develop(base              , projects           ) {
     throw new Error('Invalid neighborhood')
   for (const p of structuredClone(projects)) {
     if (p.kind === 'street') map.streets.push(p)
+    else if (p.kind === 'streetPlan' && map.roads) {
+      if (!p.cells.length) throw Error('Empty street plan')
+      for (const cell of p.cells) map.roads.push({kind:'road',type:'street',axis:'horizontal',from:cell,to:cell})
+    }
     else if (p.kind === 'road' && map.roads) map.roads.push(p)
     else if (p.kind === 'ramp') {
       if (map.ramp) throw new Error('Only one ramp pair fits this approach')
@@ -1248,6 +1255,13 @@ function positionProject(project        ,cell       ,rotation       )         {
 
 function placedOrder(order      ,token       )      {
   if(token===order.id)return order
+  if(order.id==='street'&&token.startsWith('street@')&&!token.includes(':')){
+    const cells=token.slice(7).split(',').map(Number).sort((a,b)=>a-b)
+    if(!cells.length||new Set(cells).size!==cells.length||token!=='street@'+cells.join(',')||
+       cells.some(i=>!Number.isInteger(i)||i<0||i>=board.width*board.height||approachCells.includes(i)))
+      throw Error('Invalid street cells')
+    return {...order,price:order.price*cells.length,project:{kind:'streetPlan',cells}}
+  }
   const match=/^([a-z]+)@(0|[1-9]\d{0,2}):([0-3])$/.exec(token)
   if(!match||match[1]!==order.id||!movable(order.id)||!order.project)throw Error('Invalid placement')
   const project=positionProject(order.project,+match[2],+match[3])
@@ -1324,7 +1338,7 @@ function options(g     ,i=0)        {
       building('infill',layout.infill.entrance,{lots:layout.infill.lots,type:'homes',homes:3,placesPerHome:4,upkeep:8500}))
   }
   if(!has('duplex'))add('duplex','Build four duplexes','Eight homes for up to three each. $200 monthly upkeep.',1800,3)
-  add('street','Extend a street','Connect an entrance to the street network.',700,1)
+  add('street','Extend street','Tap or drag across cells. Plan multiple streets in one action.',700,1)
   if(!has('park'))add('park','Create a park','Attract families and outings. $170 monthly upkeep.',1900,2,
     building('park',layout.park.entrance,{lots:layout.park.lots,upkeep:17000}))
   if(!map.roads .some(r=>r.from===layout.connector.from))add('connect','Build access road','Uses four cells. A separate ramp opens travel.',700,1)
@@ -1982,14 +1996,13 @@ function placeSite(id){
  const others=save.orders.filter(t=>t!==original)
  const p=draft(game,others),d=p.reserved
  const occupied=new Set([...approachCells,...d.map.buildings.flatMap(b=>b.lots),...d.map.roads.flatMap(r=>roadCells(layout,r))])
- const building=order.project.kind==='building'
  const template=footprint(order.project),base=template.cells[0]
  const w=template.cells.filter(i=>Math.floor(i/12)===Math.floor(base/12)).length,h=template.cells.length/w
  let cell=base,rotation=0,proposal
  function preview(at,r){
   const project=positionProject(order.project,at,r)
   const f=footprint(project),blocked=f.cells.filter(i=>occupied.has(i))
-  const entry=building?project.entrance:at
+  const entry=project.entrance
   const connected=neighbors(d.map,entry).some(a=>d.access.includes(a.to))
   return {f,blocked,entry,connected}
  }
@@ -1997,7 +2010,7 @@ function placeSite(id){
  if(original?.includes('@'))[cell,rotation]=original.split('@')[1].split(':').map(Number)
  else if(!original){
   let best=-1
-  for(let r=0;r<(building?4:1);r++)for(let i=0;i<144;i++){
+  for(let r=0;r<4;r++)for(let i=0;i<144;i++){
    if(i%12+(r%2?h:w)>12||Math.floor(i/12)+(r%2?w:h)>12)continue
    const a=preview(i,r)
    if(a.blocked.length)continue
@@ -2006,9 +2019,9 @@ function placeSite(id){
   }
  }
  const pending=[...game.towns[0].work,...p.chosen.filter(o=>o.project).map(o=>({id:o.id,due:game.opening.turn+o.months-1}))]
- const markup='<div class="row"><b id="dimensions"></b>'+(building?'<button id="spin" title="Rotate clockwise (R)">↻ Rotate</button>':'')+'</div>'+
+ const markup='<div class="row"><b id="dimensions"></b>'+'<button id="spin" title="Rotate clockwise (R)">↻ Rotate</button>'+'</div>'+
   '<svg id="plot" tabindex="0" role="group" aria-label="Placement grid. Move with arrow keys, rotate with R." viewBox="-37 -37 640 640">'+axes()+grid(d,pending,marketText())+'<g id="ghost"></g></svg>'+
-  (building?'<p>Drag to move or tap to set the top-left corner. The dot marks the entrance.':'<p>Tap to place a street. Connect it to the entrance dot.')+'</p><div id="fit" role="status"></div>'
+  '<p>Drag to move or tap to set the top-left corner. The dot marks the entrance.'+'</p><div id="fit" role="status"></div>'
  dialog(order.name,markup,original?'Update plan':'Plan · '+cashText(order.price),()=>{
   draft(game,proposal);save.orders=proposal;render()
  },'Cancel')
@@ -2030,26 +2043,22 @@ function placeSite(id){
   $('ghost').innerHTML=f.cells.map(i=>{
     const c=blocked.includes(i)?'#bc221b':tone
     return '<rect x="'+(i%12*50+2)+'" y="'+(Math.floor(i/12)*50+2)+'" width="46" height="46" rx="4" stroke="'+c+'" stroke-width="4" fill="'+c+'" fill-opacity=".52"/>'
-  }).join('')+(building?circle(entry%12*50+25,Math.floor(entry/12)*50+25,15,'white')+circle(entry%12*50+25,Math.floor(entry/12)*50+25,9,tone):'')
+  }).join('')+circle(entry%12*50+25,Math.floor(entry/12)*50+25,15,'white')+circle(entry%12*50+25,Math.floor(entry/12)*50+25,9,tone)
   $('fit').style.color=issue?'#a42c20':tone
-  $('fit').textContent=issue||(connected?'Connected to the street network.':building?'Idle until a street reaches the dot. Upkeep still applies.':'This street is isolated. Extend it to the network.')
+  $('fit').textContent=issue||(connected?'Connected to the street network.':'Idle until a street reaches the dot. Upkeep still applies.')
  }
  function spin(){update(cell%12,Math.floor(cell/12),(rotation+1)%4)}
- if(building)$('spin').onclick=spin
+ $('spin').onclick=spin
  $('modal').onkeydown=e=>{
   const delta={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key]
   if(e.ctrlKey||e.altKey||e.metaKey)return
   if(delta){e.preventDefault();update(cell%12+delta[0],Math.floor(cell/12)+delta[1],rotation)}
-  else if(building&&e.key.toLowerCase()==='r'){e.preventDefault();spin()}
- }
- function point(e){
-  const a=new DOMPoint(e.clientX,e.clientY).matrixTransform(plot.getScreenCTM().inverse())
-  return [Math.floor(a.x/50),Math.floor(a.y/50)]
+  else if(e.key.toLowerCase()==='r'){e.preventDefault();spin()}
  }
  let dx=0,dy=0
  plot.onpointerdown=e=>{
   if(e.button!==0||!e.isPrimary)return
-  const [x,y]=point(e)
+  const [x,y]=plotPoint(plot,e)
   if(x<0||x>11||y<0||y>11)return
   plot.setPointerCapture(e.pointerId)
   const inside=preview(cell,rotation).f.cells.includes(x+y*12)
@@ -2058,7 +2067,7 @@ function placeSite(id){
  }
  plot.onpointermove=e=>{
   if(plot.hasPointerCapture(e.pointerId)){
-   const [x,y]=point(e)
+   const [x,y]=plotPoint(plot,e)
    update(x-dx,y-dy,rotation)
   }
  }
@@ -2125,6 +2134,80 @@ function inspectMarket(){
   line('Storefront · '+f.size,marketText())+line('Street access',a.connected?'Connected':'Missing')+'<p>'+tip+'</p>','Done')
 }
 
+function plotPoint(plot,e){
+ const a=new DOMPoint(e.clientX,e.clientY).matrixTransform(plot.getScreenCTM().inverse())
+ return [Math.floor(a.x/50),Math.floor(a.y/50)]
+}
+
+function drawStreets(){
+ const original=queued('street'),order=options(game).find(o=>o.id==='street')
+ const others=save.orders.filter(t=>t!==original)
+ const p=draft(game,others),d=p.reserved
+ const selected=new Set(original?footprint(placedOrder(order,original).project).cells:[])
+ const taken=new Set([...approachCells,...d.map.buildings.flatMap(b=>b.lots),...d.map.roads.flatMap(r=>roadCells(layout,r))])
+ const pending=[...game.towns[0].work,...p.chosen.filter(o=>o.project).map(o=>({id:o.id,due:game.opening.turn+o.months-1}))]
+ let proposal,cursor=null,erase=false
+ dialog('Extend street','<div class="row"><b id="dimensions"></b><button id="clearCells">Clear</button></div>'+
+  '<svg id="plot" tabindex="0" role="group" aria-label="Street grid. Arrow keys move, Space toggles a cell." viewBox="-37 -37 640 640">'+
+  axes()+grid(d,pending,marketText())+'<g id="ghost"></g></svg>'+
+  '<p>Tap or drag to add cells. Start on a selected cell to erase. '+cashText(order.price)+' per cell · 1 action.</p><div id="fit" role="status"></div>',
+  'Plan street',()=>{draft(game,proposal);save.orders=proposal;render()},'Cancel')
+ $('modal').classList.add('placing')
+ const plot=$('plot')
+ function paint(blocked=false){
+  const cells=[...selected].sort((a,b)=>a-b),n=cells.length,total=n*order.price
+  const token='street@'+cells.join(',')
+  proposal=original?save.orders.map(t=>t===original?token:t):[...others,token]
+  let error='',access=[]
+  if(n)try{access=draft(game,proposal).reserved.access}catch(e){error=e.message}
+  const isolated=cells.filter(i=>!access.includes(i)).length
+  $('dimensions').textContent=n+(n===1?' cell':' cells')+' · '+cashText(total)
+  $('clearCells').disabled=!n
+  $('accept').disabled=!n||!!error
+  $('accept').textContent=original?'Update streets':'Plan streets'
+  $('ghost').innerHTML=cells.map(i=>{
+    const x=i%12*50,y=Math.floor(i/12)*50
+    return rect(x+2,y+2,46,46,error?'#ad3927':access.includes(i)?'#007762':'#ac650e',6)+circle(x+25,y+25,5,'white')
+  }).join('')+(cursor===null?'':'<rect x="'+(cursor%12*50+3)+'" y="'+(Math.floor(cursor/12)*50+3)+'" width="44" height="44" stroke="'+(blocked?'#bf2c24':'#132e35')+'" stroke-width="5" fill="none"/>')
+  $('fit').style.color=error||blocked?'#a42c20':isolated?'#975008':'#006556'
+  $('fit').textContent=error||(blocked?'Occupied or reserved. Only open cells are added.':!n?'Choose open cells anywhere on the grid.':isolated?isolated+' isolated. Join amber cells to a connected street.':'All selected cells connect to the street network.')
+ }
+ function mark(i){
+  if(!taken.has(i)){if(erase)selected.delete(i);else selected.add(i)}
+ }
+ $('clearCells').onclick=()=>{selected.clear();cursor=null;paint()}
+ plot.onpointerdown=e=>{
+  if(e.button!==0||!e.isPrimary)return
+  const [x,y]=plotPoint(plot,e)
+  if(x<0||x>11||y<0||y>11)return
+  plot.setPointerCapture(e.pointerId)
+  cursor=x+12*y;erase=selected.has(cursor);mark(cursor);paint(taken.has(cursor))
+ }
+ plot.onpointermove=e=>{
+  if(!plot.hasPointerCapture(e.pointerId))return
+  const [x,y]=plotPoint(plot,e)
+  if(x<0||x>11||y<0||y>11||cursor===x+12*y)return
+  // Fill gaps between pointer samples with edge-sharing cells, including at bends.
+  let a=cursor%12,b=Math.floor(cursor/12)
+  while(a!==x||b!==y){
+   if(Math.abs(x-a)>=Math.abs(y-b))a+=Math.sign(x-a)
+   else b+=Math.sign(y-b)
+   cursor=a+12*b;mark(cursor)
+  }
+  paint(taken.has(cursor))
+ }
+ plot.onkeydown=e=>{
+  const dir={ArrowUp:'north',ArrowDown:'south',ArrowLeft:'west',ArrowRight:'east'}[e.key]
+  if(!dir&&e.key!==' ')return
+  e.preventDefault()
+  cursor??=layout.extension.from
+  if(dir)cursor=neighbors(d.map,cursor).find(a=>a.direction===dir)?.to??cursor
+  else{erase=selected.has(cursor);mark(cursor)}
+  paint(taken.has(cursor))
+ }
+ paint();plot.focus({preventScroll:true})
+}
+
 const $=id=>document.getElementById(id)
 const cashText=n=>(n<0?'−':'')+'$'+(Math.abs(n)/100).toLocaleString('en-US')
 const line=(a,b)=>'<div class="row"><span>'+a+'</span><b>'+b+'</b></div>'
@@ -2170,6 +2253,10 @@ $('accept').onclick=()=>{const f=callback;$('modal').close();if(f)f()}
 function notice(text){dialog('Check your plan','<p>'+text+'</p>','OK')}
 function footprint(project){
  if(!project||project.kind==='ramp')return null
+ if(project.kind==='streetPlan'){
+  const cells=project.cells
+  return {cells,size:cells.length+(cells.length===1?' cell':' cells'),range:cells.map(i=>String.fromCharCode(65+i%12)+(1+Math.floor(i/12))).join(', ')}
+ }
  const cells=project.kind==='building'?project.lots:roadCells(layout,project)
  const xs=cells.map(i=>i%layout.width),ys=cells.map(i=>Math.floor(i/layout.width))
  const left=Math.min(...xs),top=Math.min(...ys),right=Math.max(...xs),bottom=Math.max(...ys)
@@ -2186,6 +2273,7 @@ function axes(){
  return s
 }
 function inspectFootprint(id){
+ if(id==='street')return drawStreets()
  if(movable(id))return placeSite(id)
  const order=options(game).find(o=>o.id===id),f=footprint(order.project)
  const selected=save.orders.includes(id)
@@ -2317,7 +2405,13 @@ function render(){
     else if(p.free<a.price)why='Keep enough cash for bills and guarantees.'
    }else if(!selected)try{draft(game,[...save.orders,a.id])}catch(e){why=e.message}
    const time=a.id==='guarantee'?'Bid now':a.id==='challenge-C'?'Ends month '+(m+2):a.id==='cool'?'This month':'Finishes month '+(m+a.months-1)
-   const fit=footprint(selected?p.chosen.find(o=>o.id===a.id).project:a.project)
+   const current=selected?p.chosen.find(o=>o.id===a.id):a
+   const fit=footprint(current.project)
+   if(a.id==='street'){
+    const n=selected?fit.cells.length:0
+    return '<div class="option"><button type="button" data-site="street" '+(why?'disabled':'')+' aria-pressed="'+selected+'"><div class="line"><span>+ Extend street</span><span>'+cashText(current.price)+(selected?'':' / cell')+'</span></div><small>'+(why||(selected?n+(n===1?' cell':' cells')+' planned · Tap to add or edit streets':'1 cell wide · '+a.detail))+'</small></button>'+
+     (selected?'<button type="button" data-id="street">Remove street plan</button>':'')+'</div>'
+   }
    const show=fit?'<button type="button" data-site="'+a.id+'"><b>'+fit.size+'</b>'+(!place||selected?' · '+fit.range:'')+' <span>'+(place?(selected?'Edit site':'Choose site'):'Show on grid')+' ↗</span></button>':''
    const storefront=['guarantee','coop'].includes(a.id)?'<small>✓ Market Hall '+address+' · 1 available storefront · Street connected</small>':''
    return '<div class="option"><button type="button" data-id="'+a.id+'" aria-pressed="'+selected+'" '+(why?'disabled':'')+'><div class="line"><span>'+(selected?'Remove · ':'+ ')+a.name+'</span><span>'+cashText(a.price)+'</span></div><small>'+time+' · '+(why||a.detail)+'</small>'+storefront+'</button>'+show+'</div>'

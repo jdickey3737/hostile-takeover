@@ -46,6 +46,13 @@ export function positionProject(project:Project,cell:number,rotation:number):Pro
 
 export function placedOrder(order:Order,token:string):Order{
   if(token===order.id)return order
+  if(order.id==='street'&&token.startsWith('street@')&&!token.includes(':')){
+    const cells=token.slice(7).split(',').map(Number).sort((a,b)=>a-b)
+    if(!cells.length||new Set(cells).size!==cells.length||token!=='street@'+cells.join(',')||
+       cells.some(i=>!Number.isInteger(i)||i<0||i>=board.width*board.height||approachCells.includes(i)))
+      throw Error('Invalid street cells')
+    return {...order,price:order.price*cells.length,project:{kind:'streetPlan',cells}}
+  }
   const match=/^([a-z]+)@(0|[1-9]\d{0,2}):([0-3])$/.exec(token)
   if(!match||match[1]!==order.id||!movable(order.id)||!order.project)throw Error('Invalid placement')
   const project=positionProject(order.project,+match[2],+match[3])

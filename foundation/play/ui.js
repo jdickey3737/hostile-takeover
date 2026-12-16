@@ -43,6 +43,10 @@ $('accept').onclick=()=>{const f=callback;$('modal').close();if(f)f()}
 function notice(text){dialog('Check your plan','<p>'+text+'</p>','OK')}
 function footprint(project){
  if(!project||project.kind==='ramp')return null
+ if(project.kind==='streetPlan'){
+  const cells=project.cells
+  return {cells,size:cells.length+(cells.length===1?' cell':' cells'),range:cells.map(i=>String.fromCharCode(65+i%12)+(1+Math.floor(i/12))).join(', ')}
+ }
  const cells=project.kind==='building'?project.lots:roadCells(layout,project)
  const xs=cells.map(i=>i%layout.width),ys=cells.map(i=>Math.floor(i/layout.width))
  const left=Math.min(...xs),top=Math.min(...ys),right=Math.max(...xs),bottom=Math.max(...ys)
@@ -59,6 +63,7 @@ function axes(){
  return s
 }
 function inspectFootprint(id){
+ if(id==='street')return drawStreets()
  if(movable(id))return placeSite(id)
  const order=options(game).find(o=>o.id===id),f=footprint(order.project)
  const selected=save.orders.includes(id)
@@ -190,7 +195,13 @@ function render(){
     else if(p.free<a.price)why='Keep enough cash for bills and guarantees.'
    }else if(!selected)try{draft(game,[...save.orders,a.id])}catch(e){why=e.message}
    const time=a.id==='guarantee'?'Bid now':a.id==='challenge-C'?'Ends month '+(m+2):a.id==='cool'?'This month':'Finishes month '+(m+a.months-1)
-   const fit=footprint(selected?p.chosen.find(o=>o.id===a.id).project:a.project)
+   const current=selected?p.chosen.find(o=>o.id===a.id):a
+   const fit=footprint(current.project)
+   if(a.id==='street'){
+    const n=selected?fit.cells.length:0
+    return '<div class="option"><button type="button" data-site="street" '+(why?'disabled':'')+' aria-pressed="'+selected+'"><div class="line"><span>+ Extend street</span><span>'+cashText(current.price)+(selected?'':' / cell')+'</span></div><small>'+(why||(selected?n+(n===1?' cell':' cells')+' planned · Tap to add or edit streets':'1 cell wide · '+a.detail))+'</small></button>'+
+     (selected?'<button type="button" data-id="street">Remove street plan</button>':'')+'</div>'
+   }
    const show=fit?'<button type="button" data-site="'+a.id+'"><b>'+fit.size+'</b>'+(!place||selected?' · '+fit.range:'')+' <span>'+(place?(selected?'Edit site':'Choose site'):'Show on grid')+' ↗</span></button>':''
    const storefront=['guarantee','coop'].includes(a.id)?'<small>✓ Market Hall '+address+' · 1 available storefront · Street connected</small>':''
    return '<div class="option"><button type="button" data-id="'+a.id+'" aria-pressed="'+selected+'" '+(why?'disabled':'')+'><div class="line"><span>'+(selected?'Remove · ':'+ ')+a.name+'</span><span>'+cashText(a.price)+'</span></div><small>'+time+' · '+(why||a.detail)+'</small>'+storefront+'</button>'+show+'</div>'
