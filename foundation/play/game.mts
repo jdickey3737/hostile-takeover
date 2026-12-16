@@ -89,7 +89,7 @@ export function options(g:Game,i=0):Order[]{
   if(m===3&&(!fresh||develop(map,[]).sites.some(s=>s.id==='services'&&s.connected)))add('cool','Open cooling center','Heat wave only. Pay even if no one visits.',1200,1)
   if(i===0&&m<=lastChallenge(g)&&!g.opening.challenges?.length&&!g.history.some(h=>h.orders.includes('challenge-C')))
     add('challenge-C','Challenge Northgate','Fund three months of access. Requires an open ramp. A tie loses the fee.',6000,1)
-  if(fresh&&m<=2)return offered.filter(o=>o.id==='street'||m===2&&['infill','market'].includes(o.id))
+  if(fresh&&m<=2)return offered.filter(o=>o.id==='street'||o.id==='infill'||(m===2&&o.id==='market'))
   return offered
 }
 export function draft(g:Game,orders:string[],i=0){

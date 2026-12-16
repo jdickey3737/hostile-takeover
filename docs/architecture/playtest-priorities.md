@@ -19,7 +19,7 @@ The first test exposed unclear prices, repeated taps deleting plans, difficulty 
 
 - A zero-resident town has no property-tax base. Test the proposed 5–10% operating margin **after first occupancy**, and measure how many months the initial treasury can fund before then. Keep one-time projects, deposits and guarantees separate from operating income.
 - The park trial uses $150 per street cell, $9,000 cash and reduced overhead. Treat those as experimental values. The old $700 street and 30-resident scenario remain useful comparisons. Avoid repricing every asset in the same test.
-- One street order in month one, two orders in month two and three thereafter teach planning. The gate at D7 is a tutorial constraint. Try more entrance options if players read it as a required city design.
+- The first two months allow two orders each. Homes and streets open together, Market Hall follows in month two, and the full three-action menu opens in month three. The gate at D7 is a tutorial constraint. Try more entrance options if players read it as a required city design.
 - A park supplies a common landmark. The starter allowance of 12 service places stands in for basic coverage. Later, evaluate clinics and fire stations by travel time and capacity, with administration shared at the municipal level.
 - Keep simultaneous resolution and one authoritative ledger. Show certain costs and prerequisites before settlement. Reveal demand, migration and rival decisions afterward. Generated stories can describe recorded results without deciding them.
 

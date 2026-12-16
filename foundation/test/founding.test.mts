@@ -13,9 +13,9 @@ test('a new town has a park and no phantom streets, population, income or tenant
   assert.equal(progress(g,[]).residents,0)
   assert.equal(activityNow(g).occupied,0)
   assert.equal(marketStatus(g).available,false)
-  assert.deepEqual(options(g).map(a=>a.id),['street'])
-  assert.equal(actionLimit(g),1)
-  assert.throws(()=>draft(g,['infill@60:3']))
+  assert.deepEqual(options(g).map(a=>a.id),['infill','street'])
+  assert.equal(actionLimit(g),2)
+  assert.throws(()=>draft(g,['market@88:2']))
   assert.throws(()=>draft(g,['street@87']))
   assert.throws(()=>closeMonth(g,[],12))
   const m=closeMonth(g,['street@75,87'],9)
@@ -71,4 +71,18 @@ test('early ending records the actual shortfall and does not end a solvent game'
   const next=closeMonth(g,[],9)
   assert.equal(next.shortfall,2000)
   assert.ok(next.finished)
+})
+
+test('first-turn homes and streets work in either order, with taxes starting in month two',()=>{
+  for(const orders of [['infill@60:3','street@75'],['street@75','infill@60:3']]){
+    const g=fresh()
+    assert.equal(draft(g,orders).live.homes,3)
+    const m=closeMonth(g,orders,9)
+    assert.equal(m.history[0].residents,12)
+    assert.equal(m.history[0].projects,145000)
+    assert.equal(m.history[0].property,0)
+    assert.deepEqual(options(m).map(a=>a.id),['market','street'])
+    assert.equal(closeMonth(m,['street@87','market@88:2'],9).history[1].property,27000)
+  }
+  assert.equal(closeMonth(fresh(),['infill@60:3'],9).history[0].residents,0)
 })

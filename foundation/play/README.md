@@ -8,7 +8,7 @@ New games begin with $9,000, a 3×3 park at E5–G7 and no residents or roads. A
 
 | Month | Available actions | What to try |
 | --- | --- | --- |
-| 1 | One street plan | Include D7. D8 links to the future approach. Multiple cells still use one action. |
+| 1 | Two orders, homes and a street plan | Place either first. Connect the entrance to D7 for the first arrivals at month end. Multiple street cells use one action. |
 | 2 | Two orders across homes, streets and Market Hall | Turn entrance dots toward a connected street. The first homes and market each take one close. |
 | 3 | Three orders and wage tax controls | A connected market can bid for the grocer. Duplexes take three closes. Services and ramps take two. |
 | 4 | First checkpoint | Reach 12 residents with positive recurring income. A co-op can lease an empty market. This is the last possible Northgate start, requiring the optional months to finish. |

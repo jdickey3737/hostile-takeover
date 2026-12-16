@@ -6,7 +6,7 @@ import type { Household } from '../core/housing.mts'
 export const parkStart=-1
 export const gate=75 // D7 beside the southwest corner of E5–G7
 export function parkGame(g:Game){return g.opening.rules==='central-park-1'}
-export function actionLimit(g:Game,i=0){return !i&&parkGame(g)?Math.min(g.opening.turn,3):3}
+export function actionLimit(g:Game,i=0){return !i&&parkGame(g)&&g.opening.turn<=2?2:3}
 export function bidMonth(g:Game){return parkGame(g)?3:1}
 export function lastChallenge(g:Game){return parkGame(g)?4:2}
 export function preparePark(o:Opening){

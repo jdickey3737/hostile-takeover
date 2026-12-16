@@ -24,7 +24,9 @@ function placeSite(id){
    if(i%12+(r%2?h:w)>12||Math.floor(i/12)+(r%2?w:h)>12)continue
    const a=preview(i,r)
    if(a.blocked.length)continue
-   const score=(a.connected?4:0)+(i===base?2:0)+(r===0?1:0)
+   // A west-side block can face the park gate even before the first street is drawn.
+   const besideGate=parkGame(game)&&id==='infill'&&a.entry===gate-1
+   const score=(a.connected?8:0)+(besideGate?4:0)+(i===base?2:0)+(r===0?1:0)
    if(score>best){cell=i;rotation=r;best=score}
   }
  }
@@ -55,7 +57,10 @@ function placeSite(id){
     return '<rect x="'+(i%12*50+2)+'" y="'+(Math.floor(i/12)*50+2)+'" width="46" height="46" rx="4" stroke="'+c+'" stroke-width="4" fill="'+c+'" fill-opacity=".52"/>'
   }).join('')+circle(entry%12*50+25,Math.floor(entry/12)*50+25,15,'white')+circle(entry%12*50+25,Math.floor(entry/12)*50+25,9,tone)
   $('fit').style.color=issue?'#a42c20':tone
-  $('fit').textContent=issue||(connected?'Connected to the street network.':'Idle until a street reaches the dot. Upkeep still applies.')
+  const starter=parkGame(game)&&id==='infill'
+  $('fit').textContent=issue||(connected
+   ?starter?'Connected. Three families can move in this month.':'Connected to the street network.'
+   :starter?'Plan a street from D7 to the dot so families can move in.':'Idle until a street reaches the dot. Upkeep still applies.')
  }
  function spin(){update(cell%12,Math.floor(cell/12),(rotation+1)%4)}
  $('spin').onclick=spin

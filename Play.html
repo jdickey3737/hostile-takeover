@@ -1293,7 +1293,7 @@ function placedOrder(order      ,token       )      {
 const parkStart=-1
 const gate=75 // D7 beside the southwest corner of E5–G7
 function parkGame(g     ){return g.opening.rules==='central-park-1'}
-function actionLimit(g     ,i=0){return !i&&parkGame(g)?Math.min(g.opening.turn,3):3}
+function actionLimit(g     ,i=0){return !i&&parkGame(g)&&g.opening.turn<=2?2:3}
 function bidMonth(g     ){return parkGame(g)?3:1}
 function lastChallenge(g     ){return parkGame(g)?4:2}
 function preparePark(o        ){
@@ -1420,7 +1420,7 @@ function options(g     ,i=0)        {
   if(m===3&&(!fresh||develop(map,[]).sites.some(s=>s.id==='services'&&s.connected)))add('cool','Open cooling center','Heat wave only. Pay even if no one visits.',1200,1)
   if(i===0&&m<=lastChallenge(g)&&!g.opening.challenges?.length&&!g.history.some(h=>h.orders.includes('challenge-C')))
     add('challenge-C','Challenge Northgate','Fund three months of access. Requires an open ramp. A tie loses the fee.',6000,1)
-  if(fresh&&m<=2)return offered.filter(o=>o.id==='street'||m===2&&['infill','market'].includes(o.id))
+  if(fresh&&m<=2)return offered.filter(o=>o.id==='street'||o.id==='infill'||(m===2&&o.id==='market'))
   return offered
 }
 function draft(g     ,orders         ,i=0){
@@ -2145,7 +2145,9 @@ function placeSite(id){
    if(i%12+(r%2?h:w)>12||Math.floor(i/12)+(r%2?w:h)>12)continue
    const a=preview(i,r)
    if(a.blocked.length)continue
-   const score=(a.connected?4:0)+(i===base?2:0)+(r===0?1:0)
+   // A west-side block can face the park gate even before the first street is drawn.
+   const besideGate=parkGame(game)&&id==='infill'&&a.entry===gate-1
+   const score=(a.connected?8:0)+(besideGate?4:0)+(i===base?2:0)+(r===0?1:0)
    if(score>best){cell=i;rotation=r;best=score}
   }
  }
@@ -2176,7 +2178,10 @@ function placeSite(id){
     return '<rect x="'+(i%12*50+2)+'" y="'+(Math.floor(i/12)*50+2)+'" width="46" height="46" rx="4" stroke="'+c+'" stroke-width="4" fill="'+c+'" fill-opacity=".52"/>'
   }).join('')+circle(entry%12*50+25,Math.floor(entry/12)*50+25,15,'white')+circle(entry%12*50+25,Math.floor(entry/12)*50+25,9,tone)
   $('fit').style.color=issue?'#a42c20':tone
-  $('fit').textContent=issue||(connected?'Connected to the street network.':'Idle until a street reaches the dot. Upkeep still applies.')
+  const starter=parkGame(game)&&id==='infill'
+  $('fit').textContent=issue||(connected
+   ?starter?'Connected. Three families can move in this month.':'Connected to the street network.'
+   :starter?'Plan a street from D7 to the dot so families can move in.':'Idle until a street reaches the dot. Upkeep still applies.')
  }
  function spin(){update(cell%12,Math.floor(cell/12),(rotation+1)%4)}
  $('spin').onclick=spin
@@ -2514,10 +2519,16 @@ function render(){
  const vacant=develop(game.opening.seats[0].neighborhood,[]).homes-data.occupied
  const goal='<b>Reach '+target+' residents and a monthly surplus.</b>'
  const space=vacant+' vacant '+(vacant===1?'home':'homes')+' · '+p.reserved.vacantLots+' unreserved cells'
- const first=ready?'Street planned. Review the month to build it. Homes unlock next month.':'Start your street at D7, beside the park. Extend through D8 for future highway access.'
- const second=ready?'Place homes with the entrance dot beside a street. Utilities are included. A connected market lets you bid next month.':'Build a street through D7, then place homes beside it. You have two actions.'
+ const homes=p.reserved.sites.find(s=>s.id==='infill')
+ const shop=p.reserved.sites.find(s=>s.id==='market')
+ const introHint=!homes
+  ?ready?'Place three homes with the entrance dot beside your street. Families can move in this month.':'Place homes and a street in either order. Connect D7 at the park gate to the entrance dot.'
+  :!homes.connected?'Connect the entrance dot to D7. Homes without street access stay empty and still cost upkeep.'
+  :m===1?'Your homes have street access. Three families can move in this month and start paying taxes next month.'
+  :!shop?'Build Market Hall beside a connected street to bid for the grocer next month. Extend through D8 for future highway access.'
+  :shop.connected?'Market Hall is connected. The grocer bid opens next month.':'Connect Market Hall to your street to qualify for the grocer bid.'
  $('goal').innerHTML=short?'<b>Game over · '+cashText(short)+' short</b><br>Cash could not cover next month’s bills and holds before tax receipts.':
-  intro?'<b>'+(m===1?'1 · Connect the park':'2 · Welcome your first families')+'</b><br>'+(m===1?first:second)+'<br>'+space:
+  intro?'<b>'+(m===1?'1 · Welcome your first families':'2 · Grow your neighborhood')+'</b><br>'+introHint+'<br>'+space:
   goal+'<br>'+space+(market.building?'<br><button id=marketInfo>Market Hall '+address+' · '+marketText()+' ↗</button>':'')
  if($('marketInfo'))$('marketInfo').onclick=inspectMarket
  $('event').innerHTML=end?'':fresh?(intro?'':m===3?'<p>Three actions unlocked. '+(market.available?'Bid for the grocer this month. ':'')+'Beyond 12 residents, add services, duplexes and a highway ramp.</p>':''):
@@ -2596,7 +2607,7 @@ $('undo').onclick=()=>{if(save.orders.length)choose(save.orders.at(-1))}
 $('rate').onchange=()=>{save.tax=Number($('rate').value);storeGame()}
 $('budget').onclick=()=>dialog('Budget · Month '+game.opening.turn,forecast(draft(game,save.orders))+'<p>Higher wage tax brings in more per job but can cost you households. Vacancies pay nothing. Duplexes offer lower rents and no single-home property tax.</p>','Done')
 $('reports').onclick=()=>dialog('Monthly reports',[...game.history].reverse().map(h=>'<h2>Month '+h.month+'</h2>'+report(h)).join(''),'Done')
-$('help').onclick=()=>parkGame(game)?dialog('From park to neighborhood','<p>Month 1 · Plan one street through D7 at the park gate. Add D8 to meet the highway approach later.</p><p>Month 2 · Two actions. Place homes and an optional Market Hall. Rotate the entrance dot toward a connected street. Utilities are automatic. Three local families can move into the first homes. Taxes begin the following month.</p><p>Month 3 · Three actions and wage tax controls unlock. Bid for the grocer with a connected market. Build services, duplexes and a ramp to grow beyond 12.</p><p>Reach 12 residents and a surplus at month 4. Continue to month 6 to aim for 36. Keep enough cash for the next month’s bills before new tax receipts.</p>','Play'):dialog('Play the neighborhood','<p>Attract 36 residents and collect more recurring taxes than you spend on services and upkeep. This untimed rehearsal has four months and two optional months.</p><p>Choose up to three orders a month. Select a site on the grid. Rotate with the button or R. Use arrow keys or drag to move. Edit site changes a planned order. Review and end the month to pay once. Competitors act at the same time.</p><p>A one-month street opens at this close. A two-month project begun in month one opens at the end of month two. Buildings pay upkeep from completion, even without a street. Occupied homes start paying next month.</p><p>Build an access road and ramp for migration. Families compare taxes, shops, parks and housing. They can choose to stay. Shops compete for spending and jobs depend on sales.</p><p>One grocer picks a town after month one. The supply bid helps but a tied offer goes to a draw. A co-op is available later. The last two months are optional. Projects scheduled after month four need that extension.</p>','Play')
+$('help').onclick=()=>parkGame(game)?dialog('From park to neighborhood','<p>Month 1 · Use two actions to place homes and a street in either order. Connect D7 at the park gate to the entrance dot. Three local families can move in at the close. Taxes begin the following month.</p><p>Month 2 · Use up to two actions to extend streets, finish housing or build Market Hall. Add D8 for future highway access. Utilities are automatic.</p><p>Month 3 · Three actions and wage tax controls unlock. Bid for the grocer with a connected market. Build services, duplexes and a ramp to grow beyond 12.</p><p>Reach 12 residents and a surplus at month 4. Continue to month 6 to aim for 36. Keep enough cash for the next month’s bills before new tax receipts.</p>','Play'):dialog('Play the neighborhood','<p>Attract 36 residents and collect more recurring taxes than you spend on services and upkeep. This untimed rehearsal has four months and two optional months.</p><p>Choose up to three orders a month. Select a site on the grid. Rotate with the button or R. Use arrow keys or drag to move. Edit site changes a planned order. Review and end the month to pay once. Competitors act at the same time.</p><p>A one-month street opens at this close. A two-month project begun in month one opens at the end of month two. Buildings pay upkeep from completion, even without a street. Occupied homes start paying next month.</p><p>Build an access road and ramp for migration. Families compare taxes, shops, parks and housing. They can choose to stay. Shops compete for spending and jobs depend on sales.</p><p>One grocer picks a town after month one. The supply bid helps but a tied offer goes to a draw. A co-op is available later. The last two months are optional. Projects scheduled after month four need that extension.</p>','Play')
 function resetGame(){pickLayout()}
 $('layoutName').onclick=resetGame
 $('goals').onclick=showGoals
