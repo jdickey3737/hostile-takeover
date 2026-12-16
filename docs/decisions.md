@@ -6,6 +6,9 @@ These are proposals in the [unified draft](unified-design.md). Record joint deci
 
 | Question | Proposed rule | Test |
 |---|---|---|
+| What does an event reveal? | A headline only. Players invent responses. | Can an expensive gym attract nobody? |
+| Who decides where people spend? | Autonomous citizens compare real alternatives, including staying home. | Can a rival win a visit without a sale or a move? |
+| How much can staff decide? | The player sets authority, budgets and escalation rules. | Does a cheap but disruptive proposal still require approval? |
 | Who wins? | Seven ranked categories plus Legacy points and crisis deductions. | Can the mayor lose to a successful supplier? |
 | Who controls a purchased block? | Ownership transfers under the bid rules. Residents vote on jurisdiction. | Trace fees, taxes and votes after a sale. |
 | What follows an election loss? | The outgoing leader keeps assets and loses half a turn of actions, rounded in the player’s favor. | Can the former leader recover next round? |

@@ -79,3 +79,32 @@ Run a second session with starting positions swapped. Change one rule at a time.
 **What surprised Nick?**
 
 **One rule to change next time**
+
+## Heat wave rehearsal
+
+Run this separately from the simplified three-round economy. The facilitator keeps the household cards private until decisions lock. Give both leaders the same public map, ordinary budgets and just one headline.
+
+> A heat wave is coming.
+
+Each leader writes a plan in their own words or continues normal operations. Reserve actual buildings, hours, staffing, transport and cash before revealing either plan. Use the [open event rules](events.md) to resolve the plans. Players cannot write the outcome into a proposal.
+
+### Facilitator check
+
+For a repeatable second pass, use a free Harbor gym open noon to 6 pm for $1,200 and a free Eastgate library open until 9 pm beside a café. Both buildings have spare capacity. Assume no difference in cooling quality. Treat each card as a separate household.
+
+| Card | Private constraints | Expected behavior |
+|---|---|---|
+| Harbor family | Comfortable at home, no other errands, gym five minutes away | Stays home. The gym offers no extra relief. |
+| Harbor worker | Finishes at 6 pm next to the library, needs cooling, brings dinner | Visits Eastgate. Spends nothing. |
+| Northbank commuter | Has cooling at home and ten minutes to spare. Library queue takes twenty minutes. | Goes home. |
+
+Check that Harbor has zero visitors and still pays $1,200. Eastgate has one outside visitor and no visitor sales. No household moves.
+
+**Change one fact at a time.** Reset the cards between trials.
+
+1. Cut power to the family’s apartment at noon. The gym has backup power and is the only accessible cooled space. Does the family attend?
+2. Replace the worker’s packed dinner with $15 in available cash and a need for dinner. The café is the only convenient meal at $10 before 8% tax. A purchase leaves $4.20, records $10 in sales and sends $0.80 to Eastgate. Harbor still counts the worker as a resident.
+3. Offer that worker a known vacant home in Eastgate with a six-point satisfaction advantage and no competing applicants. Include the worker in this round’s housing search. Compare with an otherwise identical offer only four points better. Check that only the first clears the five-point threshold.
+4. Give a level 2 director a $1,500 budget, one action and an instruction to open the idle gym. Repeat with a booked tournament. Check for automatic execution in the first case and escalation in the second. Leave the request unanswered to verify the tournament stays scheduled.
+
+Record the rejected alternatives, the binding constraint and whether the same inputs reproduced the same result. Keep this answer key out of the player-facing forecast.

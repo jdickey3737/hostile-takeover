@@ -1,6 +1,6 @@
 # Hostile Takeover
 
-**Unified game design · Draft 0.3 · December 15, 2026**
+**Unified game design · Draft 0.4 · December 15, 2026**
 
 Build a neighborhood that people choose to live in. Grow it into a regional economy, win office and shape the world your rivals depend on.
 
@@ -22,7 +22,7 @@ There are three kinds of success. One player wins the season on points. Voters d
 
 | Moment | What the player does |
 |---|---|
-| Morning paper | Read what changed, why households moved, which promises came due and which tradeoff is coming and who will bear the cost. |
+| Morning paper | Read what changed, why households moved, which promises came due and the next event headline. |
 | Planning | Choose two priorities, then allocate the available actions. Preview travel times, coverage, cash after upkeep and exposure to risk. |
 | Negotiation | Exchange offers, counter offers and sign terms. Each party sees its obligations, exit costs and reserved funds. |
 | Daily cutoff | All plans lock together. No player sees another player’s uncommitted orders. |
@@ -30,16 +30,36 @@ There are three kinds of success. One player wins the season on points. Voters d
 
 The two priorities are shortcuts that group related actions. For example, “open a school” can use one action for construction and another to contract for bus service. Players may allocate actions individually. Building, upgrading, adopting policy, research, submitting a binding offer, campaigning, opening an investigation and filing a takeover each cost one action. Tax changes, discussions and replies are free. Signed deals reserve capacity and funds on both sides.
 
-Set standing instructions for upkeep, expiring services and routine purchases. A missed deadline runs those instructions. The caretaker cannot wager, borrow voluntarily, change borders or start illicit activity. An inbox summarizes missed rounds and flags commitments due next.
+Set standing instructions for upkeep, expiring services and routine purchases. A missed deadline runs those instructions and previously authorized staff orders. The caretaker cannot wager, borrow voluntarily, change borders or start illicit activity. An inbox summarizes missed rounds and flags commitments due next.
 
 ### Resolution order
 
 1. Freeze opening balances, borders, occupants, contracts and eligible voters. Validate resources and honor signed reservations. Never process competing claims in order of login.
-2. Complete projects due this round. Apply tax and service policies. Allocate available crews and imports, then clear the shared market and settle the economic effects of the announced event.
-3. Deliver contracts. Settle taxes on the opening population, business revenue, upkeep, debt, compensation and enforcement. Record service failures and any bailout.
-4. Recalculate street access and living conditions. Apply each leader’s event response to exposed blocks before household weighting and approval. Resolve household and business moves together. New occupants start paying taxes next round.
+2. Complete projects due this round. Apply tax and service policies. Allocate available crews and imports, then clear the shared market and activate event conditions and funded responses.
+3. Deliver contracts. Resolve citizen schedules, trips and purchases across all Turfs. Settle taxes on the opening population, business revenue, upkeep, debt, compensation and enforcement. Record service failures and any bailout.
+4. Recalculate street access and living conditions. Use actual service delivery, congestion and unmet needs before household weighting and approval. Resolve household and business moves together. New occupants start paying taxes next round.
 5. Settle expiring challenges, asset purchases and boundary ballots. Run elections using the frozen voter rolls. Ownership, borders and offices change next round. A ballot cannot count the same resident twice.
 6. Check advancement and the season clock. Publish receipts, rankings when due and next round’s forecast. At the final close, include settled assets and liabilities in scoring.
+
+### Hire a team and decide how much to delegate
+
+Hire a recreation director, transit manager, utilities superintendent, housing officer or finance director for a recurring salary. Each candidate lists experience, salary, priorities and a record of past decisions. A cautious director may keep a reserve. A service-oriented one may open longer hours. Both work from the same evidence available to the player. Neither knows future attendance or rival orders.
+
+Set a mandate for each hire. Choose a department, territory, goal, maximum decision level, per-order limit, total round budget, minimum cash reserve and permitted action slots. New hires advise until given authority. Salary counts as upkeep. Hiring buys judgment and time, never extra actions.
+
+| Level | Scope | Example |
+|---|---|---|
+| 0 · Advise | Draft proposals only | Recommend opening a cooling center |
+| 1 · Routine | Reversible work within existing schedules and budgets | Reassign an idle crew or order approved supplies |
+| 2 · Local | One-round changes inside one department without displacing a booked activity | Open an unused gym for the afternoon |
+| 3 · Major | Changes affecting several departments, canceling commitments where permitted or lasting multiple rounds | Move a tournament and redirect buses under an approved emergency plan |
+| 4 · Reserved | Player signature required | Change taxes, borrow, sell land, enter a rivalry, authorize misconduct or change staff authority |
+
+The highest applicable consequence sets the level, even for a free action. The player can raise the approval requirement for any category. Check total committed cost across the entire term, aggregate linked orders and require every affected department’s authority or a player signature. Staff cannot split a large decision into small ones or spend another department’s allocation. Existing contracts and consent rules still apply.
+
+Staff submit proposed orders before the daily cutoff. Authorized ones queue automatically. The player can edit, veto or revoke authority before lock. Flag exceptions with the decision needed and the deadline. Without approval, the exception lapses and the last valid policy continues. Resolve conflicts by player orders first, then the player’s department priority list. Recheck available funds, actions and facilities after each reservation. Never use a lower-priority order to override a signed contract.
+
+**Heat wave.** A level 2 recreation director has a $1,500 limit and one action. Opening an idle gym for $1,200 fits. Displacing a booked tournament raises it to level 3 even if the gym costs only $300. The director must ask, find an unused venue or take no action. After the round, report the decision, evidence, salary, actual expense, attendance and missed alternatives. The player can adjust the mandate, coach through revised priorities or replace the hire.
 
 ## 3. Growth and government
 
@@ -92,17 +112,53 @@ Every residential block receives 15 scores from 0 to 100. Measure access along s
 
 Families double the weight of housing availability, schools and public safety. Workers double job access, earnings and mobility. Older residents double health, mobility and basic services. Sum weighted scores and divide by 18. Cap the result at 50 if basic services fall below 25. Satisfaction describes living conditions. Approval combines 80% resident-weighted satisfaction with 20% trust in the administration. Reputation records conduct across borders. Influence earned through public service and partnerships lets leaders sponsor petitions and proposals.
 
+### How citizen AI makes decisions
+
+Every resident is autonomous. Players control services, policies and offers. Citizens control their own trips, purchases and housing decisions. Link people into households that share housing, childcare duties and a ledger. Keep stable preferences alongside changing needs, work shifts, income, accessibility, routines and memory. People in the same demographic group can disagree.
+
+1. **Build a day.** Reserve essential spending and fixed commitments. Identify needs from current conditions. A cool apartment can satisfy the need for relief before anyone looks outside.
+2. **Discover and filter.** Use known destinations, public listings, messages received and previous visits. Exclude options that exceed the budget, overlap a commitment, lack an accessible route or close before arrival. Check return travel too.
+3. **Rank what remains.** For each individual, compare expected need relief, enjoyment, reliability and familiarity against travel effort, price relative to available cash, expected queue and the value of the best conflicting activity. Normalize each input to the same scale and use persistent individual weights. Include staying put and postponing. Choose the highest personal value, preferring the existing routine on a tie, then a stable seeded tie-break. No access to hidden future outcomes.
+4. **Experience and learn.** Reevaluate when a bus is late, a queue forms or a venue fills. Record actual costs, satisfaction and unmet needs. Update that citizen’s expectations for the venue from the experience. A bad visit can discourage a return without permanently excluding the town.
+5. **Decide as a household.** Share the spending ledger and compare living conditions for all members when relocating. Use the household mean of member satisfaction for the moving threshold. An individual trip never relocates dependents automatically.
+
+Batch identical decisions at scale only when the same options, constraints, preferences and history apply. Preserve capacity, person counts and every household budget. Explanations come from the recorded choice and rejected alternatives. Language generation may summarize the record but cannot invent motives or decide a winner.
+
+### Where people go, spend and settle
+
+A family can live in Harbor Heights, work in Northbank and spend Saturday in Eastgate. Each town earns something different. A player can attract a neighbor’s customers without changing a border or winning an election.
+
+**Visit.** Start each round with households, a time budget, disposable income after essentials and a reason to travel. A shopping trip, a shift, an outing and a search for relief from heat compete for time. For each need, include staying home, using a local option, crossing a border or postponing the trip. Rule out places that are closed, unaffordable, inaccessible or unreachable in time. A free public service can attract someone who has no money to spend.
+
+**Choose.** Compare the remaining options by fit, price including travel, door-to-door time, expected waits, reliability and past experience. Families may prefer a free park near the train. A worker finishing late may prefer a nearby diner. Give household groups different preferences and schedules. For a large map, group similar households and split demand among their preferred destinations. Never allocate guaranteed customers for building a venue.
+
+**Resolve competition.** All towns submit schedules, prices, promotions and transit plans together. A promotion makes an offer easier to discover. It cannot compel attendance. Assign trips simultaneously, share oversubscribed capacity fairly and let displaced customers try their next feasible choice or go home. Count travel time and queues against the remaining day. A diverted bus can cost a shop customers even if the event that diverted it is empty.
+
+**Spend.** A visit and a sale are separate records. At each stop, compare available goods and prices against remaining needs and cash. Money can stay in the household’s pocket. A business receives the sale, the host jurisdiction receives applicable sales tax and the owner keeps operating profit after costs. The home Turf keeps residential taxes until the household actually moves. Record each purchase once, including when a rival owns the business. Track outside visitors separately from residents traveling within the region.
+
+**Consider moving.** Good experiences make a destination familiar and more likely to enter a household’s housing search. Crowding, poor service and repeated disappointments work the other way. A household can also discover a town through a job offer, a housing listing or a relocation campaign. Familiarity affects which homes people inspect. It does not add free satisfaction points. Evaluate everyday living conditions across all 15 factors, including rent, schools, job access and the new commute. People can happily visit for years without wanting to live there.
+
+**Example.** Eastgate runs a late train and hosts a night market. A Harbor family buys $50 of food before an 8% sales tax. Its budget falls by $54, the merchant records $50 in sales and Eastgate collects $4. Harbor still counts that family as residents. Eastgate paid for the train and may lose money overall. Later the family sees an apartment near work. If the rent is too high, Eastgate keeps a customer. If the home clears the moving threshold and is available, Eastgate gains residents next round.
+
+### Who is winning local demand?
+
+The morning paper shows an origin and destination table for visits, spending and moves. Separate local purchases, incoming visitor sales, spending by residents elsewhere and unspent discretionary money. Show net visitor spending as incoming sales less resident spending outside, excluding sales tax. Report city tax receipts and operating costs beside it. A busy festival can be a fiscal loss.
+
+For each attraction, show capacity, arrivals by home Turf, turnaways, purchases, repeat visits and verified reasons for lost demand. For housing, show inquiries, eligible applicants, placements and departures. Let players inspect anonymized examples such as “The Chen family visited twice, but the last bus leaves before the evening shift ends.” Show observed outcomes without revealing rivals’ private plans.
+
+### Migration and housing
+
 Each round a share of households compares reachable vacancies. Move only for an improvement of at least five points. Allocate scarce homes proportionally among qualifying groups with a reproducible draw for remainders. Conserve households across transfers and record outside arrivals separately. Businesses follow labor, demand, transport and taxes. Report unmet demand alongside arrivals and departures.
 
 > Forty families applied for twelve homes near the new school. Twelve moved in. Eight existing households left after rents rose. The next apartment block would ease rents but push the school over capacity.
 
-### City events and hard choices
+### Events begin with a headline
 
-Every one of the 15 factors can improve or deteriorate through a public decision. The [event rulebook](events.md) gives each factor a dilemma, plus five opportunities and a worked migration example. Forecast the affected blocks, duration, exact gains and losses, available mitigation and caretaker choice one round ahead. Each affected leader picks one response outside the normal action budget. If absent, their published standing response applies.
+> A heat wave is coming.
 
-For example, when the regional grid comes under strain, prioritizing homes gives Basic services +12 and Job access −8 as shops close. Prioritizing employers gives Earnings +9 and Basic services −10. A household microgrid cuts the second option’s service loss to five points. A city starting at 32 for Basic services would otherwise fall to 22 and trigger the satisfaction cap. With the microgrid it stays at 27.
+That is all the event tells you. Invent a response, ask a hired official for a plan, negotiate with another town or carry on as usual. Players see commitments and costs before signing. They learn who showed up, what people spent and how conditions changed afterward. No preset choices, guaranteed effect sizes or response odds appear.
 
-The newspaper explains which neighborhoods carried the cost, whether preparation paid off and how the decision affected migration and the next vote. Temporary modifiers expire. Residents who moved away must be won back.
+An empty cooling gym still costs money. A rival’s library may attract your residents, but they might spend nothing. A dependable late bus could make the neighboring town a regular destination and eventually a place they consider living. Changes to the 15 factors follow actual conditions and citizen behavior. See the [20 events and resolution rules](events.md).
 
 ## 5. The shared economy
 
@@ -125,7 +181,7 @@ At 100 units, that contract saves the buyer $3,500 and gives the supplier a $2,5
 
 A contract specifies quantity, price or index, duration, capacity, maintenance, breach penalties and exit rights. Players can rent construction crews, license research, finance a rival or split returns from a station. A broken contract costs money and reputation, raising future borrowing costs. A lender cannot seize a home block or an elected office.
 
-Visitors divide their spending among reachable attractions. Three stadiums compete for the same fans. A championship can fill hotels but overwhelm transit. Give one round of warning before a global shock. An embargo raises import costs, a flood damages exposed parcels and a heat wave tests the grid. Low trust and rising rents can trigger protests or riots that interrupt commerce. Show the harm prevented by reserves, alternate suppliers, reliable utilities or public hearings. Political conflicts affect trade and migration only.
+Three stadiums compete for the same fans, who can also watch from home. A championship can fill hotels but overwhelm transit. Give one round of warning before a global shock. An embargo raises import costs, a flood damages exposed parcels and a heat wave tests the grid. Low trust and rising rents can trigger protests or riots that interrupt commerce. Show the harm prevented by reserves, alternate suppliers, reliable utilities or public hearings. Political conflicts affect trade and migration only.
 
 ## 6. One border, two decisions
 
@@ -187,7 +243,8 @@ Start with the [three-round rehearsal](playtest.md). It compresses time and simp
 | Supplier leverage | One player has spare water capacity and the other faces a drought. Offer the $95 contract. | Can both explain why they accepted or rejected it? |
 | Political independence | Use the $100,000 plant example. Give the seller a repair option and the buyer a lease option. | Can each identify who gets fees, taxes and votes afterward? |
 | Small Turf comeback | Start Harbor behind on population with the growth challenge available. | Can it win a worthwhile prize without overtaking Eastgate in size? |
-| Event tradeoffs | [Play the bridge closure twice](events.md#worked-example-and-playtest) and swap the alternate transit route. | Can each player explain who gains, who loses and why preparation matters? |
+| Citizen choice | [Replay the heat wave](playtest.md#heat-wave-rehearsal) with one constraint changed. | Does a resident switch destinations for an identifiable reason? |
+| Delegation | Repeat with an idle gym and then a booked one. | Does a level 2 director ask before disrupting the booking? |
 | Missed deadline | Let one player miss the market shock. | Does the caretaker preserve a meaningful decision tomorrow? |
 
 After paper testing, trial one human and two AI leaders with distinct trade preferences. Add a four-player daily neighborhood before connecting neighborhoods to a borough. Keep the same order deadlines, public information and financial constraints for AI and people. Support phone and desktop layouts, map zoom, accessible reports and inspectable calculations. For private pass-and-play, hide each plan between turns.
