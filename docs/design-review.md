@@ -7,12 +7,34 @@ James and Nick can request one reviewer or the full panel. These are on-demand [
 | [game_player](../.codex/agents/game_player.toml) | Which decision would make me want to play another round? Compare two openings and identify a rival I care about. |
 | [ui_expert](../.codex/agents/ui_expert.toml) | Can I see a problem, act on it and understand the result on a phone? Try a keyboard as well. |
 | [math_stats_logic](../.codex/agents/math_stats_logic.toml) | Can a strategy win by bypassing the intended tradeoffs? Check formulas, compare matched seeds and try to disprove the finding. |
+| [game_designer](../.codex/agents/game_designer.toml) | What choice becomes more interesting? What can we cut to make room? |
+| [behavioral_psychologist](../.codex/agents/behavioral_psychologist.toml) | Does an unexpected loss make me curious or leave me feeling powerless? |
+| [economist](../.codex/agents/economist.toml) | Who pays, who benefits and can a struggling city recover? |
+| [urban_planner](../.codex/agents/urban_planner.toml) | Does the proposed layout work with real footprints, street access and service limits? |
+| [competitive_strategist](../.codex/agents/competitive_strategist.toml) | What can a rival do in response, and can a third city exploit a deal? |
+| [simulation_architect](../.codex/agents/simulation_architect.toml) | Can we replay the result, explain it and scale it without changing the rules? |
+| [playtest_researcher](../.codex/agents/playtest_researcher.toml) | What would actual players do if nobody coached them? What evidence would change our minds? |
 
-## Reusable prompt
+## Run the panel
 
-> Run game_player, ui_expert and math_stats_logic independently on the first six rounds of Fledgling. Focus on whether I can win a household's business back from a rival. Have each reviewer identify one thing to preserve, the biggest problem and one experiment. Distinguish observed results from hypotheses. Reconcile disagreements, rank the recommendations and propose the smallest next playtest. Leave the game unchanged.
+[Read the first ten-reviewer report](heat-wave-review.md). No reviewer has authority to change the rules. James and Nick decide which recommendations to build.
 
-Change the focus for each review. Ask for independent findings before sharing the other reviewers' conclusions. For each design change, record the expected player behavior, its downside, what evidence would reverse the decision and who will run the test.
+Copy this request into a project chat, changing the question as needed.
+
+> Run the full Hostile Takeover panel in docs/design-review.md. Ask each of the ten named agents to independently review this question — what makes round four worth playing after a disappointing heat wave? Use the first six Fledgling rounds. Work in batches if needed. Each reviewer should name one thing to preserve, one risk and one test. Separate measured results, predictions and human observations. After collecting all ten replies, have game_designer challenge the added complexity, preserve dissent and recommend one reversible experiment with a stop condition. Return a short decision memo. Do not change gameplay.
+
+### Smaller reviews
+
+| Situation | Ask these reviewers |
+|---|---|
+| New building or road rule | urban_planner, economist, game_player |
+| Scoring, rivalry or negotiation | competitive_strategist, math_stats_logic, game_designer |
+| Confusing citizen decisions | behavioral_psychologist, ui_expert, simulation_architect |
+| Preparing for a human session | playtest_researcher, ui_expert, game_player |
+
+### Decision memo
+
+Record the build, mode, seed and seat where relevant. Give one example of the player's choice before and after the proposed change. Cite evidence, then state the strongest objection. Name the smallest test, what to measure, the stopping rule and what can be removed. Keep unresolved questions visible. Simulated reviewers generate hypotheses. Only observed playtests count as human evidence.
 
 ## First review of build e7503ac
 
@@ -42,13 +64,3 @@ The player reviewer remembered a particular family visiting a rival's cooling gy
 The UI reviewer inspected source code. These are usability hypotheses. Street targets appear narrow at phone size. Offer large directional buttons after selecting a lot and preview affected frontage. Keep **Last report** accessible during events. Label the keyword search **Find matching projects** so typing “don't open the gym” is distinguishable from an order.
 
 Ask five newcomers to connect a duplex, investigate spending during the heat wave and respond without opening the gym. Watch rather than coach. Aim for at least four completing the tasks without accidental orders. Note where each player hesitates.
-
-## Additional perspectives to invite
-
-1. **Game designer focused on pacing** — give the leader, the trailing player and the newcomer a meaningful choice by round six. Cut repetitive actions.
-2. **Playtest researcher** — observe real players without explaining the game. Compare what they actually do with the panel's predictions.
-3. **Citizen and economy designer** — trace a family's move, a shop's survival and the city's finances. Check whether each choice makes sense for that participant.
-4. **Multiplayer and negotiation designer** — test counteroffers, collusion, runaway leads and whether someone who falls behind can recover.
-5. **Simulation engineer** — check deterministic replays, save compatibility, mobile performance and whether larger populations preserve outcomes.
-
-Start with the first two. Bring in the others for changes that affect their area.
