@@ -1,0 +1,33 @@
+regional tax6 pay80 early-end seeds 3,4,5,8,10,11,12,13,14,17,21,23,28,32,33,41,45,47,48,51,55,57,58
+seed42 tax 6 pay 80 {
+  months: 6,
+  win: true,
+  res: 30,
+  cash: 919.9,
+  shortfall: undefined,
+  errs: []
+}
+seed42 tax 6 pay 65 {
+  months: 6,
+  win: true,
+  res: 30,
+  cash: 956.45,
+  shortfall: undefined,
+  errs: []
+}
+seed42 tax 9 pay 80 {
+  months: 6,
+  win: true,
+  res: 30,
+  cash: 1151.35,
+  shortfall: undefined,
+  errs: []
+}
+seed42 tax 6 pay 50 {
+  months: 6,
+  win: true,
+  res: 30,
+  cash: 984.8,
+  shortfall: undefined,
+  errs: []
+}

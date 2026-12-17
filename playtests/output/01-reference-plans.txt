@@ -1,0 +1,60 @@
+== idle
+ M1 res 9 cash 6465 net -185 goalNet -185 prop 0 wage 0 sales 0 ops 185 proj 2350 unemp 0/0 support 0 | infill finished this month. | street finished this month. | 9 new residents moved into connected homes. Taxes begin next month.
+ M2 res 9 cash 6491.5 net 26.5 goalNet 26.5 prop 270 wage 4.5 sales 0 ops 248 proj 0 unemp 5/6 support 0 | One family skipped the local markets. | Local roads only. A highway ramp would let families move either way.
+ M3 res 9 cash 6518 net 26.5 goalNet 26.5 prop 270 wage 4.5 sales 0 ops 248 proj 0 unemp 5/6 support 0 | Millbrook secured the grocer for month 4. The supply guarantee tipped the bid. | One family skipped the local markets. | Local roads only. A highway ramp would let families move either way.
+ M4 res 9 cash 6494.5 net -23.5 goalNet -23.5 prop 270 wage 4.5 sales 0 ops 298 proj 0 unemp 5/6 support 50 | One family skipped the local markets. | Local roads only. A highway ramp would let families move either way.
+ M5 res 9 cash 6471 net -23.5 goalNet -23.5 prop 270 wage 4.5 sales 0 ops 298 proj 0 unemp 5/6 support 50 | One family skipped the local markets. | Local roads only. A highway ramp would let families move either way.
+ M6 res 9 cash 6447.5 net -23.5 goalNet -23.5 prop 270 wage 4.5 sales 0 ops 298 proj 0 unemp 5/6 support 50 | One family skipped the local markets. | Local roads only. A highway ramp would let families move either way.
+[] {
+  cp4: false,
+  win: false,
+  res: 9,
+  cash: 6447.5,
+  net: -23.5,
+  shortfall: undefined
+}
+== shop
+ M1 res 9 cash 6465 net -185 goalNet -185 prop 0 wage 0 sales 0 ops 185 proj 2350 unemp 0/0 support 0 | infill finished this month. | street finished this month. | 9 new residents moved into connected homes. Taxes begin next month.
+ M2 res 9 cash 5618.5 net 53.5 goalNet 53.5 prop 270 wage 31.5 sales 0 ops 248 proj 900 unemp 2/6 support 0 | market finished this month. | One family skipped the local markets. | Local roads only. A highway ramp would let families move either way.
+ M3 res 9 cash 3072 net 53.5 goalNet 53.5 prop 270 wage 31.5 sales 0 ops 248 proj 2600 unemp 2/6 support 0 | Millbrook secured the grocer for month 4. The supply guarantee tipped the bid. | services is being built. Due month 4. | duplex is being built. Due month 5. | One family skipped the local markets.
+ M4 res 9 cash 2173 net 1 goalNet 1 prop 270 wage 36 sales 0 ops 305 proj 900 unemp 1/6 support 0 | duplex is being built. Due month 5. | services finished this month. | Co-op lease signed. Trading starts next month. | One family skipped the local markets.
+ M5 res 28 cash 2047.8 net -125.2 goalNet -125.2 prop 270 wage 63 sales 64.8 ops 523 proj 0 unemp 0/6 support 0 | duplex finished this month. | One family shopped in Elm Heights near home. | Local roads only. A highway ramp would let families move either way. | 19 new residents moved into connected homes. Taxes begin next month.
+ M6 res 28 cash 2063.4 net 15.6 goalNet 15.6 prop 270 wage 144 sales 201.6 ops 600 proj 0 unemp 9/21 support 0 | One family shopped in Elm Heights near home. | Local roads only. A highway ramp would let families move either way.
+[] {
+  cp4: true,
+  win: true,
+  res: 28,
+  cash: 2063.4,
+  net: 15.6,
+  shortfall: undefined
+}
+== regional
+ M1 res 9 cash 6465 net -185 goalNet -185 prop 0 wage 0 sales 0 ops 185 proj 2350 unemp 0/0 support 0 | infill finished this month. | street finished this month. | 9 new residents moved into connected homes. Taxes begin next month.
+ M2 res 9 cash 5618.5 net 53.5 goalNet 53.5 prop 270 wage 31.5 sales 0 ops 248 proj 900 unemp 2/6 support 0 | market finished this month. | One family skipped the local markets. | Local roads only. A highway ramp would let families move either way.
+ M3 res 9 cash 2540 net 71.5 goalNet 71.5 prop 270 wage 49.5 sales 0 ops 248 proj 3150 unemp 0/6 support 0 | Millbrook secured the grocer for month 4. The supply guarantee tipped the bid. | ramp-west is being built. Due month 4. | duplex is being built. Due month 5. | connect finished this month.
+ M4 res 9 cash 956.05 net 116.05 goalNet 116.05 prop 270 wage 112.05 sales 0 ops 266 proj 1700 unemp 0/6 support 0 | duplex is being built. Due month 5. | services is being built. Due month 5. | ramp-west finished this month. | Co-op lease signed. Trading starts next month.
+ M5 res 30 cash 1026.6 net 70.55 goalNet 70.55 prop 270 wage 125.55 sales 216 ops 541 proj 0 unemp 0/6 support 0 | duplex finished this month. | services finished this month. | One family shopped in Elm Heights near home. | 4 people moved from Millbrook to Elm Heights. A suitable home was available.
+ M6 res 30 cash 1215.05 net 188.45 goalNet 188.45 prop 270 wage 403.65 sales 244.8 ops 730 proj 0 unemp 0/21 support 0 | One family shopped in Millbrook after comparing reachable markets. | No vacant home was available.
+[] {
+  cp4: true,
+  win: true,
+  res: 30,
+  cash: 1215.05,
+  net: 188.45,
+  shortfall: undefined
+}
+== homes
+ M1 res 9 cash 5115 net -185 goalNet -185 prop 0 wage 0 sales 0 ops 185 proj 3700 unemp 0/0 support 0 | infill finished this month. | street finished this month. | 9 new residents moved into connected homes. Taxes begin next month.
+ M2 res 9 cash 4549.5 net 9.5 goalNet 9.5 prop 270 wage 22.5 sales 0 ops 283 proj 575 unemp 3/6 support 0 | threestory finished this month. | One family skipped the local markets. | Local roads only. A highway ramp would let families move either way.
+ M3 res 9 cash 2566 net -33.5 goalNet -33.5 prop 270 wage 49.5 sales 0 ops 353 proj 1950 unemp 0/6 support 0 | Millbrook secured the grocer for month 4. The supply guarantee tipped the bid. | services is being built. Due month 4. | threestory2 finished this month. | threestory3 finished this month.
+ M4 res 29 cash 1237.5 net -178.5 goalNet -178.5 prop 270 wage 49.5 sales 0 ops 498 proj 1150 unemp 0/6 support 0 | services finished this month. | threestory4 finished this month. | threestory5 finished this month. | One family skipped the local markets.
+ M5 res 29 cash 1386.5 net 149 goalNet 149 prop 720 wage 9 sales 0 ops 580 proj 0 unemp 14/16 support 0 | One family skipped the local markets. | Local roads only. A highway ramp would let families move either way.
+ M6 res 29 cash 1535.5 net 149 goalNet 9 prop 720 wage 9 sales 0 ops 580 proj 0 unemp 14/16 support 0 | One family skipped the local markets. | Local roads only. A highway ramp would let families move either way.
+[] {
+  cp4: false,
+  win: true,
+  res: 29,
+  cash: 1535.5,
+  net: 9,
+  shortfall: undefined
+}
