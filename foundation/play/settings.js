@@ -11,7 +11,7 @@ function openSettings(){
  const note=save.returnTo?'Starting another test replaces this test. Your original town stays saved.':'Try a new town with the same seed. Your current town and draft stay saved.'
  dialog('Game settings','<p>'+note+'</p><div id="tuneTools">'+(save.returnTo?'<button id="returnTown">Return to my town</button>':'')+'<button id="defaults">Restore defaults</button></div>'+
   '<p>Applies to your town only. Size is in grid cells. Capacity is per dwelling. Smaller homes or service limits may prevent arrivals.</p><div id="tuning">'+rows+'</div><p id="settingsError" role="alert"></p>',
-  'Start test game',()=>startSession({start:parkStart,seed:save.seed,plays:[],orders:[],tax:9,extended:false,tuning:readSettings(),returnTo:save.returnTo??save}),'Cancel')
+  'Start test game',()=>startSession({start:parkStart,pay:50,seed:save.seed,plays:[],orders:[],tax:9,extended:false,tuning:readSettings(),returnTo:save.returnTo??save}),'Cancel')
  function startSession(next){
   save=next;group='All';view='grid';turn=0;dusk=false;zoom=false;cache=''
   recover();render();window.scrollTo(0,0)

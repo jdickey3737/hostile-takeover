@@ -268,11 +268,80 @@ footer{position:relative;margin:0;max-width:none;width:100%;background:#fff;padd
  .catalog>span{min-width:0;overflow-wrap:anywhere}
  #list .compareHead,#list button.catalog{grid-template-columns:1.35fr .57fr .96fr 1.1fr .77fr}
 }
+#pulse{flex:none;display:block;width:100%;background:#f7fbf9;color:#143e3a;padding:8px 16px;border:0;border-radius:0;border-bottom:1px solid #ccddd6;text-align:left;font-weight:500}
+#pulse:hover{background:#edf7f2}
+#pulse[hidden]{display:none}
+.pulseTitle{float:right;color:#236055;font-weight:700;font-size:12px;margin-top:4px}
+.pulse{display:grid;grid-template-columns:repeat(3,1fr);padding:11px 0;color:#f8fffc;background:#153e3b;border-radius:12px}
+.pulse>div{padding:0 10px;border-left:1px solid #ffffff36}
+.pulse>div:first-child{border:0}
+.pulse span,.pulse small{display:block;font-size:11px;color:#d2e3dd}
+.pulse b{display:block;font-size:clamp(15px,2vw,19px);letter-spacing:-.4px}
+.pulse small.up{color:#8ff1bd}.pulse small.down{color:#ffc8a3}
+.pulseNote{margin-top:6px;font-size:12px;color:#385f57}
+#pulse .pulse{border-radius:0;padding:0;background:none;color:inherit}
+#pulse .pulse>div{border-color:#c1d7ce}
+#pulse .pulse>div:first-child{padding-left:0}
+#pulse .pulse b{font-size:16px}
+#pulse .pulse span,#pulse .pulse small{color:#536e68}
+#pulse .pulse .up{color:#007149}
+#pulse .pulse .down{color:#a03c18}
+#pulse .pulseNote{margin-top:3px}
+.goalTrack,.workforce{margin:12px 0}
+.track,.workBar{display:flex;overflow:hidden;height:9px;background:#e2ebe7;border-radius:6px;margin:6px 0}
+.track i,.workBar .local{background:#147864}
+.workBar .outside{background:#4975c4}.workBar .idle{background:#ca733d}
+.workKey{display:flex;gap:9px;flex-wrap:wrap;font-weight:650;font-size:12px;color:#147864}
+.workKey span:nth-child(2){color:#315ca6}.workKey span:last-child{color:#944b1c}
+.jobList .row{padding:5px 0;border-bottom:1px solid #dde8e2}
+.jobList h3,#laborReport h3{font-size:14px;margin:10px 0 2px}
+#publicPay{background:white;border:1px solid #becfc8;border-radius:7px;font-weight:650}
+#payCost{margin:6px 0;color:#953a1c}
+@media(prefers-reduced-motion:no-preference){
+ .track i{transform-origin:left;animation:fillGoal .6s ease-out}
+ #modal .pulse>div,.arrivalPin{animation:riseIn .48s ease-out both}
+ #modal .pulse>div:nth-child(2){animation-delay:.08s}
+ #modal .pulse>div:nth-child(3){animation-delay:.16s}
+ @keyframes riseIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+ @keyframes fillGoal{from{transform:scaleX(0)}}
+}
+@media(max-width:800px){
+ #departments{grid-template-columns:repeat(4,1fr)}
+ #pulse{padding:7px 11px}
+ .pulse>div{padding:0 5px}
+ .pulseTitle{float:none;display:block;margin:0 0 3px}
+ .pulse span,.pulse small{font-size:10px}
+ #pulse .pulseNote{font-size:11px}
+}
+@media(min-width:801px) and (max-width:1150px){
+ header{flex-wrap:wrap;height:auto;padding:6px 10px}
+ #departments{order:3;width:100%;justify-content:center}
+}
+.trend{display:flex;align-items:end;height:21px;gap:3px;margin-top:5px}
+.trend i{background:#9cd5be;flex:1;border-radius:2px;opacity:.68}
+.trend i:last-child{background:#5ee3b5;opacity:1}
+#pulse .trend i{background:#9cbfb4}
+#pulse .trend i:last-child{background:#087960}
+@media(min-width:801px){
+ #townView:has(#pulse:not([hidden])){display:grid;grid-template-columns:clamp(130px,12vw,182px) minmax(0,1fr);grid-template-rows:minmax(305px,1fr) auto}
+ #townView:has(#pulse:not([hidden])) figure{grid-area:1/2}
+ #townView:has(#pulse:not([hidden])) #updates{grid-column:1/-1;max-height:clamp(108px,17vh,174px)}
+ #pulse{grid-area:1/1;padding:12px;border-right:1px solid #ccddd6}
+ #pulse .pulseTitle{float:none;display:block;margin:0 0 7px}
+ #pulse .pulse{display:block}
+ #pulse .pulse>div{border:0;border-bottom:1px solid #d2e1d9;padding:5px 0}
+ #pulse .pulseNote{font-size:11px;display:block;line-height:1.4}
+ #pulse .pulse span{font-weight:650}
+ #pulse .pulse b{font-size:18px}
+ #pulse .trend{height:13px}
+}
+@media(min-width:801px) and (max-height:760px){#pulse .trend{display:none}}
+@media(max-width:800px){#pulse .trend{height:12px}}
 </style>
 <header><strong>HOSTILE TAKEOVER</strong>
 <div id="departments" role="group" aria-label="Town management">
 <button data-group="City Hall">City Hall</button><button data-group="Business">Business</button><button data-group="Rivals">Rivals</button>
-<button id="budget">Budget</button><button id="reports">Reports</button><button id="goals">Goals</button><button id="logButton">Town log</button>
+<button id="jobs">Jobs</button><button id="budget">Budget</button><button id="reports">Reports</button><button id="goals">Goals</button><button id="logButton">Town log</button>
 </div><div class="line"><button id="settings">Settings</button><button id="help">Help</button><button id="reset">Restart</button></div></header>
 <div id="townbar"><div><h1>Elm Heights</h1><div class="sub" id="month"></div><button id="layoutName"></button></div>
 <div id="numbers" class="metrics"></div><div id="actions"></div><div id="status" aria-live="polite"></div></div>
@@ -283,6 +352,7 @@ footer{position:relative;margin:0;max-width:none;width:100%;background:#fff;padd
 <div id="art"><canvas role="img" id="scene"></canvas><svg hidden viewBox="0 0 600 600" id="map" role="img"></svg></div>
 <div class="controls" id="tools"><button id="rotate">↻ Rotate</button><button id="light">Dusk</button><button id="zoom">Zoom in</button></div>
 </figure>
+<button id="pulse" aria-haspopup="dialog" hidden></button>
 <div id="updates">
 <small id="hint"></small>
 <div id="goal" class="info"></div>
@@ -1450,7 +1520,7 @@ function workPlan(map             , month       , pending       , orders        
     if(!Number.isSafeInteger(o.months)||o.months<1)throw new Error('Invalid duration')
     if(!o.project) continue
     if(work.some(w=>w.id===o.id))throw new Error('Already under construction')
-    work.push({id:o.id,started:month,due:month+o.months-1,project:o.project})
+    work.push({id:o.id,started:month,price:o.price,due:month+o.months-1,project:o.project})
   }
   work.sort((a,b)=>a.due-b.due||a.id.localeCompare(b.id))
   // Reserve every footprint now, including projects not yet ready for use.
@@ -1458,6 +1528,59 @@ function workPlan(map             , month       , pending       , orders        
   const finished=work.filter(w=>w.due===month)
   const live=develop(map,finished.map(w=>w.project))
   return {reserved,live,finished,pending:work.filter(w=>w.due>month)}
+}
+
+
+
+
+
+
+// Pay is in whole game dollars per month. Transfers and totals use cents.
+// The first worker can take a full-time commute. A second works part time.
+const publicRates=[50,65,80]
+const jobNames={park:'Park crew',services:'Service center',construction:'Construction',shop:'Local shop',regional:'Regional employer',commute:'Regional part-time'}
+
+function publicPremium(d            ,pay       ){
+  if(!publicRates.includes(pay))throw Error('Invalid public pay rate')
+  return d.map.buildings.reduce((sum,b)=>sum+
+    (['park','services'].includes(b.id)&&d.sites.some(s=>s.id===b.id&&s.connected)?
+      Math.max(0,pay*100-b.upkeep):0),0)
+}
+function employment(families            ,d            ,work       ,rate       ,pay       ,
+  purchases=0,regional=!!d.regionalAccess,treasury='town-A'){
+  const workers=families.flatMap(h=>Array.from({length:Math.min(h.size,2)},(_,i)=>({h,part:i===1})))
+  const slots                                                                                        =[]
+  function offer(sector       ,employer       ,wage       ,count       ,outside=false){
+    if(count)slots.push({sector,employer,pay:wage,count,outside,filled:0})
+  }
+  const connected=(id       )=>d.sites.some(s=>s.id===id&&s.connected)
+  if(connected('park'))offer('park','maintenance',pay,1)
+  if(connected('services'))offer('services','maintenance',pay,1)
+  // At most 40% of each contract is labor, spread over its entire build.
+  const crew=work.reduce((n,w)=>n+Math.floor((w.price??0)/(25000*(w.due-w.started+1))),0)
+  offer('construction','contractor',100,Math.min(crew,6))
+  if(connected('market'))offer('shop','shops',90,Math.min(4,Math.floor(purchases/4)))
+  if(regional){
+    offer('regional','employers',450,12,true)
+    offer('commute','employers',75,8,true)
+  }
+  // Compare take-home pay with a $12 commute disutility. A worker has one job.
+  const score=(s                     )=>s.pay*(100-rate)-(s.outside?1200:0)
+  slots.sort((a,b)=>score(b)-score(a))
+  const shifts        =[]
+  for(const {h,part} of workers){
+    const job=slots.find(s=>s.filled<s.count&&(!part||s.sector!=='regional'))
+    if(!job)continue
+    job.filled++
+    shifts.push({id:treasury+'-job-'+shifts.length,employer:job.employer,worker:h.account,home:treasury,
+      gross:job.pay*100,withheld:job.pay*rate})
+  }
+  const outside=slots.filter(s=>s.outside).reduce((n,s)=>n+s.filled,0)
+  const local=shifts.length-outside
+  const earned=shifts.reduce((n,s)=>n+s.gross,0)
+  const withheld=shifts.reduce((n,s)=>n+s.withheld,0)
+  return {shifts,summary:{slots,local,outside,workers:workers.length,unemployed:workers.length-shifts.length,
+    earned,withheld,rate,pay,regional,purchases}}
 }
 
 
@@ -1783,6 +1906,7 @@ function townEvents(before     ,after     ,plan                         ,
 
 
 
+
 const names=['Elm Heights','Millbrook','Northgate','Fairview']
 const ids=['A','B','C','D']
 const months=6
@@ -1803,7 +1927,8 @@ function roll(seed       ,...keys          ){
 
 
 
-function startGame(seed       ,start=0,tuning        )     {
+
+function startGame(seed       ,start=0,tuning        ,employmentEnabled=false)     {
   const opening=roadOpening()
   const park=start===parkStart||start===originalPark
   if(!park)setStart(opening.seats[0].neighborhood ,start)
@@ -1817,6 +1942,12 @@ function startGame(seed       ,start=0,tuning        )     {
   }
   if(park)preparePark(opening,start)
   const g     ={opening,towns:ids.map(()=>({work:[],tenant:'',tax:9,guarantee:false,trips:[]})),history:[],finished:false,lastMove:{}}
+  if(park&&employmentEnabled){
+    g.publicPay=50
+    // Working capital bridges the ledger cutoff. Receipts reimburse these accounts
+    // at close. Each month's jobs are capped by funded contracts, upkeep or sales.
+    Object.assign(opening.balances,{contractor:240000,maintenance:64000,shops:144000})
+  }
   if(tuning&&park){
     g.tuning=validateTuning(tuning)
     opening.balances['town-A']=g.tuning.town.cash*100
@@ -1928,10 +2059,11 @@ function buildImpact(g     ,plan                         ,tax       ){
     const arrivals=parkGame(g)?settleApplicants(opening,current,d,[]):[]
     const families=current.filter(h=>h.home.seat==='A').concat(arrivals)
     const jobs=localJobs(families.length,d.sites.some(s=>s.id==='park'&&s.connected))
+    const labor=g.publicPay?employment(families,d,[],tax,g.publicPay).summary:null
     return {
       property:families.filter(h=>h.home.building!=='duplex').length*propertyPerHome,
-      wages:jobs*wagePerPoint*tax,
-      services:families.reduce((n,h)=>n+h.size,0)*servicesPerPerson,
+      wages:labor?.withheld??jobs*wagePerPoint*tax,
+      services:families.reduce((n,h)=>n+h.size,0)*servicesPerPerson+(g.publicPay?publicPremium(d,g.publicPay):0),
       upkeep:d.upkeep
     }
   }
@@ -1965,9 +2097,14 @@ function monthlyEstimate(g     ,plan                         ,rate       ){
   const locals=g.opening.households .filter(h=>h.home.seat==='A')
   const property=locals.filter(h=>h.home.building!=='duplex').length*propertyPerHome
   const jobs=localJobs(locals.length,plan.live.sites.some(s=>s.id==='park'&&s.connected))
-  const tax=jobs*wagePerPoint*rate
+  const tax=g.publicPay?previewJobs(g,plan,rate).withheld:jobs*wagePerPoint*rate
   return {month:g.opening.turn,property,tax,sales:null,operations:plan.bills,
     ...monthlyCosts(plan),net:property+tax-plan.bills}
+}
+
+function previewJobs(g     ,plan                         ,rate       ){
+  const locals=g.opening.households .filter(h=>h.home.seat==='A')
+  return employment(locals,plan.live,[...plan.finished,...plan.pending],rate,g.publicPay??50).summary
 }
 
 function draft(g     ,orders         ,i=0){
@@ -2005,7 +2142,8 @@ function draft(g     ,orders         ,i=0){
   const held=g.opening.holds?.filter(h=>h.account===seat.account).reduce((n,h)=>n+h.amount,0)??0
   const people=g.opening.households .filter(h=>h.home.seat===seat.id).reduce((n,h)=>n+h.size,0)
   // Base services include automatic utilities. Building upkeep is charged separately.
-  const base=(!i&&parkGame(g)?5000:80500)+people*servicesPerPerson
+  const base=(!i&&parkGame(g)?5000:80500)+people*servicesPerPerson+
+    (g.publicPay?publicPremium(work.live,i?50:g.publicPay):0)
   const bills=base+work.live.upkeep
   const free=g.opening.balances[seat.account]-cost-reserve-held-bills
   if(free<0&&chosen.length)throw Error('Keep enough cash for bills and guarantees.')
@@ -2035,6 +2173,7 @@ function closeMonth(input     ,orders         ,tax       )     {
   if(parkGame(g)&&m<=2&&tax!==9)throw Error('Wage tax opens in month 3.')
   const bid=bidMonth(g)
   const plans=ids.map((_,i)=>draft(g,i?rival(g,i):orders,i))
+  if(g.publicPay&&plans[0].free<0)throw Error('Lower public pay in Jobs to cover this month’s bills.')
   const news         =[]
   const month=structuredClone(o)
 
@@ -2109,12 +2248,20 @@ function closeMonth(input     ,orders         ,tax       )     {
     }
   }
   if(m===3&&(!parkGame(g)||has(0,'services')))news.push(cooled(0)?g.towns[0].trips.filter(t=>t.to==='services').length+' families used cooling. Free visits earned no sales tax.':'You kept the cooling budget. No local relief was offered.')
+  let labor
   for(const [i,families] of locals.entries()){
     const t=g.towns[i]
-    const jobs=localJobs(families.length,has(i,'park'),(active(i)?Math.min(t.tenant==='Grocer'?6:4,sales[i]):0)+
-      (t.trips.some(a=>a.from==='outside'&&a.to==='market')?2:0))
-    for(let j=0;j<jobs;j++)shifts.push({id:i+'-'+j,employer:'employers',worker:families[j%families.length].account,
-      home:treasury(i),gross:40000,withheld:wagePerPoint*t.tax})
+    if(g.publicPay){
+      const result=employment(families,projects[i],[...plans[i].finished,...plans[i].pending],
+        t.tax,i?50:g.publicPay,active(i)?sales[i]:0,!!travel[i].development?.regionalAccess,treasury(i))
+      shifts.push(...result.shifts)
+      if(!i)labor=result.summary
+    }else{
+      const jobs=localJobs(families.length,has(i,'park'),(active(i)?Math.min(t.tenant==='Grocer'?6:4,sales[i]):0)+
+        (t.trips.some(a=>a.from==='outside'&&a.to==='market')?2:0))
+      for(let j=0;j<jobs;j++)shifts.push({id:i+'-'+j,employer:'employers',worker:families[j%families.length].account,
+        home:treasury(i),gross:40000,withheld:wagePerPoint*t.tax})
+    }
     if(t.guarantee&&m>bid&&m<=bid+3){
       const hold=o.holds .find(h=>h.account===treasury(i))
       const units=t.tenant==='Grocer'?10:0
@@ -2162,11 +2309,19 @@ function closeMonth(input     ,orders         ,tax       )     {
   const net=property+r.taxes.wages+r.taxes.sales-operations
   const other=r.closing.cash-r.opening.cash-net+r.payments.orders
   for(const challenge of r.challenges??[])news.push('Northgate · '+challenge.outcome+' · '+challenge.gained+' gained, '+challenge.lost+' lost. '+(challenge.outcome==='failed'?'Northgate received $6,000.':challenge.outcome==='won'?'Fee held pending the payout rule.':'Ends month '+challenge.end+'.'))
-  g.history.push({...monthlyCosts(plans[0]),events:[],month:m,residents:r.housing .residents,cash:r.closing.cash,net,property,tax:r.taxes.wages,
+  const prior=develop(input.opening.seats[0].neighborhood ,[])
+  const openingResidents=locals[0].reduce((n,h)=>n+h.size,0)
+  const developed=144-plans[0].live.vacantLots
+  g.history.push({openingResidents,arrivals:[],departures:0,developed,added:prior.vacantLots-plans[0].live.vacantLots,
+    completed:plans[0].finished.map(w=>w.id),jobs:labor,...monthlyCosts(plans[0]),events:[],month:m,residents:r.housing .residents,cash:r.closing.cash,net,property,tax:r.taxes.wages,
     sales:r.taxes.sales,operations,projects:r.payments.orders,other,news,visits,delivered,orders:[...orders]})
   g.opening=nextOpening(state,o.seats,hash)
+  const settled=g.history.at(-1)
+  const here=g.opening.households .filter(h=>h.home.seat==='A')
+  settled.arrivals=here.filter(h=>!locals[0].some(old=>old.id===h.id)).map(h=>({building:h.home.building,size:h.size}))
+  settled.departures=locals[0].filter(h=>!here.some(now=>now.id===h.id)).length
   if(m<months){
-    const next=draft(g,[])
+    const next=draft(g.publicPay?{...g,publicPay:50}:g,[])
     if(next.free<0){
       g.shortfall=-next.free
       news.unshift('Month '+(m+1)+' requires '+((next.bills+next.held)/100)+' dollars for services, upkeep and holds before receipts.')
@@ -2811,7 +2966,7 @@ function placeSite(id){
 
 function pickLayout(){
  dialog('Start at Central Park?','<p>Start with a 3×3 park, $9,000 and no buildings or residents. This replaces your current town and orders.</p>','Start new game',()=>{
-  save={tuning:save.tuning,returnTo:save.returnTo,start:parkStart,seed:Math.floor(Math.random()*999999),plays:[],orders:[],tax:9,extended:false}
+  save={tuning:save.tuning,returnTo:save.returnTo,start:parkStart,pay:50,seed:Math.floor(Math.random()*999999),plays:[],orders:[],tax:9,extended:false}
   readError=false;group='All';view='grid';turn=0;dusk=false;zoom=false;recover();render();window.scrollTo(0,0)
  },'Keep town')
 }
@@ -3077,7 +3232,7 @@ function openSettings(){
  const note=save.returnTo?'Starting another test replaces this test. Your original town stays saved.':'Try a new town with the same seed. Your current town and draft stay saved.'
  dialog('Game settings','<p>'+note+'</p><div id="tuneTools">'+(save.returnTo?'<button id="returnTown">Return to my town</button>':'')+'<button id="defaults">Restore defaults</button></div>'+
   '<p>Applies to your town only. Size is in grid cells. Capacity is per dwelling. Smaller homes or service limits may prevent arrivals.</p><div id="tuning">'+rows+'</div><p id="settingsError" role="alert"></p>',
-  'Start test game',()=>startSession({start:parkStart,seed:save.seed,plays:[],orders:[],tax:9,extended:false,tuning:readSettings(),returnTo:save.returnTo??save}),'Cancel')
+  'Start test game',()=>startSession({start:parkStart,pay:50,seed:save.seed,plays:[],orders:[],tax:9,extended:false,tuning:readSettings(),returnTo:save.returnTo??save}),'Cancel')
  function startSession(next){
   save=next;group='All';view='grid';turn=0;dusk=false;zoom=false;cache=''
   recover();render();window.scrollTo(0,0)
@@ -3103,23 +3258,123 @@ function openSettings(){
  if(save.returnTo)$('returnTown').onclick=()=>{$('modal').close();startSession(save.returnTo)}
 }
 
+// Month-end highlights are derived only from the settled ledger and household moves.
+function townPulse(h){
+ const previous=game.history.find(row=>row.month===h.month-1)
+ const population=h.residents-h.openingResidents
+ const taxes=h.property+h.tax+h.sales
+ const priorTax=previous?previous.property+previous.tax+previous.sales:0
+ const words=(n,one,many=one+'s')=>n+' '+(n===1?one:many)
+ const count=n=>(n>0?'+':'')+n
+ const change=(n,txt)=>'<small class="'+(n<0?'down':n>0?'up':'')+'">'+txt+'</small>'
+ const trend=key=>{
+  const series=game.history.filter(row=>row.month<=h.month).map(row=>key==='Tax income'?row.property+row.tax+row.sales:key==='Residents'?row.residents:row.developed)
+  const peak=Math.max(1,...series)
+  return series.length<2?'':'<div class="trend" aria-hidden="true">'+series.map((v,i)=>'<i title="Month '+(i+1)+' · '+(key==='Tax income'?cashText(v):v)+'" style="height:'+Math.max(6,100*v/peak)+'%"></i>').join('')+'</div>'
+ }
+ const panel=(title,value,detail)=>'<div><span>'+title+'</span><b>'+value+'</b>'+detail+trend(title)+'</div>'
+ return '<div class="pulse">'+
+  panel('Residents',h.residents,change(population,population?count(population)+' this month':'No change'))+
+  panel('Tax income',cashText(taxes),change(taxes-priorTax,previous?(taxes===priorTax?'No change':monthlyChange(taxes-priorTax)+' vs M'+previous.month):'First month'))+
+  panel('Built cells',h.developed+' / 144',change(h.added,h.added?count(h.added)+' this month':'No change'))+'</div>'+
+  '<div class="pulseNote">'+(h.arrivals.length?words(h.arrivals.length,'household')+' moved in':'No arrivals')+
+  (h.departures?' · '+h.departures+' moved out':'')+' · '+words(h.completed.length,'project')+' finished</div>'
+}
+function growthReport(h){
+ const target=practiceTarget(game,save.extended)
+ const goal=Math.min(100,100*h.residents/target)
+ return townPulse(h)+'<div class="goalTrack"><div class="row"><b>Population goal</b><b>'+h.residents+' / '+target+'</b></div>'+
+  '<div class="track"><i style="width:'+goal+'%"></i></div></div>'+
+  h.events.filter(e=>e.move).map(logEntry).join('')+
+  (h.completed.length?'<p><b>Completed</b> · '+h.completed.map(label).join(', ')+'</p>':'')+
+  (h.jobs&&!h.jobs.workers&&h.arrivals.length?'<p>New households start working and paying taxes next month.</p>':h.jobs?'<p><b>Work</b> · '+h.jobs.local+' local · '+h.jobs.outside+' outside · '+h.jobs.unemployed+' unemployed</p>':'')+
+  '<div class="ledger">'+line('Taxes collected',monthlyChange(h.property+h.tax+h.sales))+line('Operating costs',cashText(-h.operations))+
+  line('Monthly net',monthlyChange(h.net))+'</div>'+
+  line('Orders and contracts',monthlyChange(h.other-h.projects))+line('Cash change',monthlyChange(h.net+h.other-h.projects))+
+  line('Cash on hand',cashText(h.cash))+
+  '<details><summary>Full report and events</summary>'+report(h,false)+'</details>'
+}
+function arrivalPins(h,map){
+ if(!h)return ''
+ return map.buildings.filter(b=>b.homes).map(b=>{
+  const people=h.arrivals.filter(a=>a.building===b.id).reduce((n,a)=>n+a.size,0)
+  if(!people)return ''
+  const {x,y,w,h:height}=footage(b)
+  return '<g transform="translate('+(x+w/2)+' '+(y?y-6:y+height-5)+')" pointer-events="none"><title>'+people+' moved in during month '+h.month+'</title>'+
+   '<g class="arrivalPin"><rect x="-23" y="-14" width="46" height="28" rx="13" fill="#ffdb7c" stroke="#513e1a" stroke-width="2"/>'+
+   '<text text-anchor="middle" y="7" font-size="20" font-weight="800" fill="#332c1e">+'+people+'</text></g></g>'
+ }).join('')
+}
+function jobBreakdown(j){
+ const count=j.workers-j.unemployed
+ const percent=j.workers?Math.round(j.unemployed*100/j.workers)+'%':'—'
+ const source=outside=>j.slots.filter(s=>s.outside===outside).map(s=>
+  line(jobNames[s.sector]+'<small>'+s.filled+' of '+s.count+' filled · '+cashText(s.pay*100)+' each</small>',cashText(s.filled*s.pay*100))).join('')
+ const bar=(n,kind)=>'<i class="'+kind+'" style="width:'+(j.workers?n*100/j.workers:0)+'%"></i>'
+ return '<div class="workforce"><b>'+count+' / '+j.workers+' employed</b><div class="workBar">'+bar(j.local,'local')+bar(j.outside,'outside')+bar(j.unemployed,'idle')+'</div>'+
+  '<div class="workKey"><span>'+j.local+' local</span><span>'+j.outside+' outside</span><span>'+j.unemployed+' unemployed ('+percent+')</span></div></div>'+
+  '<div class="jobList"><h3>Local jobs</h3>'+(source(false)||'<p>No local jobs available.</p>')+
+  '<h3>Outside jobs</h3>'+(source(true)||'<p>Connect a highway ramp to reach regional employers.</p>')+'</div>'+
+  '<div class="ledger">'+line('Gross earnings',cashText(j.earned))+line('Wage tax · '+j.rate+'%',cashText(j.withheld))+line('Take-home pay',cashText(j.earned-j.withheld))+'</div>'
+}
+function openJobs(){
+ const last=game.history.at(-1)
+ const planning=!game.finished&&!pause()
+ if(!game.publicPay)return dialog('Employment','<p>This town uses the original job rules. Start a new game or use Settings to try the employment model in a separate test town.</p>','Done')
+ const current=game.publicPay
+ let pay=current
+ const controls='<div class="row"><label for="publicPay">Public pay per position</label><select id="publicPay">'+publicRates.map(n=>'<option value="'+n+'">$'+n+' / mo</option>').join('')+'</select></div><div id="payCost"></div>'
+ dialog('Employment',(planning?controls:'')+'<div id="laborReport"></div>'+
+  '<details><summary>How hiring works</summary><p>Each household supplies up to two workers starting the month after arrival. One can work full time. They compare take-home pay with a $12 commute penalty. A worker can hold one job.</p>'+
+  '<p>Connected parks and service centers each fund one part-time position. Pay above upkeep comes from the services budget. Construction uses up to 40% of each project contract while building. Four purchases at a local shop fund one job, up to four.</p></details>',
+  planning?'Apply pay':'Done',planning?()=>{game.publicPay=save.pay=pay;render()}:null,'Cancel')
+ function preview(){
+  let html=''
+  if(planning){
+   const candidate={...game,publicPay:pay}
+   const plan=draft(candidate,save.orders)
+   $('accept').disabled=plan.free<0
+   const jobs=previewJobs(candidate,plan,save.tax)
+   const extra=publicPremium(plan.live,pay)
+   $('payCost').innerHTML='<small>'+cashText(extra)+' above building upkeep this month · '+cashText(plan.free)+' free before receipts</small>'
+   if(plan.free<0)$('payCost').textContent='Choose a lower rate to cover the '+cashText(-plan.free)+' shortfall.'
+   html='<h3>Month '+game.opening.turn+' · Estimate</h3>'+jobBreakdown(jobs)+
+    '<small>Uses current residents. Shop jobs depend on sales at month end. New households can work next month.</small>'
+  }
+  if(last?.jobs)html+=(planning?'<details><summary>Month '+last.month+' · Actual jobs</summary>':'<h3>Month '+last.month+' · Actual jobs</h3>')+
+   jobBreakdown(last.jobs)+(planning?'</details>':'')
+  $('laborReport').innerHTML=html
+ }
+ if(planning){
+  $('publicPay').value=String(current)
+  $('publicPay').onchange=e=>{
+   pay=Number(e.target.value)
+   try{preview()}
+   catch(err){$('payCost').textContent=err.message;$('laborReport').innerHTML='';$('accept').disabled=true}
+  }
+ }
+ preview()
+}
+
 const $=id=>document.getElementById(id)
-const cashText=n=>(n<0?'−':'')+'$'+(Math.abs(n)/100).toLocaleString('en-US')
+const cashText=n=>(n<0?'−':'')+'$'+(Math.abs(n)/100).toLocaleString('en-US',{minimumFractionDigits:n%100?2:0})
 const streetQuantity=(n,unit)=>n+(n===1?' cell':' cells')+' × '+cashText(unit)
 const orderPrice=o=>cashText(o.price)+(['infill','duplex','street'].includes(o.id)?' total':'')
 const line=(a,b)=>'<div class="row"><span>'+a+'</span><b>'+b+'</b></div>'
 const storage='elm-play-v1'
-let save={start:parkStart,seed:42,plays:[],orders:[],tax:9,extended:false},game,turn=0,dusk=false,zoom=false,view='grid',cache='',callback
+let save={start:parkStart,pay:50,seed:42,plays:[],orders:[],tax:9,extended:false},game,turn=0,dusk=false,zoom=false,view='grid',cache='',callback
 function recover(){
  delete $('list').dataset.month
- game=startGame(save.seed,save.start,save.tuning)
+ game=startGame(save.seed,save.start,save.tuning,!!save.pay)
  if(save.parkCell!==undefined)game=movePark(game,save.parkCell,[])
  // Replay prior closes with the rule used when the player committed them.
  for(const p of save.plays){
   setHousingLimits(game,!p.expandedHomes)
   game.opening.seats[0].neighborhood.streetFrontage=!!p.frontage
+  if(save.pay)game.publicPay=p.pay??50
   game=closeMonth(game,p.orders,p.tax)
  }
+ if(save.pay)game.publicPay=save.pay
  setHousingLimits(game)
  game.opening.seats[0].neighborhood.streetFrontage=true
  if(!game.finished)draft(game,save.orders)
@@ -3147,10 +3402,11 @@ $('manage').onclose=()=>{group='All'}
 let readError=false
 try{const saved=localStorage.getItem(storage);if(saved){
   save=JSON.parse(saved)
+  if(!save.plays.length&&!save.orders.length&&!save.pay&&save.start===parkStart)save.pay=50
   if(!save.plays.length&&(save.start===originalPark||(!save.orders.length&&save.tax===9)))save.start=parkStart
  }
  recover()}
-catch{save={start:parkStart,seed:42,plays:[],orders:[],tax:9,extended:false};game=startGame(42,parkStart);readError=true}
+catch{save={start:parkStart,pay:50,seed:42,plays:[],orders:[],tax:9,extended:false};game=startGame(42,parkStart,undefined,true);readError=true}
 function storeGame(){
  try{if(readError)throw Error();localStorage.setItem(storage,JSON.stringify(save));$('save').textContent='Saved on this device · Game '+save.seed}
  catch{$('save').classList.add('error');$('save').textContent='Local saving unavailable. Keep this tab open.'}
@@ -3162,7 +3418,7 @@ function dialog(title,html,label,fn,back='Back'){
  callback=fn
  if(!$('modal').open)$('modal').showModal()
  $('modal').scrollTop=0
- $(fn?'back':'accept').focus()
+ $(fn?'back':'accept').focus({preventScroll:true})
 }
 $('back').onclick=()=>$('modal').close()
 $('accept').onclick=()=>{const f=callback;$('modal').close();if(f)f()}
@@ -3335,7 +3591,7 @@ function draw(d,p){
  }else{
   const live=develop(game.opening.seats[0].neighborhood,[])
   $('map').setAttribute('viewBox',view==='grid'?'-37 -37 640 640':'0 0 600 600')
-  $('map').innerHTML=view==='grid'?axes()+grid(d,projects,marketText()):view==='rivals'?towns():activityMap(live.map,activityNow(game))
+  $('map').innerHTML=view==='grid'?axes()+grid(d,projects,marketText())+arrivalPins(game.history.at(-1),d.map):view==='rivals'?towns():activityMap(live.map,activityNow(game))
   $('map').setAttribute('aria-label',view==='grid'?'Reserved lots and due months. Blue dashed outlines show plans for this round.':view==='rivals'?'Population and access by town':'Occupied homes and trips from last month')
  }
 }
@@ -3369,9 +3625,10 @@ function openLog(){
  $('logKind').onchange=updateLog
  updateLog()
 }
+$('jobs').onclick=openJobs
 $('logButton').onclick=openLog
-function report(h){
- return h.events.filter(e=>e.move).map(logEntry).join('')+'<div class="ledger">'+line('Property tax',cashText(h.property))+line('Wage tax',cashText(h.tax))+line('Sales tax',cashText(h.sales))+line('Operations incl. utilities',cashText(-h.operations))+line('Recurring balance',cashText(h.net))+'</div>'+line('Orders',cashText(-h.projects))+line('Contracts and awards',cashText(h.other))+line('Closing cash',cashText(h.cash))+line('People · visiting shoppers',h.residents+' · '+h.visits)+'<ul>'+h.news.map(n=>'<li>'+n.replace(/^([a-z0-9-]+) (finished|is being)/,(_,id,v)=>label(id)+' '+v)+'</li>').join('')+'</ul>'
+function report(h,moves=true){
+ return h.events.filter(e=>moves&&e.move).map(logEntry).join('')+'<div class="ledger">'+line('Property tax',cashText(h.property))+line('Wage tax',cashText(h.tax))+line('Sales tax',cashText(h.sales))+line('Operations incl. utilities',cashText(-h.operations))+line('Recurring balance',cashText(h.net))+'</div>'+line('Orders',cashText(-h.projects))+line('Contracts and awards',cashText(h.other))+line('Closing cash',cashText(h.cash))+line('People · visiting shoppers',h.residents+' · '+h.visits)+'<ul>'+h.news.map(n=>'<li>'+n.replace(/^([a-z0-9-]+) (finished|is being)/,(_,id,v)=>label(id)+' '+v)+'</li>').join('')+'</ul>'
 }
 const pause=()=>game.history.length===4&&!save.extended&&!game.finished
 function render(){
@@ -3430,13 +3687,25 @@ function render(){
  if(t.lease)$('event').innerHTML+='<p>Co-op opens in month '+t.lease+'.</p>'
  for(const b of develop(game.opening.seats[0].neighborhood,[]).sites)if(!b.connected&&!(fresh&&b.id==='park'))jobs.push(label(b.id)+' needs a connected street along any side')
  $('work').innerHTML=jobs.length?'<div class="notice"><b>Projects</b><br>'+jobs.join('<br>')+'</div>':''
+ $('pulse').hidden=!h
+ if(h&&$('pulse').dataset.turn!==save.seed+'-'+h.month){
+  $('pulse').innerHTML='<span class="pulseTitle">Month '+h.month+' results ↗</span>'+townPulse(h)
+  $('pulse').dataset.turn=save.seed+'-'+h.month
+  $('pulse').onclick=()=>dialog('Month '+h.month+' results',growthReport(h),'Done')
+ }else if(!h)delete $('pulse').dataset.turn
  $('latest').innerHTML=latestEvents(h)
  $('planning').hidden=end;$('undo').hidden=end;$('reports').disabled=!h
  $('budget').disabled=game.finished
+ const laborView=game.publicPay&&(end?h.jobs:previewJobs(game,p,save.tax))
+ $('jobs').textContent=laborView?.workers?'Jobs · '+(laborView.workers-laborView.unemployed)+'/'+laborView.workers:'Jobs'
+ $('jobs').title=end?'Final employment':'Estimated employed residents / workforce'
  $('actions').hidden=end
  $('decisions').innerHTML=''
  for(const b of $('departments').querySelectorAll('[data-group]'))b.hidden=intro||end
  $('recap').innerHTML=end?'<h2>'+(short?'Unable to fund month '+m:residents>=target&&h.net>0?'Practice goal reached':'Practice goal still open')+'</h2><p>'+(pause()?(fresh?'Continue for two more months to aim for '+practiceTarget(game,true)+' residents and a surplus.':'Keep this town for two optional months or restart with a different plan.'):'Your rehearsal has ended.')+'</p>'+report(h):''
+ const overBudget=!end&&game.publicPay&&p.free<0
+ if(overBudget)$('work').innerHTML='<div class="notice">Lower public pay in Jobs to cover the '+cashText(-p.free)+' shortfall before receipts.</div>'+$('work').innerHTML
+ $('commit').disabled=!!overBudget
  $('commit').textContent=pause()?'Play months 5–6':game.finished?'New game':'Submit Plans'
  $('status').innerHTML=end?'Month '+h.month:'<b>Plan total '+cashText(p.cost)+'</b><small>'+cashText(p.free)+' free after bills & holds</small>'
  if(!end){
@@ -3563,7 +3832,7 @@ $('commit').onclick=()=>{
   return '<p>'+a.name+' · '+a.project.lots.length+' cells reserved. Upkeep starts in month '+due+'. '+(a.project.homes&&a.project.type!=='duplex'?'Earliest property tax in month '+(due+1)+'.':'')+'</p>'
  }).join('')
  dialog('Commit month '+m+'?',(details?'<div class="ledger">'+details+line('Plan total',cashText(p.cost))+'</div>':'<p>Hold your funds. Existing work and recurring bills continue.</p>')+
-  '<p>Wage tax '+save.tax+'% · '+save.orders.length+'/'+actionLimit(game)+(actionLimit(game)===1?' action':' actions')+'</p>'+forecast(p)+timeline+
+  '<p>Wage tax '+save.tax+'%'+(game.publicPay?' · Public pay $'+game.publicPay:'')+' · '+save.orders.length+'/'+actionLimit(game)+(actionLimit(game)===1?' action':' actions')+'</p>'+forecast(p)+timeline+
   (m<months&&p.free<p.bills?'<div class="notice"><b>Low cash reserve</b> · '+cashText(p.free)+' left before receipts. This month’s bills are '+cashText(p.bills)+'. If you cannot cover the next month’s bills after settlement, the game ends.</div>':'')+
   (warnings?'<div class="notice">'+warnings+'</div>':'')+
   (p.chosen.some(o=>m+o.months-1>4)&&m<=4?'<p>Finishing this plan requires the optional months.</p>':'')+
@@ -3571,9 +3840,9 @@ $('commit').onclick=()=>{
   '<p>Ending this month locks all decisions. Rivals resolve together.</p>','End month '+m,()=>{
    try{
     const next=closeMonth(game,save.orders,save.tax)
-    save.plays.push({orders:save.orders,tax:save.tax,frontage:true,expandedHomes:true});save.orders=[];group='All';game=next;view='grid'
+    save.plays.push({orders:save.orders,tax:save.tax,pay:save.pay,frontage:true,expandedHomes:true});save.orders=[];group='All';game=next;view='grid'
     render();window.scrollTo(0,0)
-    if(!game.finished&&!pause())dialog('Month '+m+' settled',report(game.history.at(-1)),'Plan month '+(m+1))
+    if(!game.finished&&!pause())dialog('Month '+m+' results',growthReport(game.history.at(-1)),'Plan month '+(m+1))
    }catch(e){notice(e.message)}
   },'Edit plan')
 }

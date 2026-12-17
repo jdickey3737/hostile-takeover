@@ -1,20 +1,22 @@
 const $=id=>document.getElementById(id)
-const cashText=n=>(n<0?'−':'')+'$'+(Math.abs(n)/100).toLocaleString('en-US')
+const cashText=n=>(n<0?'−':'')+'$'+(Math.abs(n)/100).toLocaleString('en-US',{minimumFractionDigits:n%100?2:0})
 const streetQuantity=(n,unit)=>n+(n===1?' cell':' cells')+' × '+cashText(unit)
 const orderPrice=o=>cashText(o.price)+(['infill','duplex','street'].includes(o.id)?' total':'')
 const line=(a,b)=>'<div class="row"><span>'+a+'</span><b>'+b+'</b></div>'
 const storage='elm-play-v1'
-let save={start:parkStart,seed:42,plays:[],orders:[],tax:9,extended:false},game,turn=0,dusk=false,zoom=false,view='grid',cache='',callback
+let save={start:parkStart,pay:50,seed:42,plays:[],orders:[],tax:9,extended:false},game,turn=0,dusk=false,zoom=false,view='grid',cache='',callback
 function recover(){
  delete $('list').dataset.month
- game=startGame(save.seed,save.start,save.tuning)
+ game=startGame(save.seed,save.start,save.tuning,!!save.pay)
  if(save.parkCell!==undefined)game=movePark(game,save.parkCell,[])
  // Replay prior closes with the rule used when the player committed them.
  for(const p of save.plays){
   setHousingLimits(game,!p.expandedHomes)
   game.opening.seats[0].neighborhood.streetFrontage=!!p.frontage
+  if(save.pay)game.publicPay=p.pay??50
   game=closeMonth(game,p.orders,p.tax)
  }
+ if(save.pay)game.publicPay=save.pay
  setHousingLimits(game)
  game.opening.seats[0].neighborhood.streetFrontage=true
  if(!game.finished)draft(game,save.orders)
@@ -42,10 +44,11 @@ $('manage').onclose=()=>{group='All'}
 let readError=false
 try{const saved=localStorage.getItem(storage);if(saved){
   save=JSON.parse(saved)
+  if(!save.plays.length&&!save.orders.length&&!save.pay&&save.start===parkStart)save.pay=50
   if(!save.plays.length&&(save.start===originalPark||(!save.orders.length&&save.tax===9)))save.start=parkStart
  }
  recover()}
-catch{save={start:parkStart,seed:42,plays:[],orders:[],tax:9,extended:false};game=startGame(42,parkStart);readError=true}
+catch{save={start:parkStart,pay:50,seed:42,plays:[],orders:[],tax:9,extended:false};game=startGame(42,parkStart,undefined,true);readError=true}
 function storeGame(){
  try{if(readError)throw Error();localStorage.setItem(storage,JSON.stringify(save));$('save').textContent='Saved on this device · Game '+save.seed}
  catch{$('save').classList.add('error');$('save').textContent='Local saving unavailable. Keep this tab open.'}
@@ -57,7 +60,7 @@ function dialog(title,html,label,fn,back='Back'){
  callback=fn
  if(!$('modal').open)$('modal').showModal()
  $('modal').scrollTop=0
- $(fn?'back':'accept').focus()
+ $(fn?'back':'accept').focus({preventScroll:true})
 }
 $('back').onclick=()=>$('modal').close()
 $('accept').onclick=()=>{const f=callback;$('modal').close();if(f)f()}
@@ -230,7 +233,7 @@ function draw(d,p){
  }else{
   const live=develop(game.opening.seats[0].neighborhood,[])
   $('map').setAttribute('viewBox',view==='grid'?'-37 -37 640 640':'0 0 600 600')
-  $('map').innerHTML=view==='grid'?axes()+grid(d,projects,marketText()):view==='rivals'?towns():activityMap(live.map,activityNow(game))
+  $('map').innerHTML=view==='grid'?axes()+grid(d,projects,marketText())+arrivalPins(game.history.at(-1),d.map):view==='rivals'?towns():activityMap(live.map,activityNow(game))
   $('map').setAttribute('aria-label',view==='grid'?'Reserved lots and due months. Blue dashed outlines show plans for this round.':view==='rivals'?'Population and access by town':'Occupied homes and trips from last month')
  }
 }
@@ -264,9 +267,10 @@ function openLog(){
  $('logKind').onchange=updateLog
  updateLog()
 }
+$('jobs').onclick=openJobs
 $('logButton').onclick=openLog
-function report(h){
- return h.events.filter(e=>e.move).map(logEntry).join('')+'<div class="ledger">'+line('Property tax',cashText(h.property))+line('Wage tax',cashText(h.tax))+line('Sales tax',cashText(h.sales))+line('Operations incl. utilities',cashText(-h.operations))+line('Recurring balance',cashText(h.net))+'</div>'+line('Orders',cashText(-h.projects))+line('Contracts and awards',cashText(h.other))+line('Closing cash',cashText(h.cash))+line('People · visiting shoppers',h.residents+' · '+h.visits)+'<ul>'+h.news.map(n=>'<li>'+n.replace(/^([a-z0-9-]+) (finished|is being)/,(_,id,v)=>label(id)+' '+v)+'</li>').join('')+'</ul>'
+function report(h,moves=true){
+ return h.events.filter(e=>moves&&e.move).map(logEntry).join('')+'<div class="ledger">'+line('Property tax',cashText(h.property))+line('Wage tax',cashText(h.tax))+line('Sales tax',cashText(h.sales))+line('Operations incl. utilities',cashText(-h.operations))+line('Recurring balance',cashText(h.net))+'</div>'+line('Orders',cashText(-h.projects))+line('Contracts and awards',cashText(h.other))+line('Closing cash',cashText(h.cash))+line('People · visiting shoppers',h.residents+' · '+h.visits)+'<ul>'+h.news.map(n=>'<li>'+n.replace(/^([a-z0-9-]+) (finished|is being)/,(_,id,v)=>label(id)+' '+v)+'</li>').join('')+'</ul>'
 }
 const pause=()=>game.history.length===4&&!save.extended&&!game.finished
 function render(){
@@ -325,13 +329,25 @@ function render(){
  if(t.lease)$('event').innerHTML+='<p>Co-op opens in month '+t.lease+'.</p>'
  for(const b of develop(game.opening.seats[0].neighborhood,[]).sites)if(!b.connected&&!(fresh&&b.id==='park'))jobs.push(label(b.id)+' needs a connected street along any side')
  $('work').innerHTML=jobs.length?'<div class="notice"><b>Projects</b><br>'+jobs.join('<br>')+'</div>':''
+ $('pulse').hidden=!h
+ if(h&&$('pulse').dataset.turn!==save.seed+'-'+h.month){
+  $('pulse').innerHTML='<span class="pulseTitle">Month '+h.month+' results ↗</span>'+townPulse(h)
+  $('pulse').dataset.turn=save.seed+'-'+h.month
+  $('pulse').onclick=()=>dialog('Month '+h.month+' results',growthReport(h),'Done')
+ }else if(!h)delete $('pulse').dataset.turn
  $('latest').innerHTML=latestEvents(h)
  $('planning').hidden=end;$('undo').hidden=end;$('reports').disabled=!h
  $('budget').disabled=game.finished
+ const laborView=game.publicPay&&(end?h.jobs:previewJobs(game,p,save.tax))
+ $('jobs').textContent=laborView?.workers?'Jobs · '+(laborView.workers-laborView.unemployed)+'/'+laborView.workers:'Jobs'
+ $('jobs').title=end?'Final employment':'Estimated employed residents / workforce'
  $('actions').hidden=end
  $('decisions').innerHTML=''
  for(const b of $('departments').querySelectorAll('[data-group]'))b.hidden=intro||end
  $('recap').innerHTML=end?'<h2>'+(short?'Unable to fund month '+m:residents>=target&&h.net>0?'Practice goal reached':'Practice goal still open')+'</h2><p>'+(pause()?(fresh?'Continue for two more months to aim for '+practiceTarget(game,true)+' residents and a surplus.':'Keep this town for two optional months or restart with a different plan.'):'Your rehearsal has ended.')+'</p>'+report(h):''
+ const overBudget=!end&&game.publicPay&&p.free<0
+ if(overBudget)$('work').innerHTML='<div class="notice">Lower public pay in Jobs to cover the '+cashText(-p.free)+' shortfall before receipts.</div>'+$('work').innerHTML
+ $('commit').disabled=!!overBudget
  $('commit').textContent=pause()?'Play months 5–6':game.finished?'New game':'Submit Plans'
  $('status').innerHTML=end?'Month '+h.month:'<b>Plan total '+cashText(p.cost)+'</b><small>'+cashText(p.free)+' free after bills & holds</small>'
  if(!end){
@@ -458,7 +474,7 @@ $('commit').onclick=()=>{
   return '<p>'+a.name+' · '+a.project.lots.length+' cells reserved. Upkeep starts in month '+due+'. '+(a.project.homes&&a.project.type!=='duplex'?'Earliest property tax in month '+(due+1)+'.':'')+'</p>'
  }).join('')
  dialog('Commit month '+m+'?',(details?'<div class="ledger">'+details+line('Plan total',cashText(p.cost))+'</div>':'<p>Hold your funds. Existing work and recurring bills continue.</p>')+
-  '<p>Wage tax '+save.tax+'% · '+save.orders.length+'/'+actionLimit(game)+(actionLimit(game)===1?' action':' actions')+'</p>'+forecast(p)+timeline+
+  '<p>Wage tax '+save.tax+'%'+(game.publicPay?' · Public pay $'+game.publicPay:'')+' · '+save.orders.length+'/'+actionLimit(game)+(actionLimit(game)===1?' action':' actions')+'</p>'+forecast(p)+timeline+
   (m<months&&p.free<p.bills?'<div class="notice"><b>Low cash reserve</b> · '+cashText(p.free)+' left before receipts. This month’s bills are '+cashText(p.bills)+'. If you cannot cover the next month’s bills after settlement, the game ends.</div>':'')+
   (warnings?'<div class="notice">'+warnings+'</div>':'')+
   (p.chosen.some(o=>m+o.months-1>4)&&m<=4?'<p>Finishing this plan requires the optional months.</p>':'')+
@@ -466,9 +482,9 @@ $('commit').onclick=()=>{
   '<p>Ending this month locks all decisions. Rivals resolve together.</p>','End month '+m,()=>{
    try{
     const next=closeMonth(game,save.orders,save.tax)
-    save.plays.push({orders:save.orders,tax:save.tax,frontage:true,expandedHomes:true});save.orders=[];group='All';game=next;view='grid'
+    save.plays.push({orders:save.orders,tax:save.tax,pay:save.pay,frontage:true,expandedHomes:true});save.orders=[];group='All';game=next;view='grid'
     render();window.scrollTo(0,0)
-    if(!game.finished&&!pause())dialog('Month '+m+' settled',report(game.history.at(-1)),'Plan month '+(m+1))
+    if(!game.finished&&!pause())dialog('Month '+m+' results',growthReport(game.history.at(-1)),'Plan month '+(m+1))
    }catch(e){notice(e.message)}
   },'Edit plan')
 }

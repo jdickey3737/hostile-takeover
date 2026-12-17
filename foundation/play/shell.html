@@ -268,11 +268,80 @@ footer{position:relative;margin:0;max-width:none;width:100%;background:#fff;padd
  .catalog>span{min-width:0;overflow-wrap:anywhere}
  #list .compareHead,#list button.catalog{grid-template-columns:1.35fr .57fr .96fr 1.1fr .77fr}
 }
+#pulse{flex:none;display:block;width:100%;background:#f7fbf9;color:#143e3a;padding:8px 16px;border:0;border-radius:0;border-bottom:1px solid #ccddd6;text-align:left;font-weight:500}
+#pulse:hover{background:#edf7f2}
+#pulse[hidden]{display:none}
+.pulseTitle{float:right;color:#236055;font-weight:700;font-size:12px;margin-top:4px}
+.pulse{display:grid;grid-template-columns:repeat(3,1fr);padding:11px 0;color:#f8fffc;background:#153e3b;border-radius:12px}
+.pulse>div{padding:0 10px;border-left:1px solid #ffffff36}
+.pulse>div:first-child{border:0}
+.pulse span,.pulse small{display:block;font-size:11px;color:#d2e3dd}
+.pulse b{display:block;font-size:clamp(15px,2vw,19px);letter-spacing:-.4px}
+.pulse small.up{color:#8ff1bd}.pulse small.down{color:#ffc8a3}
+.pulseNote{margin-top:6px;font-size:12px;color:#385f57}
+#pulse .pulse{border-radius:0;padding:0;background:none;color:inherit}
+#pulse .pulse>div{border-color:#c1d7ce}
+#pulse .pulse>div:first-child{padding-left:0}
+#pulse .pulse b{font-size:16px}
+#pulse .pulse span,#pulse .pulse small{color:#536e68}
+#pulse .pulse .up{color:#007149}
+#pulse .pulse .down{color:#a03c18}
+#pulse .pulseNote{margin-top:3px}
+.goalTrack,.workforce{margin:12px 0}
+.track,.workBar{display:flex;overflow:hidden;height:9px;background:#e2ebe7;border-radius:6px;margin:6px 0}
+.track i,.workBar .local{background:#147864}
+.workBar .outside{background:#4975c4}.workBar .idle{background:#ca733d}
+.workKey{display:flex;gap:9px;flex-wrap:wrap;font-weight:650;font-size:12px;color:#147864}
+.workKey span:nth-child(2){color:#315ca6}.workKey span:last-child{color:#944b1c}
+.jobList .row{padding:5px 0;border-bottom:1px solid #dde8e2}
+.jobList h3,#laborReport h3{font-size:14px;margin:10px 0 2px}
+#publicPay{background:white;border:1px solid #becfc8;border-radius:7px;font-weight:650}
+#payCost{margin:6px 0;color:#953a1c}
+@media(prefers-reduced-motion:no-preference){
+ .track i{transform-origin:left;animation:fillGoal .6s ease-out}
+ #modal .pulse>div,.arrivalPin{animation:riseIn .48s ease-out both}
+ #modal .pulse>div:nth-child(2){animation-delay:.08s}
+ #modal .pulse>div:nth-child(3){animation-delay:.16s}
+ @keyframes riseIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+ @keyframes fillGoal{from{transform:scaleX(0)}}
+}
+@media(max-width:800px){
+ #departments{grid-template-columns:repeat(4,1fr)}
+ #pulse{padding:7px 11px}
+ .pulse>div{padding:0 5px}
+ .pulseTitle{float:none;display:block;margin:0 0 3px}
+ .pulse span,.pulse small{font-size:10px}
+ #pulse .pulseNote{font-size:11px}
+}
+@media(min-width:801px) and (max-width:1150px){
+ header{flex-wrap:wrap;height:auto;padding:6px 10px}
+ #departments{order:3;width:100%;justify-content:center}
+}
+.trend{display:flex;align-items:end;height:21px;gap:3px;margin-top:5px}
+.trend i{background:#9cd5be;flex:1;border-radius:2px;opacity:.68}
+.trend i:last-child{background:#5ee3b5;opacity:1}
+#pulse .trend i{background:#9cbfb4}
+#pulse .trend i:last-child{background:#087960}
+@media(min-width:801px){
+ #townView:has(#pulse:not([hidden])){display:grid;grid-template-columns:clamp(130px,12vw,182px) minmax(0,1fr);grid-template-rows:minmax(305px,1fr) auto}
+ #townView:has(#pulse:not([hidden])) figure{grid-area:1/2}
+ #townView:has(#pulse:not([hidden])) #updates{grid-column:1/-1;max-height:clamp(108px,17vh,174px)}
+ #pulse{grid-area:1/1;padding:12px;border-right:1px solid #ccddd6}
+ #pulse .pulseTitle{float:none;display:block;margin:0 0 7px}
+ #pulse .pulse{display:block}
+ #pulse .pulse>div{border:0;border-bottom:1px solid #d2e1d9;padding:5px 0}
+ #pulse .pulseNote{font-size:11px;display:block;line-height:1.4}
+ #pulse .pulse span{font-weight:650}
+ #pulse .pulse b{font-size:18px}
+ #pulse .trend{height:13px}
+}
+@media(min-width:801px) and (max-height:760px){#pulse .trend{display:none}}
+@media(max-width:800px){#pulse .trend{height:12px}}
 </style>
 <header><strong>HOSTILE TAKEOVER</strong>
 <div id="departments" role="group" aria-label="Town management">
 <button data-group="City Hall">City Hall</button><button data-group="Business">Business</button><button data-group="Rivals">Rivals</button>
-<button id="budget">Budget</button><button id="reports">Reports</button><button id="goals">Goals</button><button id="logButton">Town log</button>
+<button id="jobs">Jobs</button><button id="budget">Budget</button><button id="reports">Reports</button><button id="goals">Goals</button><button id="logButton">Town log</button>
 </div><div class="line"><button id="settings">Settings</button><button id="help">Help</button><button id="reset">Restart</button></div></header>
 <div id="townbar"><div><h1>Elm Heights</h1><div class="sub" id="month"></div><button id="layoutName"></button></div>
 <div id="numbers" class="metrics"></div><div id="actions"></div><div id="status" aria-live="polite"></div></div>
@@ -283,6 +352,7 @@ footer{position:relative;margin:0;max-width:none;width:100%;background:#fff;padd
 <div id="art"><canvas role="img" id="scene"></canvas><svg hidden viewBox="0 0 600 600" id="map" role="img"></svg></div>
 <div class="controls" id="tools"><button id="rotate">↻ Rotate</button><button id="light">Dusk</button><button id="zoom">Zoom in</button></div>
 </figure>
+<button id="pulse" aria-haspopup="dialog" hidden></button>
 <div id="updates">
 <small id="hint"></small>
 <div id="goal" class="info"></div>
