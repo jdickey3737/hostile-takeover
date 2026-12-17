@@ -84,7 +84,9 @@ function debrief(h,target,checkpoint){
  if(!reserve)tips.push('The town ended with '+cashText(reserveCash(game))+' after debts. Keep '+cashText(cashGoal(game))+' in reserve by spending less in the last two months.')
  if(owed)tips.push('The bank is still owed '+cashText(owed)+'. An advance costs 10%, so keep a month of bills in cash.')
  const success=!game.shortfall&&!missing&&goalNet(h)>0&&reserve
- const result=game.shortfall?'Cash shortfall':checkpoint?(success?'Neighborhood established':'Checkpoint missed'):success?'Neighborhood thriving':'Goal missed'
+ const level=standing(game),above=standings[level+1]
+ if(!checkpoint&&success&&above)tips.unshift('Next level · '+above.name+' needs '+above.residents+' residents and '+cashText(above.net)+' monthly net'+(level===2?' with no bank debt':'')+'. Use months 5 and 6 to add homes.')
+ const result=game.shortfall?'Cash shortfall':checkpoint?(success?'Neighborhood established':'Checkpoint missed'):success?(revised(game.opening)?standings[standing(game)].name:'Neighborhood thriving'):'Goal missed'
  const headline=missing?missing+' residents short':'Population goal reached'
  const balance=(goalNet(h)>0?cashText(goalNet(h))+' surplus':cashText(1-goalNet(h))+' needed for a surplus')+(checkpoint||!cashGoal(game)?'':' · '+cashText(reserveCash(game))+' of '+cashText(cashGoal(game))+' reserve')
  const peak=Math.max(1,...history.map(row=>row.residents))

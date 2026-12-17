@@ -2181,6 +2181,9 @@ function options(g     ,i=0,orders         =[])        {
     for(const side of ['west','east'])add('ramp-'+side,'Open '+side+' ramp','Two-way travel. Requires the access road.',650,2)
   }
   if(m===heatMonth(g)&&(!fresh||develop(map,[]).sites.some(s=>s.id==='services'&&s.connected)))add('cool','Open cooling center','Heat wave only. Pay even if no one visits.',1200,1)
+  // Revised rules: one expansion lifts the service ceiling, so a town can grow past 45 residents.
+  if(rev&&fresh&&!t.expanded&&develop(map,[]).sites.some(s=>s.id==='services'&&s.connected))
+    add('expand','Expand the service center','Serves 33 more residents from next month. Adds $50 monthly upkeep.',600,1)
   const rampOpen=!!map.ramp||t.work.some(w=>w.project.kind==='ramp'&&w.due<=m)
   if(i===0&&m<=lastChallenge(g)&&!g.opening.challenges?.length&&!g.history.some(h=>h.orders.includes('challenge-C'))&&(!rev||rampOpen))
     add('challenge-C','Challenge Northgate','Fund three months of access. Requires an open ramp. A tie loses the fee.',challengeFee(g),1)
@@ -2411,7 +2414,7 @@ function closeMonth(input     ,orders         ,tax       )     {
   const workIds           =[]
   for(const [i,s] of month.seats.entries()){
     const p=plans[i],t=g.towns[i]
-    t.tax=i?[9,9,6,9][i]:tax
+    t.tax=i?(revised(o)&&t.cut?6:[9,9,6,9][i]):tax
     if(p.co)t.lease=m+1
     if(t.lease===m){t.tenant='Co-op';delete t.lease}
     if(p.chosen.some(q=>q.id==='guarantee'))t.guarantee=true
@@ -2535,6 +2538,11 @@ function closeMonth(input     ,orders         ,tax       )     {
     moves.push({household:h.id,to:{seat:a.seat,building:a.building,unit:a.unit}})
     from.add(i);to.add(k);g.lastMove[h.id]=m
     if(!i||!k)news.push(h.size+' people moved from '+names[i]+' to '+names[k]+'. A suitable home was available.')
+    // Revised rules: a rival that loses a family to the player answers with a lower wage tax.
+    if(revised(o)&&!k&&i&&!g.towns[i].cut&&g.towns[i].tax>6){
+      g.towns[i].cut=true
+      news.push(names[i]+' will cut its wage tax to 6% next month to hold on to residents.')
+    }
   }
   if(!from.has(0)&&!to.has(0)&&(!parkGame(g)||locals[0].length))news.push(!projects[0].regionalAccess?'Local roads only. A highway ramp would let families move either way.':empty[0].length?'No family chose to relocate here this month.':'No vacant home was available.')
   if(m===bid){
@@ -2560,6 +2568,13 @@ function closeMonth(input     ,orders         ,tax       )     {
     completed:plans[0].finished.map(w=>w.id),jobs:labor,...monthlyCosts(plans[0]),events:[],month:m,residents:r.housing .residents,cash:r.closing.cash,net,property,tax:r.taxes.wages,
     sales:r.taxes.sales,operations,projects:r.payments.orders,other,news,visits,delivered,orders:[...orders]})
   g.opening=nextOpening(state,o.seats,hash)
+  if(plans[0].chosen.some(q=>q.id==='expand')){
+    const center=g.opening.seats[0].neighborhood .buildings.find(b=>b.id==='services')
+    center.servicePlaces=(center.servicePlaces??0)+33
+    center.upkeep+=5000
+    g.towns[0].expanded=true
+    news.push('The service center expansion opens next month with room for 33 more residents.')
+  }
   const settled=g.history.at(-1)
   const here=g.opening.households .filter(h=>h.home.seat==='A')
   settled.arrivals=here.filter(h=>!locals[0].some(old=>old.id===h.id)).map(h=>({building:h.home.building,size:h.size}))
@@ -2618,6 +2633,22 @@ function marketStatus(g     ,i=0){
 // One sentence for the budget dialog, matching the rules in force.
 function propertyNote(g     ){
   return revised(g.opening)?'Property tax is $60 for a cottage, $90 for a two-story or block home, $120 for a three-story and $30 for a duplex unit.':'Each occupied single home pays $90.'
+}
+
+// Revised final standing. Level 1 is the practice goal. Higher levels give months 5 and 6 a purpose.
+const standings=[
+  {name:'Goal missed',residents:0,net:0},
+  {name:'Neighborhood thriving',residents:28,net:1},
+  {name:'Village in the making',residents:32,net:30000},
+  {name:'Regional draw',residents:36,net:45000}
+]
+function standing(g     ){
+  const h=g.history.at(-1)
+  if(!h||!revised(g.opening)||g.shortfall)return 0
+  const reserve=reserveCash(g)>=cashGoal(g)
+  let level=0
+  for(const [i,s] of standings.entries())if(i&&reserve&&h.residents>=s.residents&&goalNet(h)>=s.net&&(i<3||!g.towns[0].debt))level=i
+  return level
 }
 
 
@@ -3281,6 +3312,7 @@ function showGoals(){
   item(a.actions>0,'One action',a.actions+' available')+'</div>'
  dialog('Goals & requirements','<h2>Neighborhood · Practice goal</h2><p>Meet both at '+(parkGame(game)&&!save.extended?'month 4. Continue to month 6 for a '+practiceTarget(game,true)+'-resident goal.':save.extended?'month 6.':'month 4 or month 6.')+'</p><div class="ledger">'+goal+'</div>'+
   (localRules(game.opening)?'<h2>Growth options</h2><p>Individual homes can fill without highway access. '+routeText()+' Vacant Business Space needs a tenant. Bid in M3 or lease to a co-op from M4.</p><p>Start duplexes by M4 and the service center or ramp by M5. Arrivals pay taxes the following month. Two months above 50% unemployment trigger job support. In M6, subtract any increase in next month’s support from your final surplus.</p>':'')+
+  (revised(game.opening)?'<h2>Final standing</h2><p>Month 6 also ranks the town. Each level needs the cash reserve.</p><div class="ledger">'+standings.slice(1).map((s,i)=>line((i+1)+' · '+s.name,s.residents+' residents · '+(s.net>1?cashText(s.net)+' net':'a surplus')+(i===2?' · no bank debt':''))).join('')+'</div>':'')+
   '<h2>Challenge Northgate</h2><p>'+status+'</p>'+rules+
   '<p>Over three months, attract more of their residents than they attract of yours. Northgate keeps '+cashText(challengeFee(game)*100)+' on a loss or tie. A win leaves the fee held in this trial. Moves stand.</p>'+
   '<details><summary>Future promotion · Village</summary><p>Proposed targets from the earlier Ward prototype. Promotion is not awarded in this trial. Only finished, connected sites count here.</p>'+
@@ -3453,7 +3485,7 @@ function renderOrders(plan,offered,m,limit,address,department=null){
   const upkeep=project?.kind==='building'?project.upkeep:0
   const benefits={
    street:'Street access',connect:'Ramp access',market:'1 tenant',park:'Attracts families',
-   guarantee:'Stronger grocer bid',coop:localRules(game.opening)?'Up to 10 jobs':'Up to 4 jobs',cool:'Heat relief','challenge-C':'Compete for residents'
+   guarantee:'Stronger grocer bid',coop:localRules(game.opening)?'Up to 10 jobs':'Up to 4 jobs',cool:'Heat relief',expand:'Serves 33 more','challenge-C':'Compete for residents'
   }
   let benefit=benefits[a.id]??'Two-way travel'
   if(project?.homes){
@@ -3747,7 +3779,9 @@ function debrief(h,target,checkpoint){
  if(!reserve)tips.push('The town ended with '+cashText(reserveCash(game))+' after debts. Keep '+cashText(cashGoal(game))+' in reserve by spending less in the last two months.')
  if(owed)tips.push('The bank is still owed '+cashText(owed)+'. An advance costs 10%, so keep a month of bills in cash.')
  const success=!game.shortfall&&!missing&&goalNet(h)>0&&reserve
- const result=game.shortfall?'Cash shortfall':checkpoint?(success?'Neighborhood established':'Checkpoint missed'):success?'Neighborhood thriving':'Goal missed'
+ const level=standing(game),above=standings[level+1]
+ if(!checkpoint&&success&&above)tips.unshift('Next level · '+above.name+' needs '+above.residents+' residents and '+cashText(above.net)+' monthly net'+(level===2?' with no bank debt':'')+'. Use months 5 and 6 to add homes.')
+ const result=game.shortfall?'Cash shortfall':checkpoint?(success?'Neighborhood established':'Checkpoint missed'):success?(revised(game.opening)?standings[standing(game)].name:'Neighborhood thriving'):'Goal missed'
  const headline=missing?missing+' residents short':'Population goal reached'
  const balance=(goalNet(h)>0?cashText(goalNet(h))+' surplus':cashText(1-goalNet(h))+' needed for a surplus')+(checkpoint||!cashGoal(game)?'':' · '+cashText(reserveCash(game))+' of '+cashText(cashGoal(game))+' reserve')
  const peak=Math.max(1,...history.map(row=>row.residents))
@@ -3792,7 +3826,7 @@ function recover(){
 }
 let group='All'
 const actionGroups={market:'Build',services:'Build',infill:'Build',duplex:'Build',park:'Build',connect:'Transport',street:'Transport',
- 'ramp-east':'Transport','ramp-west':'Transport',cool:'City Hall',guarantee:'Business',coop:'Business','challenge-C':'Rivals'}
+ 'ramp-east':'Transport','ramp-west':'Transport',cool:'City Hall',expand:'City Hall',guarantee:'Business',coop:'Business','challenge-C':'Rivals'}
 const groupTips={
  Build:'Any side of a building can touch a connected street.',
  Transport:'Run streets alongside buildings. An access road and ramp open regional travel.',
@@ -3904,7 +3938,7 @@ function footage(b){
  const w=50*(Math.max(...b.lots.map(i=>i%12))+1)-x
  return {x,y,w,h:2500*b.lots.length/w}
 }
-const labels={market:'Vacant Business Space',hall:'Town hall',services:'Services',homes:'3 homes',infill:'Home block',duplex:'Duplexes',park:'Park',street:'Street',connect:'Access road','ramp-east':'East ramp','ramp-west':'West ramp',coop:'Co-op',guarantee:'Grocer bid',cool:'Cooling center','challenge-C':'Challenge'}
+const labels={expand:'Service center expansion',market:'Vacant Business Space',hall:'Town hall',services:'Services',homes:'3 homes',infill:'Home block',duplex:'Duplexes',park:'Park',street:'Street',connect:'Access road','ramp-east':'East ramp','ramp-west':'West ramp',coop:'Co-op',guarantee:'Grocer bid',cool:'Cooling center','challenge-C':'Challenge'}
 const label=id=>houseType(id)?.name||labels[id]||id
 const groupFor=id=>houseType(id)?'Build':actionGroups[id]
 // Match unit order to the orientation of the 3D block. Each duplex has two units.

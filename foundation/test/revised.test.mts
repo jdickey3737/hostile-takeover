@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { startGame,closeMonth,draft,options,goalNet,bridge,reserveCash,cashGoal,propertyDue,jobSupport } from '../play/game.mts'
+import { startGame,closeMonth,draft,options,goalNet,bridge,reserveCash,cashGoal,propertyDue,jobSupport,standing,standings } from '../play/game.mts'
 import { localStart,townStart,revised } from '../play/founding.mts'
 import { housingOutlook } from '../play/advice.mts'
 
@@ -153,4 +153,51 @@ test('issue 14: a town of homes without jobs no longer wins',()=>{
   assert.ok(jobs.unemployed*2>jobs.workers)
   assert.equal(jobSupport(now),jobs.unemployed*2500)
   assert.ok(net(now)<0)
+})
+
+// First placement the engine accepts that also touches a connected street.
+export function place(g:ReturnType<typeof run>,orders:string[],id:string){
+  for(let cell=0;cell<144;cell++)for(let r=0;r<4;r++){
+    const token=id+'@'+cell+':'+r
+    try{if(draft(g,[...orders,token]).reserved.sites.find(s=>s.id===id)?.connected)return token}catch{ /* next cell */ }
+  }
+  throw Error('No connected site for '+id)
+}
+test('late game: an expansion lifts the 45-resident ceiling',()=>{
+  const g=run(townStart,shop,42,9,50,4)
+  assert.ok(options(g).some(o=>o.id==='expand'))
+  assert.ok(!options(run(localStart,shop,42,9,50,4)).some(o=>o.id==='expand'))
+  const before=g.opening.seats[0].neighborhood!.buildings.find(b=>b.id==='services')!
+  const grown=closeMonth(g,['expand'],9)
+  const center=grown.opening.seats[0].neighborhood!.buildings.find(b=>b.id==='services')!
+  assert.equal(center.servicePlaces,before.servicePlaces!+33)
+  assert.equal(center.upkeep,before.upkeep+5000)
+  assert.ok(!options(grown).some(o=>o.id==='expand'))          // once only
+})
+test('late game: standings reward growth in months 5 and 6',()=>{
+  assert.equal(standings.length,4)
+  assert.equal(standing(run(townStart,[first])),0)
+  assert.equal(standing(run(townStart,shop)),1)
+  const g=run(townStart,shop,42,9,50,4)
+  const more=closeMonth(closeMonth(g,[place(g,[],'threestory')],9),[],9)
+  assert.equal(more.history[5].residents,32)
+  assert.equal(standing(more),2)
+  assert.equal(standing(run(localStart,shop)),0)               // standings belong to the revised rules
+})
+test('rivals: a town that loses a family to the player cuts its wage tax',()=>{
+  let seen=0
+  for(let seed=1;seed<=30;seed++){
+    let g=startGame(seed,townStart)
+    for(let i=0;i<6;i++){
+      g=closeMonth(g,regional[i]??[],i<2?9:12)
+      const lost=g.towns.findIndex((t,k)=>k>0&&t.cut)
+      if(lost>0&&!g.finished){
+        seen++
+        const next=closeMonth(g,[],12)
+        assert.equal(next.towns[lost].tax,6)
+        break
+      }
+    }
+  }
+  assert.ok(seen>0)
 })

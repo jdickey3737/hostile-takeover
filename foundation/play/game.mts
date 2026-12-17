@@ -47,7 +47,7 @@ function roll(seed:number,...keys:unknown[]){
   return (n>>>0)/4294967296
 }
 type Trip={id:string;from:string;to:string}
-type TownState={debt?:number;jobless?:number;strain?:number;lease?:number;work:Work[];tenant:string;tax:number;guarantee:boolean;trips:Trip[]}
+type TownState={expanded?:boolean;cut?:boolean;debt?:number;jobless?:number;strain?:number;lease?:number;work:Work[];tenant:string;tax:number;guarantee:boolean;trips:Trip[]}
 export type Game={publicPay?:number;tuning?:Tuning;legacyCapacity?:boolean;opening:Opening;towns:TownState[];history:Summary[];finished:boolean;shortfall?:number;lastMove:Record<string,number>}
 type Summary={supportReserve:number;support:number;blocked:Barrier[];openingResidents:number;arrivals:{building:string;size:number}[];departures:number
   developed:number;added:number;completed:string[];jobs?:ReturnType<typeof employment>['summary'];services:number;maintenance:{id:string;cost:number}[];events:TownEvent[];month:number;residents:number;cash:number;net:number;property:number;tax:number;sales:number;operations:number;projects:number;other:number;news:string[];visits:number;orders:string[];delivered:number}
@@ -163,6 +163,9 @@ export function options(g:Game,i=0,orders:string[]=[]):Order[]{
     for(const side of ['west','east'])add('ramp-'+side,'Open '+side+' ramp','Two-way travel. Requires the access road.',650,2)
   }
   if(m===heatMonth(g)&&(!fresh||develop(map,[]).sites.some(s=>s.id==='services'&&s.connected)))add('cool','Open cooling center','Heat wave only. Pay even if no one visits.',1200,1)
+  // Revised rules: one expansion lifts the service ceiling, so a town can grow past 45 residents.
+  if(rev&&fresh&&!t.expanded&&develop(map,[]).sites.some(s=>s.id==='services'&&s.connected))
+    add('expand','Expand the service center','Serves 33 more residents from next month. Adds $50 monthly upkeep.',600,1)
   const rampOpen=!!map.ramp||t.work.some(w=>w.project.kind==='ramp'&&w.due<=m)
   if(i===0&&m<=lastChallenge(g)&&!g.opening.challenges?.length&&!g.history.some(h=>h.orders.includes('challenge-C'))&&(!rev||rampOpen))
     add('challenge-C','Challenge Northgate','Fund three months of access. Requires an open ramp. A tie loses the fee.',challengeFee(g),1)
@@ -393,7 +396,7 @@ export function closeMonth(input:Game,orders:string[],tax:number):Game{
   const workIds:string[][]=[]
   for(const [i,s] of month.seats.entries()){
     const p=plans[i],t=g.towns[i]
-    t.tax=i?[9,9,6,9][i]:tax
+    t.tax=i?(revised(o)&&t.cut?6:[9,9,6,9][i]):tax
     if(p.co)t.lease=m+1
     if(t.lease===m){t.tenant='Co-op';delete t.lease}
     if(p.chosen.some(q=>q.id==='guarantee'))t.guarantee=true
@@ -517,6 +520,11 @@ export function closeMonth(input:Game,orders:string[],tax:number):Game{
     moves.push({household:h.id,to:{seat:a.seat,building:a.building,unit:a.unit}})
     from.add(i);to.add(k);g.lastMove[h.id]=m
     if(!i||!k)news.push(h.size+' people moved from '+names[i]+' to '+names[k]+'. A suitable home was available.')
+    // Revised rules: a rival that loses a family to the player answers with a lower wage tax.
+    if(revised(o)&&!k&&i&&!g.towns[i].cut&&g.towns[i].tax>6){
+      g.towns[i].cut=true
+      news.push(names[i]+' will cut its wage tax to 6% next month to hold on to residents.')
+    }
   }
   if(!from.has(0)&&!to.has(0)&&(!parkGame(g)||locals[0].length))news.push(!projects[0].regionalAccess?'Local roads only. A highway ramp would let families move either way.':empty[0].length?'No family chose to relocate here this month.':'No vacant home was available.')
   if(m===bid){
@@ -542,6 +550,13 @@ export function closeMonth(input:Game,orders:string[],tax:number):Game{
     completed:plans[0].finished.map(w=>w.id),jobs:labor,...monthlyCosts(plans[0]),events:[],month:m,residents:r.housing!.residents,cash:r.closing.cash,net,property,tax:r.taxes.wages,
     sales:r.taxes.sales,operations,projects:r.payments.orders,other,news,visits,delivered,orders:[...orders]})
   g.opening=nextOpening(state,o.seats,hash)
+  if(plans[0].chosen.some(q=>q.id==='expand')){
+    const center=g.opening.seats[0].neighborhood!.buildings.find(b=>b.id==='services')!
+    center.servicePlaces=(center.servicePlaces??0)+33
+    center.upkeep+=5000
+    g.towns[0].expanded=true
+    news.push('The service center expansion opens next month with room for 33 more residents.')
+  }
   const settled=g.history.at(-1)!
   const here=g.opening.households!.filter(h=>h.home.seat==='A')
   settled.arrivals=here.filter(h=>!locals[0].some(old=>old.id===h.id)).map(h=>({building:h.home.building,size:h.size}))
@@ -600,4 +615,20 @@ export function marketStatus(g:Game,i=0){
 // One sentence for the budget dialog, matching the rules in force.
 export function propertyNote(g:Game){
   return revised(g.opening)?'Property tax is $60 for a cottage, $90 for a two-story or block home, $120 for a three-story and $30 for a duplex unit.':'Each occupied single home pays $90.'
+}
+
+// Revised final standing. Level 1 is the practice goal. Higher levels give months 5 and 6 a purpose.
+export const standings=[
+  {name:'Goal missed',residents:0,net:0},
+  {name:'Neighborhood thriving',residents:28,net:1},
+  {name:'Village in the making',residents:32,net:30000},
+  {name:'Regional draw',residents:36,net:45000}
+]
+export function standing(g:Game){
+  const h=g.history.at(-1)
+  if(!h||!revised(g.opening)||g.shortfall)return 0
+  const reserve=reserveCash(g)>=cashGoal(g)
+  let level=0
+  for(const [i,s] of standings.entries())if(i&&reserve&&h.residents>=s.residents&&goalNet(h)>=s.net&&(i<3||!g.towns[0].debt))level=i
+  return level
 }
