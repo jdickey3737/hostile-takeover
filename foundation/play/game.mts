@@ -15,7 +15,7 @@ import type { Purchase,Shift } from '../core/households.mts'
 import type { Transfer } from '../core/ledger.mts'
 import { activityView } from '../core/activity.mts'
 import { setStart,orderKey,placedOrder,houseType,houseTypes,positionProject,approachCells } from './placement.mts'
-import { originalPark,localStart,localRules,parkStart,parkGame,preparePark,settleApplicants,actionLimit,bidMonth,lastChallenge,gate } from './founding.mts'
+import { originalPark,localStart,townStart,revised,anyLocalStart,localRules,parkStart,parkGame,preparePark,settleApplicants,actionLimit,bidMonth,lastChallenge,gate } from './founding.mts'
 import { townEvents } from './log.mts'
 import type { TownEvent } from './log.mts'
 import { validateTuning,tuneProject } from './settings.mts'
@@ -46,7 +46,7 @@ type Summary={supportReserve:number;support:number;blocked:Barrier[];openingResi
   developed:number;added:number;completed:string[];jobs?:ReturnType<typeof employment>['summary'];services:number;maintenance:{id:string;cost:number}[];events:TownEvent[];month:number;residents:number;cash:number;net:number;property:number;tax:number;sales:number;operations:number;projects:number;other:number;news:string[];visits:number;orders:string[];delivered:number}
 export function startGame(seed:number,start=0,tuning?:Tuning,employmentEnabled=false):Game{
   const opening=roadOpening()
-  const park=start===localStart||start===parkStart||start===originalPark
+  const park=anyLocalStart(start)||start===parkStart||start===originalPark
   if(!park)setStart(opening.seats[0].neighborhood!,start)
   opening.seed=seed
   opening.rules='six-month-playtest-1'
@@ -58,7 +58,7 @@ export function startGame(seed:number,start=0,tuning?:Tuning,employmentEnabled=f
   }
   if(park)preparePark(opening,start)
   const g:Game={opening,towns:ids.map(()=>({work:[],tenant:'',tax:9,guarantee:false,trips:[]})),history:[],finished:false,lastMove:{}}
-  if(park&&(employmentEnabled||start===localStart)){
+  if(park&&(employmentEnabled||anyLocalStart(start))){
     g.publicPay=50
     // Working capital bridges the ledger cutoff. Receipts reimburse these accounts
     // at close. Each month's jobs are capped by funded contracts, upkeep or sales.
@@ -173,6 +173,12 @@ export function supportReserve(g:Game,jobs?:Summary['jobs']|null){
   if(!localRules(g.opening)||g.opening.turn!==months||!g.towns[0].strain||
     !jobs||jobs.unemployed*2<=jobs.workers)return 0
   return Math.max(0,jobs.unemployed*1000-jobSupport(g))
+}
+// Revised rules let last month's tax receipts bridge this month's bills. The
+// town fails only when cash plus a repeat of those receipts cannot cover them.
+export function bridge(g:Game){
+  const h=g.history.at(-1)
+  return revised(g.opening)&&h?h.property+h.tax+h.sales:0
 }
 export function goalNet(row:{net:number;supportReserve:number}){
   return row.net-row.supportReserve
@@ -329,7 +335,7 @@ export function closeMonth(input:Game,orders:string[],tax:number):Game{
   if(parkGame(g)&&m<=2&&tax!==9)throw Error('Wage tax opens in month 3.')
   const bid=bidMonth(g)
   const plans=ids.map((_,i)=>draft(g,i?rival(g,i):orders,i))
-  if(g.publicPay&&plans[0].free<0)throw Error('Lower public pay in Jobs to cover this month’s bills.')
+  if(g.publicPay&&plans[0].free+bridge(g)<0)throw Error('Lower public pay in Jobs to cover this month’s bills.')
   const news:string[]=[]
   const month=structuredClone(o)
 
@@ -488,8 +494,8 @@ export function closeMonth(input:Game,orders:string[],tax:number):Game{
   settled.departures=locals[0].filter(h=>!here.some(now=>now.id===h.id)).length
   if(m<months){
     const next=draft(g.publicPay?{...g,publicPay:50}:g,[])
-    if(next.free<0){
-      g.shortfall=-next.free
+    if(next.free+bridge(g)<0){
+      g.shortfall=-next.free-bridge(g)
       news.unshift('Month '+(m+1)+' requires '+((next.bills+next.held)/100)+' dollars for services, upkeep and holds before receipts.')
     }
   }
