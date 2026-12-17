@@ -66,14 +66,14 @@ function placeSite(id){
   const {f,blocked,edges,connected}=preview(cell,r)
   const token=id+'@'+cell+':'+r
   proposal=original?save.orders.map(t=>t===original?token:t):[...others,token]
-  let issue=''
+  let issue='',estimate=''
   if(blocked.length)issue=blocked.includes(87)&&parkGame(game)?'Keep D8 open for the highway link.':blocked.some(i=>approachCells.includes(i))?'D9–D12 are reserved for the highway access road.':'Red cells are taken. Move to open land.'
   else try{
    if(moving)movePark(game,cell,save.orders)
-   else draft(game,proposal)
+   else estimate=previewImpact(draft(game,proposal),id)
   }catch(e){issue=moving?'Keep the park beside your planned street or edit the street first.':e.message}
   $('accept').disabled=!!issue
-  $('dimensions').textContent=f.size+' · '+f.range
+  $('dimensions').textContent=f.size+' · '+f.range+(estimate?' · '+estimate:'')
   const tone=moving||connected?'#006556':'#a35708'
   $('ghost').innerHTML=f.cells.map(i=>{
     const c=blocked.includes(i)?'#bc221b':tone
@@ -204,12 +204,16 @@ function drawStreets(){
   const cells=[...selected].sort((a,b)=>a-b),n=cells.length,total=n*order.price
   const token='street@'+cells.join(',')
   proposal=original?save.orders.map(t=>t===original?token:t):[...others,token]
-  let error='',access=[]
-  if(n)try{access=draft(game,proposal).reserved.access}catch(e){error=e.message}
+  let error='',access=[],estimate=''
+  if(n)try{
+   const plan=draft(game,proposal)
+   access=plan.reserved.access
+   estimate=previewImpact(plan,'street')
+  }catch(e){error=e.message}
   const isolated=cells.filter(i=>!access.includes(i)).length
   $('dimensions').textContent=streetQuantity(n,order.price)
   const remaining=p.free-total
-  $('streetBill').innerHTML=line('Street total',cashText(total))+
+  $('streetBill').innerHTML=line('Street total',cashText(total)+(estimate?' · '+estimate:''))+
    '<div class="row"><span>Plan total '+cashText(p.cost+total)+'</span><span>'+(remaining<0?cashText(-remaining)+' short':cashText(remaining)+' free')+'</span></div>'
   $('clearCells').disabled=!n
   $('accept').disabled=!n||!!error
@@ -260,20 +264,42 @@ function drawStreets(){
  paint();plot.focus({preventScroll:true})
 }
 
+function monthlyChange(n){
+ return (n>0?'+':'')+cashText(n)
+}
+function impactDetail(title,impact,summary=false){
+ const {property,wages,services,upkeep,net}=impact
+ return '<details class="impact'+(summary?' buildTotal':'')+'"><summary>'+title+
+  '<b class="'+(net>0?'gain':net<0?'loss':'')+'">'+monthlyChange(net)+'/mo</b></summary>'+
+  line('Property tax',monthlyChange(property))+line('Wage tax at '+save.tax+'%',monthlyChange(wages))+
+  line('Resident services',monthlyChange(-services))+line('Upkeep',monthlyChange(-upkeep))+
+  '<small>After completion and local move-ins. Upkeep starts on completion. New residents pay taxes the following month. Excludes shopping and moves between towns.</small></details>'
+}
+function previewImpact(plan,id){
+ const item=buildImpact(game,plan,save.tax).items.find(i=>i.id===id)
+ return 'Est. '+monthlyChange(item.net)+'/mo'
+}
 // A single button opens each site. Previously selected orders stay separately editable.
 function renderOrders(plan,offered,m,limit,address,department=null){
  const list=$(department?'otherList':'list')
  const pending=$(department?'otherPlanned':'planned')
  const chosen=plan.chosen.filter(o=>department?!o.project&&groupFor(o.id)===department:!!o.project)
  const remaining=limit-plan.chosen.length
- const key=!department&&chosen.length?'<div class="planKey">Planned this round</div>':''
+ const impact=!department&&chosen.length?buildImpact(game,plan,save.tax):null
+ const key=impact?'<div class="planKey">Planned this round</div>':''
  pending.innerHTML=key+chosen.map(o=>{
   const f=footprint(o.project)
   const edit=movable(o.id)?'<button data-site="'+o.id+'" aria-label="Edit '+o.name+' '+(f?.range??'')+'">Edit</button>':''
   const details=f?(o.id==='street'?f.cells.length+(f.cells.length===1?' cell':' cells'):f.range)+' · ':''
+  const item=impact?.items.find(i=>i.id===o.id)
+  if(item)return '<div class="draftRow"><div><div class="row"><b>'+o.name+'</b><span>'+edit+
+   '<button data-id="'+o.id+'" aria-label="Remove '+o.name+' '+(f?.range??'')+'">Remove</button></span></div>'+
+   '<small>'+details+'Finishes M'+item.due+'</small>'+
+   impactDetail(cashText(item.price)+' once',item)+'</div></div>'
   return '<div class="draftRow"><div><b>'+o.name+'</b><small>'+details+cashText(o.price)+'</small></div>'+edit+
     '<button data-id="'+o.id+'" aria-label="Remove '+o.name+' '+(f?.range??'')+'">Remove</button></div>'
- }).join('')
+ }).join('')+(impact?impactDetail('Build total · '+cashText(impact.spend),impact.total,true)+
+  '<small class="impactNote">Estimated monthly change. '+(chosen.length>1?'Each row compares removing that item. The total counts shared benefits once. ':'')+'Expand for details.</small>':'')
  function comparison(items){
   const columns=department?['Action','Benefit','Cost / hold','Timing']:['Build','Size','Benefit','Cost / upkeep','Build time']
   return '<div class="compareHead" aria-hidden="true">'+columns.map(title=>'<span>'+title+'</span>').join('')+'</div>'+items.map(card).join('')

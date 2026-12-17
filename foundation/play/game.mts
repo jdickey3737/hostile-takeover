@@ -152,6 +152,47 @@ export function options(g:Game,i=0,orders:string[]=[]):Order[]{
   if(fresh&&m<=2)return offered.filter(o=>o.id==='street'||houseType(o.id)||o.id==='infill'||(m===2&&o.id==='market'))
   return offered
 }
+const propertyPerHome=9000,servicesPerPerson=900,wagePerPoint=400
+function localJobs(families:number,park:boolean,extra=0){
+  return Math.min(families*2,5+(park?2:0)+extra)
+}
+
+// Compare completed layouts with the same residents, taxes and prior commitments.
+// Use local applicants only. No assumed shopping, visitor jobs or rival moves.
+export function buildImpact(g:Game,plan:ReturnType<typeof draft>,tax:number){
+  const opening=g.opening,map=opening.seats[0].neighborhood!,current=opening.households!
+  const orders=plan.chosen.filter(o=>o.project)
+  function monthly(d:typeof plan.reserved){
+    const arrivals=parkGame(g)?settleApplicants(opening,current,d,[]):[]
+    const families=current.filter(h=>h.home.seat==='A').concat(arrivals)
+    const jobs=localJobs(families.length,d.sites.some(s=>s.id==='park'&&s.connected))
+    return {
+      property:families.filter(h=>h.home.building!=='duplex').length*propertyPerHome,
+      wages:jobs*wagePerPoint*tax,
+      services:families.reduce((n,h)=>n+h.size,0)*servicesPerPerson,
+      upkeep:d.upkeep
+    }
+  }
+  const full=monthly(plan.reserved)
+  function difference(keep:Order[]){
+    const projects=[...g.towns[0].work,...keep].map(w=>w.project!)
+    const base=monthly(develop(map,projects))
+    const property=full.property-base.property,wages=full.wages-base.wages
+    const services=full.services-base.services,upkeep=full.upkeep-base.upkeep
+    return {property,wages,services,upkeep,net:property+wages-services-upkeep}
+  }
+  const total=difference([])
+  const items=orders.map(o=>{
+    // A ramp requires its approach. Both depend on a street reaching the exit.
+    const needsStreet=o.id==='street'&&parkGame(g)&&!develop(map,[]).access.includes(87)
+    const rest=orders.filter(a=>a!==o&&
+      !(o.id==='connect'&&a.project?.kind==='ramp')&&
+      !(needsStreet&&(a.id==='connect'||a.project?.kind==='ramp')))
+    return {id:o.id,price:o.price,due:opening.turn+o.months-1,...(orders.length===1?total:difference(rest))}
+  })
+  return {items,total,spend:orders.reduce((sum,o)=>sum+o.price,0)}
+}
+
 export function draft(g:Game,orders:string[],i=0){
   if(g.finished)throw Error('This rehearsal is complete.')
   const seat=g.opening.seats[i],town=g.towns[i],m=g.opening.turn,map=seat.neighborhood!
@@ -187,7 +228,7 @@ export function draft(g:Game,orders:string[],i=0){
   const held=g.opening.holds?.filter(h=>h.account===seat.account).reduce((n,h)=>n+h.amount,0)??0
   const people=g.opening.households!.filter(h=>h.home.seat===seat.id).reduce((n,h)=>n+h.size,0)
   // Base services include automatic utilities. Building upkeep is charged separately.
-  const base=(!i&&parkGame(g)?5000:80500)+people*900
+  const base=(!i&&parkGame(g)?5000:80500)+people*servicesPerPerson
   const bills=base+work.live.upkeep
   const free=g.opening.balances[seat.account]-cost-reserve-held-bills
   if(free<0&&chosen.length)throw Error('Keep enough cash for bills and guarantees.')
@@ -270,8 +311,8 @@ export function closeMonth(input:Game,orders:string[],tax:number):Game{
     transfers.push({id:'base'+i,from:treasury(i),to:'maintenance',amount:plans[i].base})
     for(const [j,h] of families.entries()){
       if(h.home.building!=='duplex'){
-        transfers.push({id:'property'+h.id,from:h.account,to:treasury(i),amount:9000})
-        if(!i)property+=9000
+        transfers.push({id:'property'+h.id,from:h.account,to:treasury(i),amount:propertyPerHome})
+        if(!i)property+=propertyPerHome
       }
       const destinations=ids.map((dest,k)=>route(ids[i],dest)&&active(k)?
         4+(k===i?1.6:0)+(g.towns[k].tenant==='Grocer'?1:0)+(has(k,'park')?1:0):-100)
@@ -293,10 +334,10 @@ export function closeMonth(input:Game,orders:string[],tax:number):Game{
   if(m===3&&(!parkGame(g)||has(0,'services')))news.push(cooled(0)?g.towns[0].trips.filter(t=>t.to==='services').length+' families used cooling. Free visits earned no sales tax.':'You kept the cooling budget. No local relief was offered.')
   for(const [i,families] of locals.entries()){
     const t=g.towns[i]
-    const jobs=Math.min(families.length*2,5+(active(i)?Math.min(t.tenant==='Grocer'?6:4,sales[i]):0)+
-      (has(i,'park')?2:0)+(t.trips.some(a=>a.from==='outside'&&a.to==='market')?2:0))
+    const jobs=localJobs(families.length,has(i,'park'),(active(i)?Math.min(t.tenant==='Grocer'?6:4,sales[i]):0)+
+      (t.trips.some(a=>a.from==='outside'&&a.to==='market')?2:0))
     for(let j=0;j<jobs;j++)shifts.push({id:i+'-'+j,employer:'employers',worker:families[j%families.length].account,
-      home:treasury(i),gross:40000,withheld:400*t.tax})
+      home:treasury(i),gross:40000,withheld:wagePerPoint*t.tax})
     if(t.guarantee&&m>bid&&m<=bid+3){
       const hold=o.holds!.find(h=>h.account===treasury(i))!
       const units=t.tenant==='Grocer'?10:0

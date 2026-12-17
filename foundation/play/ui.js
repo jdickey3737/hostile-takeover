@@ -373,7 +373,7 @@ $('planned').onclick=$('list').onclick=$('otherList').onclick=$('otherPlanned').
  else choose(button.dataset.id)
 }
 $('undo').onclick=()=>{if(save.orders.length)choose(save.orders.at(-1))}
-$('rate').onchange=()=>{save.tax=Number($('rate').value);storeGame()}
+$('rate').onchange=()=>{save.tax=Number($('rate').value);render()}
 $('budget').onclick=()=>dialog('Budget · Month '+game.opening.turn,forecast(draft(game,save.orders))+'<p>Higher wage tax brings in more per job but can cost you households. Vacancies pay nothing. Duplexes offer lower rents and no single-home property tax.</p>','Done')
 $('reports').onclick=()=>dialog('Monthly reports',[...game.history].reverse().map(h=>'<h2>Month '+h.month+'</h2>'+report(h)).join(''),'Done')
 $('settings').onclick=openSettings
