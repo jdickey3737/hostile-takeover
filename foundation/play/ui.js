@@ -251,7 +251,7 @@ function draw(d,p){
  for(const id of ['rotate','tilt','light'])$(id).hidden=view!=='town'||id==='tilt'&&!freeCamera
  $('map').toggleAttribute('hidden',view==='town')
  $('stage').classList.toggle('night',dusk&&view==='town')
- $('stage').classList.toggle('fill',freeCamera&&view==='town')
+ $('stage').classList.toggle('fill',freeCamera)
  $('light').textContent=dusk?'Daylight':'Dusk';cameraButtons()
  for(const button of document.querySelectorAll('[data-view]'))button.setAttribute('aria-pressed',String(button.dataset.view===view))
  const projects=mapProjects(p)
