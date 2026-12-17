@@ -1,9 +1,11 @@
 import { startGame,closeMonth,draft,options,goalNet,progress,monthlyEstimate,buildImpact } from '../foundation/play/game.mts'
 import { localStart } from '../foundation/play/founding.mts'
+// START=-4 plays the revised rules (central-park-4). The default, -3, is the local rehearsal the report was written against.
+export const START=Number(process.env.START??localStart)
 export { startGame,closeMonth,draft,options,goalNet,progress,localStart,monthlyEstimate,buildImpact }
 export type Plan={orders:string[][];tax?:number[];pay?:number[]}
 export function play(p:Plan,seed=42,verbose=false){
-  let g=startGame(seed,localStart)
+  let g=startGame(seed,START)
   const errs:string[]=[]
   for(let i=0;i<6&&!g.finished;i++){
     g.publicPay=p.pay?.[i]??50

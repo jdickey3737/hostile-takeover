@@ -40,13 +40,14 @@ function hash(value:unknown){
   for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619)
   return (h>>>0).toString(16)
 }
+const dollars=(cents:number)=>'$'+(cents/100).toLocaleString('en-US',{minimumFractionDigits:cents%100?2:0})
 function roll(seed:number,...keys:unknown[]){
   let n=parseInt(hash([seed,...keys]),16)
   n=Math.imul(n^(n>>>16),0x45d9f3b)
   return (n>>>0)/4294967296
 }
 type Trip={id:string;from:string;to:string}
-type TownState={jobless?:number;strain?:number;lease?:number;work:Work[];tenant:string;tax:number;guarantee:boolean;trips:Trip[]}
+type TownState={debt?:number;jobless?:number;strain?:number;lease?:number;work:Work[];tenant:string;tax:number;guarantee:boolean;trips:Trip[]}
 export type Game={publicPay?:number;tuning?:Tuning;legacyCapacity?:boolean;opening:Opening;towns:TownState[];history:Summary[];finished:boolean;shortfall?:number;lastMove:Record<string,number>}
 type Summary={supportReserve:number;support:number;blocked:Barrier[];openingResidents:number;arrivals:{building:string;size:number}[];departures:number
   developed:number;added:number;completed:string[];jobs?:ReturnType<typeof employment>['summary'];services:number;maintenance:{id:string;cost:number}[];events:TownEvent[];month:number;residents:number;cash:number;net:number;property:number;tax:number;sales:number;operations:number;projects:number;other:number;news:string[];visits:number;orders:string[];delivered:number}
@@ -124,7 +125,7 @@ export function options(g:Game,i=0,orders:string[]=[]):Order[]{
   }
   const has=(id:string)=>map.buildings.some(b=>b.id===id)||t.work.some(w=>w.id===id)
   const market=marketStatus(g,i)
-  if(market.available&&m===bid)add('guarantee','Bid for the grocer','Opens in month '+(bid+1)+' if chosen. Hold $1,650 for three deliveries. Lose the bid and still pay penalties.',600,1)
+  if(market.available&&m===bid)add('guarantee','Bid for the grocer','Opens in month '+(bid+1)+' if chosen. Hold $1,650 for three deliveries. Lose the bid and still pay penalties.'+(rev?' The grocer picks the town that offers most: a supply guarantee, a low wage tax and residents in work. Only an exact tie is drawn.':''),600,1)
   if(market.available&&m>bid&&(!localRules(g.opening)||m<months))add('coop','Lease to a co-op',localRules(g.opening)?'Opens next month. Customer spending supports up to ten jobs.':'A smaller local shop. Up to four jobs when it opens.',900,2)
   if(fresh){
     // Offer each queued site for editing plus the next free ID for a repeat build.
@@ -178,7 +179,7 @@ export function options(g:Game,i=0,orders:string[]=[]):Order[]{
 // closes so players see the full charge before planning.
 export function jobSupport(g:Game,i=0){
   const t=g.towns[i]
-  return localRules(g.opening)&&(t.strain??0)>=2?(t.jobless??0)*1000:0
+  return localRules(g.opening)&&(t.strain??0)>=2?(t.jobless??0)*supportRate(g):0
 }
 // Only the new portion of the next support bill counts against the final
 // surplus. It is a scoring reserve, never a second payment or cash deduction.
@@ -186,7 +187,7 @@ export function supportReserve(g:Game,jobs?:Summary['jobs']|null){
   const scored=g.opening.turn===months||revised(g.opening)&&g.opening.turn===checkpoint
   if(!localRules(g.opening)||!scored||!g.towns[0].strain||
     !jobs||jobs.unemployed*2<=jobs.workers)return 0
-  return Math.max(0,jobs.unemployed*1000-jobSupport(g))
+  return Math.max(0,jobs.unemployed*supportRate(g)-jobSupport(g))
 }
 // Revised rules let last month's tax receipts bridge this month's bills. The
 // town fails only when cash plus a repeat of those receipts cannot cover them.
@@ -208,13 +209,33 @@ export function expectedTrade(g:Game,d:ReturnType<typeof develop>){
   const visits=last?.visits??0
   const customers=last?.jobs?.purchases??0
   const share=prior&&customers?Math.min(1,Math.max(0,(customers-visits)/prior)):0.75
-  const local=here.reduce((sum,h)=>sum+shoppingBudget(o.balances[h.account],h.size,
-    h.home.building==='duplex'?0:months-o.turn+1),0)
+  const local=here.reduce((sum,h)=>sum+shopping(g,h,t.tax,o.turn),0)
   const visitors=d.regionalAccess&&customers?(last?.jobs?.turnover??0)*visits/customers:0
   const turnover=100*Math.round((local*share+visitors)/100)
   return {purchases:turnover?Math.max(1,Math.round(here.length*share)+(d.regionalAccess?visits:0)):0,turnover}
 }
 const propertyPerHome=9000,servicesPerPerson=900,wagePerPoint=400
+// Revised property tax follows the size of the home. Duplex units pay a smaller share.
+const propertyRates:Record<string,number>={cottage:6000,twostory:9000,threestory:12000,duplex:3000}
+export function propertyDue(g:Game,building:string){
+  if(!revised(g.opening))return building==='duplex'?0:propertyPerHome
+  return propertyRates[houseType(building)?.id??building]??propertyPerHome
+}
+// Revised rules: a higher wage tax leaves households less to spend in shops.
+export const spendingShare=(g:Game,tax:number)=>revised(g.opening)?({6:120,9:100,12:75} as Record<number,number>)[tax]??100:100
+function shopping(g:Game,h:{account:string;size:number;home:{building:string}},tax:number,month:number){
+  const due=propertyDue(g,h.home.building)
+  const budget=shoppingBudget(g.opening.balances[h.account],h.size,(months-month+1)*due/propertyPerHome)
+  return 100*Math.round(budget*spendingShare(g,tax)/10000)
+}
+// Revised job support costs more per worker without a job, so empty streets of homes do not pay.
+const supportRate=(g:Game)=>revised(g.opening)?2500:1000
+// Revised final goal: keep a cash reserve as well as a surplus.
+export const cashGoal=(g:Game)=>revised(g.opening)?100000:0
+// Cash that counts toward the reserve goal: the balance less any bank advance still owed.
+export const reserveCash=(g:Game)=>g.opening.balances['town-A']-(g.towns[0].debt??0)
+// Revised grocer payment per delivered unit.
+const exportPrice=(g:Game)=>revised(g.opening)?9000:16000
 function localJobs(families:number,park:boolean,extra=0){
   return Math.min(families*2,5+(park?2:0)+extra)
 }
@@ -231,7 +252,7 @@ export function buildImpact(g:Game,plan:ReturnType<typeof draft>,tax:number){
     const trade=expectedTrade(g,d)
     const labor=g.publicPay?employment(families,d,[],tax,g.publicPay,trade.purchases,!!d.regionalAccess,'town-A',localRules(opening),0,trade.turnover).summary:null
     return {
-      property:families.filter(h=>h.home.building!=='duplex').length*propertyPerHome,
+      property:families.reduce((n,h)=>n+propertyDue(g,h.home.building),0),
       wages:labor?.withheld??jobs*wagePerPoint*tax,sales:trade.turnover*8/100,
       services:families.reduce((n,h)=>n+h.size,0)*servicesPerPerson-(labor?.savings??0)+(g.publicPay?publicPremium(d,g.publicPay):0),
       upkeep:d.upkeep
@@ -266,7 +287,7 @@ function monthlyCosts(plan:ReturnType<typeof draft>){
 // Only opening households pay taxes. Do not predict shopping or retail jobs.
 export function monthlyEstimate(g:Game,plan:ReturnType<typeof draft>,rate:number){
   const locals=g.opening.households!.filter(h=>h.home.seat==='A')
-  const property=locals.filter(h=>h.home.building!=='duplex').length*propertyPerHome
+  const property=locals.reduce((n,h)=>n+propertyDue(g,h.home.building),0)
   const jobs=localJobs(locals.length,plan.live.sites.some(s=>s.id==='park'&&s.connected))
   const estimate=g.publicPay?previewJobs(g,plan,rate):null
   const tax=estimate?.withheld??jobs*wagePerPoint*rate
@@ -352,6 +373,22 @@ export function closeMonth(input:Game,orders:string[],tax:number):Game{
   if(g.publicPay&&plans[0].free+bridge(g)<0)throw Error('Lower public pay in Jobs to cover this month’s bills.')
   const news:string[]=[]
   const month=structuredClone(o)
+  // Revised rules: the bank advances a gap that last month's receipts would cover, for a 10% fee.
+  // The town repays from spare cash at the start of a later month. Nothing here is a choice to hide:
+  // the advance and the amount owed are reported the month they happen.
+  if(revised(o)){
+    const town=g.towns[0],spare=plans[0].free
+    if(spare<0){
+      town.debt=(town.debt??0)+Math.round(-spare*1.1)
+      month.balances['town-A']-=spare
+      news.push('The bank advanced '+dollars(-spare)+' against this month’s taxes. The town now owes '+dollars(town.debt)+'.')
+    }else if(town.debt){
+      const paid=Math.min(town.debt,spare)
+      town.debt-=paid
+      month.balances['town-A']-=paid
+      if(paid)news.push('Repaid '+dollars(paid)+' of the bank advance.'+(town.debt?' '+dollars(town.debt)+' is still owed.':' The advance is cleared.'))
+    }
+  }
 
   const workIds:string[][]=[]
   for(const [i,s] of month.seats.entries()){
@@ -402,14 +439,15 @@ export function closeMonth(input:Game,orders:string[],tax:number):Game{
   for(const [i,families] of locals.entries()){
 
     for(const [j,h] of families.entries()){
-      if(h.home.building!=='duplex'){
-        transfers.push({id:'property'+h.id,from:h.account,to:treasury(i),amount:propertyPerHome})
-        if(!i)property+=propertyPerHome
+      const owed=propertyDue(g,h.home.building)
+      if(owed){
+        transfers.push({id:'property'+h.id,from:h.account,to:treasury(i),amount:owed})
+        if(!i)property+=owed
       }
       const destinations=ids.map((dest,k)=>route(ids[i],dest)&&active(k)?
         4+(k===i?1.6:0)+(g.towns[k].tenant==='Grocer'?1:0)+(has(k,'park')?1:0):-100)
       const k=choose([...destinations,2.3],h.id+'shop')
-      const price=localRules(o)?shoppingBudget(o.balances[h.account],h.size,h.home.building==='duplex'?0:months-m+1):2500
+      const price=localRules(o)?shopping(g,h,g.towns[i].tax,m):2500
       if(k<4&&price){
         purchases.push({id:h.id,buyer:h.account,seller:'shops',destination:treasury(k),site:'market',price,tax:price*8/100})
         sales[k]++
@@ -452,8 +490,8 @@ export function closeMonth(input:Game,orders:string[],tax:number):Game{
       const units=t.tenant==='Grocer'?10:0
       due.push({id:hold.id,amount:55000,charge:(10-units)*5500,recipient:'buyer'})
       if(!i)delivered=units
-      if(units)transfers.push({id:'export'+i,from:'buyer',to:treasury(i),amount:units*16000})
-      if(!i)news.push(units?'Full shipment. Metro paid $1,600.':'No grocer. A $550 penalty came out of escrow.')
+      if(units)transfers.push({id:'export'+i,from:'buyer',to:treasury(i),amount:units*exportPrice(g)})
+      if(!i)news.push(units?'Full shipment. Metro paid $'+(units*exportPrice(g)/100).toLocaleString('en-US')+'.':'No grocer. A $550 penalty came out of escrow.')
     }
   }
   // Only opening vacancies can be offered. New vacancies appear next month.
@@ -482,8 +520,10 @@ export function closeMonth(input:Game,orders:string[],tax:number):Game{
   }
   if(!from.has(0)&&!to.has(0)&&(!parkGame(g)||locals[0].length))news.push(!projects[0].regionalAccess?'Local roads only. A highway ramp would let families move either way.':empty[0].length?'No family chose to relocate here this month.':'No vacant home was available.')
   if(m===bid){
-    const scores=locals.map((group,i)=>has(i,'market')?(parkGame(g)?Math.min(3,group.length):group.length)+(g.towns[i].guarantee?4:0):-100)
-    const winner=choose(scores,'tenant')
+    // Revised bids are decided by what each town offers. Chance only settles an exact tie.
+    const offer=(i:number)=>revised(o)?({6:1,9:0,12:-1} as Record<number,number>)[g.towns[i].tax]+(g.towns[i].strain?0:1):0
+    const scores=locals.map((group,i)=>has(i,'market')?(parkGame(g)?Math.min(3,group.length):group.length)+(g.towns[i].guarantee?4:0)+offer(i):-100)
+    const winner=revised(o)?scores.map((v,i)=>v+roll(o.seed,m,'tenant',i)/2).reduce((best,v,i,a)=>v>a[best]?i:best,0):choose(scores,'tenant')
     g.towns[winner].tenant='Grocer'
     news.unshift(names[winner]+' secured the grocer for month '+(bid+1)+'. '+(scores.filter(s=>s===scores[winner]).length>1?'A draw settled equal offers.':'The supply guarantee tipped the bid.'))
   }
@@ -559,5 +599,5 @@ export function marketStatus(g:Game,i=0){
 
 // One sentence for the budget dialog, matching the rules in force.
 export function propertyNote(g:Game){
-  return 'Each occupied single home pays $90.'
+  return revised(g.opening)?'Property tax is $60 for a cottage, $90 for a two-story or block home, $120 for a three-story and $30 for a duplex unit.':'Each occupied single home pays $90.'
 }

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { startGame,closeMonth,draft,options,goalNet,bridge } from '../play/game.mts'
+import { startGame,closeMonth,draft,options,goalNet,bridge,reserveCash,cashGoal,propertyDue,jobSupport } from '../play/game.mts'
 import { localStart,townStart,revised } from '../play/founding.mts'
 import { housingOutlook } from '../play/advice.mts'
 
@@ -54,7 +54,7 @@ test('issue 2: the month-4 checkpoint treats a fast and a slow start alike',()=>
   const a=run(townStart,fast,42,9,50,4),b=run(townStart,slow,42,9,50,4)
   assert.equal(pass(a),pass(b))
   assert.equal(goalNet(a.history[3]),goalNet(b.history[3]))
-  assert.equal(b.history[3].supportReserve,5000)
+  assert.equal(b.history[3].supportReserve,b.history[3].jobs!.unemployed*2500)
 })
 
 const menu=(g:ReturnType<typeof run>)=>options(g).map(o=>o.id)
@@ -97,4 +97,60 @@ test('issue 7: capacity counts homes, so a full block does not look like six ope
   const cap=(start:number)=>{const g=run(start,[first],42,9,50,1);return housingOutlook(g,draft(g,[])).capacity}
   assert.equal(cap(localStart),12)   // service places cap the old figure of 15 beds
   assert.equal(cap(townStart),9)     // nine people live in three full homes
+})
+
+test('recovery: the bank advances a gap that receipts cover, reports it and is repaid',()=>{
+  // Losing the grocer bid at 12% tax leaves month 6 bills above cash on the local rules.
+  const plan=[first,['market@88:2'],['guarantee','duplex@72:3','services@4:3'],[],[],[]]
+  let g=startGame(42,townStart)
+  const seen:string[]=[]
+  for(let i=0;i<6&&!g.finished;i++){g.publicPay=80;g=closeMonth(g,plan[i],i<2?9:12);seen.push(...g.history.at(-1)!.news)}
+  assert.equal(g.history.length,6)
+  assert.ok(seen.some(n=>n.startsWith('The bank advanced')))
+  assert.ok((g.towns[0].debt??0)>0)
+  assert.equal(reserveCash(g),g.opening.balances['town-A']-g.towns[0].debt!)
+  // A town that never runs short never borrows.
+  assert.equal(run(townStart,shop).towns[0].debt,undefined)
+})
+
+const homes=[['infill@36:0','street@15,27,31,39,43,51,55,63,67,75,79,87,88,89,90,91'],['threestory@1:0'],
+  ['services@4:3','threestory2@73:0','threestory3@100:0'],['threestory4@32:0','threestory5@68:0']]
+const net=(g:ReturnType<typeof run>)=>goalNet(g.history.at(-1)!)
+test('issue 12: property tax follows the home, and duplex units pay',()=>{
+  const g=startGame(42,townStart),old=startGame(42,localStart)
+  assert.deepEqual(['cottage','twostory','threestory3','infill','duplex'].map(id=>propertyDue(g,id)),[6000,9000,12000,9000,3000])
+  assert.deepEqual(['cottage','threestory','duplex'].map(id=>propertyDue(old,id)),[9000,9000,0])
+  // Eight duplex households add 8 x $30 to the shop plan's month-6 property tax.
+  assert.equal(run(townStart,shop).history[5].property-run(localStart,shop).history[5].property,24000)
+})
+test('issue 9: the best wage tax depends on the town',()=>{
+  const at=(plan:string[][],tax:number)=>net(run(townStart,plan,42,tax))
+  assert.ok(at(shop,9)>at(shop,12))            // a shopping town earns more from sales than from a higher rate
+  assert.ok(at(regional,12)>at(regional,9))    // a commuter town still gains from the higher rate
+  // On the local rules 12% was best for every plan.
+  assert.ok(net(run(localStart,shop,42,12))>net(run(localStart,shop,42,9)))
+})
+test('issue 10: the grocer bid is decided by the offer, not a coin',()=>{
+  const bid=[first,['market@88:2'],['guarantee','duplex@72:3','services@4:3']]
+  const winner=(start:number,tax:number,seed:number)=>run(start,bid,seed,tax,50,3).towns.findIndex(t=>t.tenant==='Grocer')
+  const seeds=Array.from({length:20},(_,i)=>i+1)
+  assert.ok(seeds.every(s=>winner(townStart,6,s)===0))     // low tax beats Millbrook's equal guarantee
+  assert.ok(seeds.every(s=>winner(townStart,12,s)===1))    // high tax loses it
+  const local=seeds.filter(s=>winner(localStart,9,s)===0).length
+  assert.ok(local>3&&local<17)                             // the old rules drew it
+  const won=run(townStart,bid,1,6)
+  assert.ok(won.history[3].news.includes('Full shipment. Metro paid $900.'))
+})
+test('issue 11: the revised final goal includes a cash reserve',()=>{
+  assert.equal(cashGoal(startGame(1,townStart)),100000)
+  assert.equal(cashGoal(startGame(1,localStart)),0)
+  assert.ok(reserveCash(run(townStart,shop))>=100000)
+})
+test('issue 14: a town of homes without jobs no longer wins',()=>{
+  const old=run(localStart,homes),now=run(townStart,homes)
+  assert.ok(net(old)>0)
+  const jobs=now.history[5].jobs!
+  assert.ok(jobs.unemployed*2>jobs.workers)
+  assert.equal(jobSupport(now),jobs.unemployed*2500)
+  assert.ok(net(now)<0)
 })

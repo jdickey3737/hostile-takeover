@@ -79,16 +79,20 @@ function debrief(h,target,checkpoint){
  const lost=history.filter(r=>r.news.some(s=>s.startsWith('No grocer.'))).length
  if(lost)tips.push('The unsuccessful grocer bid cost '+cashText(60000+lost*55000)+' including penalties. A co-op avoids the bid risk.')
 
- const success=!game.shortfall&&!missing&&goalNet(h)>0
+ const reserve=checkpoint||!cashGoal(game)||reserveCash(game)>=cashGoal(game)
+ const owed=game.towns[0].debt??0
+ if(!reserve)tips.push('The town ended with '+cashText(reserveCash(game))+' after debts. Keep '+cashText(cashGoal(game))+' in reserve by spending less in the last two months.')
+ if(owed)tips.push('The bank is still owed '+cashText(owed)+'. An advance costs 10%, so keep a month of bills in cash.')
+ const success=!game.shortfall&&!missing&&goalNet(h)>0&&reserve
  const result=game.shortfall?'Cash shortfall':checkpoint?(success?'Neighborhood established':'Checkpoint missed'):success?'Neighborhood thriving':'Goal missed'
  const headline=missing?missing+' residents short':'Population goal reached'
- const balance=goalNet(h)>0?cashText(goalNet(h))+' surplus':cashText(1-goalNet(h))+' needed for a surplus'
+ const balance=(goalNet(h)>0?cashText(goalNet(h))+' surplus':cashText(1-goalNet(h))+' needed for a surplus')+(checkpoint||!cashGoal(game)?'':' · '+cashText(reserveCash(game))+' of '+cashText(cashGoal(game))+' reserve')
  const peak=Math.max(1,...history.map(row=>row.residents))
  const timeline='<div class="monthHistory" aria-label="Population and monthly net by month">'+history.map(r=>
   '<div><small>M'+r.month+'</small><span><i style="width:'+r.residents/peak*100+'%"></i></span><b>'+r.residents+'</b><em class="'+(r.net>0?'positive':'')+'">'+monthlyChange(r.net)+'</em></div>').join('')+'</div>'
  return '<div class="outcome '+(success?'won':'')+'"><b>'+result+'</b><span>'+headline+' · '+balance+'</span></div>'+
   reserveNote(h)+
-  (checkpoint?'<p>Continue to M6 for '+practiceTarget(game,true)+' residents and a surplus. Start two-month projects by M5.</p>':'')+
+  (checkpoint?'<p>Continue to M6 for '+practiceTarget(game,true)+' residents'+(cashGoal(game)?', a surplus and '+cashText(cashGoal(game))+' in reserve':' and a surplus')+'. Start two-month projects by M5.</p>':'')+
   (tips.length?'<div class="lessons"><b>'+(checkpoint?'Next moves':'For your next town')+'</b><ul>'+tips.slice(0,3).map(t=>'<li>'+t+'</li>').join('')+'</ul></div>':'')+
   (tips.length>3?'<details><summary>More observations</summary>'+tips.slice(3).map(t=>'<p>'+t+'</p>').join('')+'</details>':'')+
   '<h3 class="historyTitle">Residents and monthly net</h3>'+timeline+

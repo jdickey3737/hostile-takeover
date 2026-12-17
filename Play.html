@@ -2058,6 +2058,7 @@ function hash(value        ){
   for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619)
   return (h>>>0).toString(16)
 }
+const dollars=(cents       )=>'$'+(cents/100).toLocaleString('en-US',{minimumFractionDigits:cents%100?2:0})
 function roll(seed       ,...keys          ){
   let n=parseInt(hash([seed,...keys]),16)
   n=Math.imul(n^(n>>>16),0x45d9f3b)
@@ -2142,7 +2143,7 @@ function options(g     ,i=0,orders         =[])        {
   }
   const has=(id       )=>map.buildings.some(b=>b.id===id)||t.work.some(w=>w.id===id)
   const market=marketStatus(g,i)
-  if(market.available&&m===bid)add('guarantee','Bid for the grocer','Opens in month '+(bid+1)+' if chosen. Hold $1,650 for three deliveries. Lose the bid and still pay penalties.',600,1)
+  if(market.available&&m===bid)add('guarantee','Bid for the grocer','Opens in month '+(bid+1)+' if chosen. Hold $1,650 for three deliveries. Lose the bid and still pay penalties.'+(rev?' The grocer picks the town that offers most: a supply guarantee, a low wage tax and residents in work. Only an exact tie is drawn.':''),600,1)
   if(market.available&&m>bid&&(!localRules(g.opening)||m<months))add('coop','Lease to a co-op',localRules(g.opening)?'Opens next month. Customer spending supports up to ten jobs.':'A smaller local shop. Up to four jobs when it opens.',900,2)
   if(fresh){
     // Offer each queued site for editing plus the next free ID for a repeat build.
@@ -2196,7 +2197,7 @@ function options(g     ,i=0,orders         =[])        {
 // closes so players see the full charge before planning.
 function jobSupport(g     ,i=0){
   const t=g.towns[i]
-  return localRules(g.opening)&&(t.strain??0)>=2?(t.jobless??0)*1000:0
+  return localRules(g.opening)&&(t.strain??0)>=2?(t.jobless??0)*supportRate(g):0
 }
 // Only the new portion of the next support bill counts against the final
 // surplus. It is a scoring reserve, never a second payment or cash deduction.
@@ -2204,7 +2205,7 @@ function supportReserve(g     ,jobs                      ){
   const scored=g.opening.turn===months||revised(g.opening)&&g.opening.turn===checkpoint
   if(!localRules(g.opening)||!scored||!g.towns[0].strain||
     !jobs||jobs.unemployed*2<=jobs.workers)return 0
-  return Math.max(0,jobs.unemployed*1000-jobSupport(g))
+  return Math.max(0,jobs.unemployed*supportRate(g)-jobSupport(g))
 }
 // Revised rules let last month's tax receipts bridge this month's bills. The
 // town fails only when cash plus a repeat of those receipts cannot cover them.
@@ -2226,13 +2227,33 @@ function expectedTrade(g     ,d                           ){
   const visits=last?.visits??0
   const customers=last?.jobs?.purchases??0
   const share=prior&&customers?Math.min(1,Math.max(0,(customers-visits)/prior)):0.75
-  const local=here.reduce((sum,h)=>sum+shoppingBudget(o.balances[h.account],h.size,
-    h.home.building==='duplex'?0:months-o.turn+1),0)
+  const local=here.reduce((sum,h)=>sum+shopping(g,h,t.tax,o.turn),0)
   const visitors=d.regionalAccess&&customers?(last?.jobs?.turnover??0)*visits/customers:0
   const turnover=100*Math.round((local*share+visitors)/100)
   return {purchases:turnover?Math.max(1,Math.round(here.length*share)+(d.regionalAccess?visits:0)):0,turnover}
 }
 const propertyPerHome=9000,servicesPerPerson=900,wagePerPoint=400
+// Revised property tax follows the size of the home. Duplex units pay a smaller share.
+const propertyRates                      ={cottage:6000,twostory:9000,threestory:12000,duplex:3000}
+function propertyDue(g     ,building       ){
+  if(!revised(g.opening))return building==='duplex'?0:propertyPerHome
+  return propertyRates[houseType(building)?.id??building]??propertyPerHome
+}
+// Revised rules: a higher wage tax leaves households less to spend in shops.
+const spendingShare=(g     ,tax       )=>revised(g.opening)?({6:120,9:100,12:75}                         )[tax]??100:100
+function shopping(g     ,h                                                    ,tax       ,month       ){
+  const due=propertyDue(g,h.home.building)
+  const budget=shoppingBudget(g.opening.balances[h.account],h.size,(months-month+1)*due/propertyPerHome)
+  return 100*Math.round(budget*spendingShare(g,tax)/10000)
+}
+// Revised job support costs more per worker without a job, so empty streets of homes do not pay.
+const supportRate=(g     )=>revised(g.opening)?2500:1000
+// Revised final goal: keep a cash reserve as well as a surplus.
+const cashGoal=(g     )=>revised(g.opening)?100000:0
+// Cash that counts toward the reserve goal: the balance less any bank advance still owed.
+const reserveCash=(g     )=>g.opening.balances['town-A']-(g.towns[0].debt??0)
+// Revised grocer payment per delivered unit.
+const exportPrice=(g     )=>revised(g.opening)?9000:16000
 function localJobs(families       ,park        ,extra=0){
   return Math.min(families*2,5+(park?2:0)+extra)
 }
@@ -2249,7 +2270,7 @@ function buildImpact(g     ,plan                         ,tax       ){
     const trade=expectedTrade(g,d)
     const labor=g.publicPay?employment(families,d,[],tax,g.publicPay,trade.purchases,!!d.regionalAccess,'town-A',localRules(opening),0,trade.turnover).summary:null
     return {
-      property:families.filter(h=>h.home.building!=='duplex').length*propertyPerHome,
+      property:families.reduce((n,h)=>n+propertyDue(g,h.home.building),0),
       wages:labor?.withheld??jobs*wagePerPoint*tax,sales:trade.turnover*8/100,
       services:families.reduce((n,h)=>n+h.size,0)*servicesPerPerson-(labor?.savings??0)+(g.publicPay?publicPremium(d,g.publicPay):0),
       upkeep:d.upkeep
@@ -2284,7 +2305,7 @@ function monthlyCosts(plan                         ){
 // Only opening households pay taxes. Do not predict shopping or retail jobs.
 function monthlyEstimate(g     ,plan                         ,rate       ){
   const locals=g.opening.households .filter(h=>h.home.seat==='A')
-  const property=locals.filter(h=>h.home.building!=='duplex').length*propertyPerHome
+  const property=locals.reduce((n,h)=>n+propertyDue(g,h.home.building),0)
   const jobs=localJobs(locals.length,plan.live.sites.some(s=>s.id==='park'&&s.connected))
   const estimate=g.publicPay?previewJobs(g,plan,rate):null
   const tax=estimate?.withheld??jobs*wagePerPoint*rate
@@ -2370,6 +2391,22 @@ function closeMonth(input     ,orders         ,tax       )     {
   if(g.publicPay&&plans[0].free+bridge(g)<0)throw Error('Lower public pay in Jobs to cover this month’s bills.')
   const news         =[]
   const month=structuredClone(o)
+  // Revised rules: the bank advances a gap that last month's receipts would cover, for a 10% fee.
+  // The town repays from spare cash at the start of a later month. Nothing here is a choice to hide:
+  // the advance and the amount owed are reported the month they happen.
+  if(revised(o)){
+    const town=g.towns[0],spare=plans[0].free
+    if(spare<0){
+      town.debt=(town.debt??0)+Math.round(-spare*1.1)
+      month.balances['town-A']-=spare
+      news.push('The bank advanced '+dollars(-spare)+' against this month’s taxes. The town now owes '+dollars(town.debt)+'.')
+    }else if(town.debt){
+      const paid=Math.min(town.debt,spare)
+      town.debt-=paid
+      month.balances['town-A']-=paid
+      if(paid)news.push('Repaid '+dollars(paid)+' of the bank advance.'+(town.debt?' '+dollars(town.debt)+' is still owed.':' The advance is cleared.'))
+    }
+  }
 
   const workIds           =[]
   for(const [i,s] of month.seats.entries()){
@@ -2420,14 +2457,15 @@ function closeMonth(input     ,orders         ,tax       )     {
   for(const [i,families] of locals.entries()){
 
     for(const [j,h] of families.entries()){
-      if(h.home.building!=='duplex'){
-        transfers.push({id:'property'+h.id,from:h.account,to:treasury(i),amount:propertyPerHome})
-        if(!i)property+=propertyPerHome
+      const owed=propertyDue(g,h.home.building)
+      if(owed){
+        transfers.push({id:'property'+h.id,from:h.account,to:treasury(i),amount:owed})
+        if(!i)property+=owed
       }
       const destinations=ids.map((dest,k)=>route(ids[i],dest)&&active(k)?
         4+(k===i?1.6:0)+(g.towns[k].tenant==='Grocer'?1:0)+(has(k,'park')?1:0):-100)
       const k=choose([...destinations,2.3],h.id+'shop')
-      const price=localRules(o)?shoppingBudget(o.balances[h.account],h.size,h.home.building==='duplex'?0:months-m+1):2500
+      const price=localRules(o)?shopping(g,h,g.towns[i].tax,m):2500
       if(k<4&&price){
         purchases.push({id:h.id,buyer:h.account,seller:'shops',destination:treasury(k),site:'market',price,tax:price*8/100})
         sales[k]++
@@ -2470,8 +2508,8 @@ function closeMonth(input     ,orders         ,tax       )     {
       const units=t.tenant==='Grocer'?10:0
       due.push({id:hold.id,amount:55000,charge:(10-units)*5500,recipient:'buyer'})
       if(!i)delivered=units
-      if(units)transfers.push({id:'export'+i,from:'buyer',to:treasury(i),amount:units*16000})
-      if(!i)news.push(units?'Full shipment. Metro paid $1,600.':'No grocer. A $550 penalty came out of escrow.')
+      if(units)transfers.push({id:'export'+i,from:'buyer',to:treasury(i),amount:units*exportPrice(g)})
+      if(!i)news.push(units?'Full shipment. Metro paid $'+(units*exportPrice(g)/100).toLocaleString('en-US')+'.':'No grocer. A $550 penalty came out of escrow.')
     }
   }
   // Only opening vacancies can be offered. New vacancies appear next month.
@@ -2500,8 +2538,10 @@ function closeMonth(input     ,orders         ,tax       )     {
   }
   if(!from.has(0)&&!to.has(0)&&(!parkGame(g)||locals[0].length))news.push(!projects[0].regionalAccess?'Local roads only. A highway ramp would let families move either way.':empty[0].length?'No family chose to relocate here this month.':'No vacant home was available.')
   if(m===bid){
-    const scores=locals.map((group,i)=>has(i,'market')?(parkGame(g)?Math.min(3,group.length):group.length)+(g.towns[i].guarantee?4:0):-100)
-    const winner=choose(scores,'tenant')
+    // Revised bids are decided by what each town offers. Chance only settles an exact tie.
+    const offer=(i       )=>revised(o)?({6:1,9:0,12:-1}                         )[g.towns[i].tax]+(g.towns[i].strain?0:1):0
+    const scores=locals.map((group,i)=>has(i,'market')?(parkGame(g)?Math.min(3,group.length):group.length)+(g.towns[i].guarantee?4:0)+offer(i):-100)
+    const winner=revised(o)?scores.map((v,i)=>v+roll(o.seed,m,'tenant',i)/2).reduce((best,v,i,a)=>v>a[best]?i:best,0):choose(scores,'tenant')
     g.towns[winner].tenant='Grocer'
     news.unshift(names[winner]+' secured the grocer for month '+(bid+1)+'. '+(scores.filter(s=>s===scores[winner]).length>1?'A draw settled equal offers.':'The supply guarantee tipped the bid.'))
   }
@@ -2577,7 +2617,7 @@ function marketStatus(g     ,i=0){
 
 // One sentence for the budget dialog, matching the rules in force.
 function propertyNote(g     ){
-  return 'Each occupied single home pays $90.'
+  return revised(g.opening)?'Property tax is $60 for a cottage, $90 for a two-story or block home, $120 for a three-story and $30 for a duplex unit.':'Each occupied single home pays $90.'
 }
 
 
@@ -3229,7 +3269,8 @@ function showGoals(){
  const item=(met,title,value)=>line((met?'✓ ':'○ ')+title,value)
  const deadline=lastChallenge(game),target=practiceTarget(game,save.extended)
  const goal=item(a.residents>=target,'Residents',a.residents+' / '+target)+
-  item(a.qualifying>0,a.net===a.qualifying?'Monthly net above $0':'Net after support reserve',a.qualifying===undefined?'After month 1':cashText(a.qualifying))
+  item(a.qualifying>0,a.net===a.qualifying?'Monthly net above $0':'Net after support reserve',a.qualifying===undefined?'After month 1':cashText(a.qualifying))+
+  (cashGoal(game)&&save.extended?item(reserveCash(game)>=cashGoal(game),'Cash reserve at month 6 · '+cashText(cashGoal(game)),cashText(reserveCash(game))+((game.towns[0].debt??0)?' after '+cashText(game.towns[0].debt)+' owed':'')):'')
  const status=a.attempted?a.last:a.planned?'In your plan. Review the month to commit.':
    m>deadline||game.finished?'Window closed. Start by month '+deadline+'.':a.ready?'Ready. Choose Rivals to issue the challenge.':
    m<deadline?'Connect the approach and order a ramp by month '+(deadline-1)+'. Keep '+cashText(challengeFee(game)*100)+' free.':'Last chance this month. The ramp must open by this close.'
@@ -3701,16 +3742,20 @@ function debrief(h,target,checkpoint){
  const lost=history.filter(r=>r.news.some(s=>s.startsWith('No grocer.'))).length
  if(lost)tips.push('The unsuccessful grocer bid cost '+cashText(60000+lost*55000)+' including penalties. A co-op avoids the bid risk.')
 
- const success=!game.shortfall&&!missing&&goalNet(h)>0
+ const reserve=checkpoint||!cashGoal(game)||reserveCash(game)>=cashGoal(game)
+ const owed=game.towns[0].debt??0
+ if(!reserve)tips.push('The town ended with '+cashText(reserveCash(game))+' after debts. Keep '+cashText(cashGoal(game))+' in reserve by spending less in the last two months.')
+ if(owed)tips.push('The bank is still owed '+cashText(owed)+'. An advance costs 10%, so keep a month of bills in cash.')
+ const success=!game.shortfall&&!missing&&goalNet(h)>0&&reserve
  const result=game.shortfall?'Cash shortfall':checkpoint?(success?'Neighborhood established':'Checkpoint missed'):success?'Neighborhood thriving':'Goal missed'
  const headline=missing?missing+' residents short':'Population goal reached'
- const balance=goalNet(h)>0?cashText(goalNet(h))+' surplus':cashText(1-goalNet(h))+' needed for a surplus'
+ const balance=(goalNet(h)>0?cashText(goalNet(h))+' surplus':cashText(1-goalNet(h))+' needed for a surplus')+(checkpoint||!cashGoal(game)?'':' · '+cashText(reserveCash(game))+' of '+cashText(cashGoal(game))+' reserve')
  const peak=Math.max(1,...history.map(row=>row.residents))
  const timeline='<div class="monthHistory" aria-label="Population and monthly net by month">'+history.map(r=>
   '<div><small>M'+r.month+'</small><span><i style="width:'+r.residents/peak*100+'%"></i></span><b>'+r.residents+'</b><em class="'+(r.net>0?'positive':'')+'">'+monthlyChange(r.net)+'</em></div>').join('')+'</div>'
  return '<div class="outcome '+(success?'won':'')+'"><b>'+result+'</b><span>'+headline+' · '+balance+'</span></div>'+
   reserveNote(h)+
-  (checkpoint?'<p>Continue to M6 for '+practiceTarget(game,true)+' residents and a surplus. Start two-month projects by M5.</p>':'')+
+  (checkpoint?'<p>Continue to M6 for '+practiceTarget(game,true)+' residents'+(cashGoal(game)?', a surplus and '+cashText(cashGoal(game))+' in reserve':' and a surplus')+'. Start two-month projects by M5.</p>':'')+
   (tips.length?'<div class="lessons"><b>'+(checkpoint?'Next moves':'For your next town')+'</b><ul>'+tips.slice(0,3).map(t=>'<li>'+t+'</li>').join('')+'</ul></div>':'')+
   (tips.length>3?'<details><summary>More observations</summary>'+tips.slice(3).map(t=>'<p>'+t+'</p>').join('')+'</details>':'')+
   '<h3 class="historyTitle">Residents and monthly net</h3>'+timeline+
@@ -3986,7 +4031,7 @@ function draw(d,p){
  }
 }
 function forecast(p){
- return '<div class="ledger">'+line('Cash on hand',cashText(game.opening.balances['town-A']))+line('Held for contracts',cashText(-p.held-p.reserve))+line('Planned orders',cashText(-p.cost))+line('Services incl. utilities',cashText(-p.base+jobSupport(game)))+(jobSupport(game)?line('Job support',cashText(-jobSupport(game))):'')+line('Building upkeep',cashText(p.base-p.bills))+line('Free before receipts',cashText(p.free))+'</div><details class="rules"><summary>How bills and taxes work</summary><p>Water, power, sewer and waste collection are automatic. Their cost is included in services.'+(parkGame(game)?' Base services cost $50 plus $9 per resident each month. The budget reserves costs before staffing savings.':'')+'</p><p>'+propertyNote(game)+' Wages are taxed at '+save.tax+'%. Purchases earn 8% sales tax where they happen. New arrivals pay next month. A hold limits spending without reducing cash.</p></details>'
+ return '<div class="ledger">'+line('Cash on hand',cashText(game.opening.balances['town-A']))+line('Held for contracts',cashText(-p.held-p.reserve))+line('Planned orders',cashText(-p.cost))+line('Services incl. utilities',cashText(-p.base+jobSupport(game)))+(jobSupport(game)?line('Job support',cashText(-jobSupport(game))):'')+line('Building upkeep',cashText(p.base-p.bills))+line('Free before receipts',cashText(p.free))+((game.towns[0].debt??0)?line('Owed to the bank',cashText(-game.towns[0].debt)):'')+(revised(game.opening)&&p.free<0?line('Bank advance this month · 10% fee',cashText(-p.free)):'')+'</div><details class="rules"><summary>How bills and taxes work</summary><p>Water, power, sewer and waste collection are automatic. Their cost is included in services.'+(parkGame(game)?' Base services cost $50 plus $9 per resident each month. The budget reserves costs before staffing savings.':'')+'</p><p>'+propertyNote(game)+' Wages are taxed at '+save.tax+'%. Purchases earn 8% sales tax where they happen. New arrivals pay next month. A hold limits spending without reducing cash.</p></details>'
 }
 function logEntry(e){
  return '<div class="logentry" data-kind="'+e.category+'"><small>'+e.category+'</small>'+e.text+'</div>'
@@ -4112,7 +4157,8 @@ function render(){
  if(end)$('hint').textContent=''
  if(!end&&estimate.supportReserve)$('event').innerHTML+=reserveNote(estimate)
  if(!end&&laborView?.construction)$('event').innerHTML+=workWarning(laborView)
- const overBudget=!end&&game.publicPay&&p.free<0
+ const overBudget=!end&&game.publicPay&&p.free+bridge(game)<0
+ if(!end&&!overBudget&&p.free<0)$('work').innerHTML='<div class="notice"><b>Bank advance</b> · Bills are '+cashText(-p.free)+' above cash before receipts. The bank will cover the gap for a 10% fee and collect it from spare cash later.</div>'+$('work').innerHTML
  if(overBudget)$('work').innerHTML='<div class="notice">Lower public pay in Jobs to cover the '+cashText(-p.free)+' shortfall before receipts.</div>'+$('work').innerHTML
  $('commit').disabled=!!overBudget
  $('commit').textContent=pause()?'Play months 5–6':game.finished?'New game':'Submit Plans'
