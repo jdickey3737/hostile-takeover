@@ -393,7 +393,7 @@ footer{position:relative;margin:0;max-width:none;width:100%;background:#fff;padd
  #numbers small{font-size:10px}
  #monthlyNet{padding-inline:0}
 }
-#tenantOffer{color:#12534a;background:#ebf7ef;min-height:44px;font-size:13px}
+#tenantOffer{color:#12534a;background:#ebf7ef;min-height:44px;font-size:13px}.civicOffer{color:#12534a;background:#ebf7ef;min-height:44px;font-size:13px}
 @media(max-width:800px){
  #map{max-height:calc(100cqh - 64px);width:min(97%,calc(100cqh - 64px));margin-top:54px}
  #pulse .pulse>div{display:flex;flex-direction:column}
@@ -473,7 +473,7 @@ details.rules{margin:8px 0;font-size:13px}details.rules summary{cursor:pointer;c
 <dialog id="manage" aria-labelledby="departmentTitle">
 <div class="line"><h2 id="departmentTitle"></h2><button id="doneManaging">Done</button></div>
 <p id="groupNote"></p>
-<div id="policy" class="line"><label for="rate"><b>Resident wage tax</b><small>Higher rates can push families away.</small></label><select id="rate"><option value="6">6%</option><option value="9">9%</option><option value="12">12%</option></select></div>
+<div id="policy" class="line"><label for="rate"><b>Resident wage tax</b><small><span id="rateNote">Higher rates can push families away.</span></small></label><select id="rate"><option value="6">6%</option><option value="9">9%</option><option value="12">12%</option></select></div>
 <div id="otherPlanned"></div><div id="otherList"></div></dialog>
 <dialog id="modal" aria-labelledby="title"><h2 id="title"></h2><div id="body"></div><div class="top"><button id="back">Back</button><button id="cancelOrder" hidden>Cancel plan</button><button class="main" id="accept">OK</button></div></dialog>
 <script>

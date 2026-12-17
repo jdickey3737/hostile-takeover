@@ -39,6 +39,11 @@ $('departments').onclick=$('decisions').onclick=e=>{
   $('manage').showModal()
  }
 }
+// Later appends rebuild the event panel, so its civic buttons are handled by delegation.
+$('event').addEventListener('click',e=>{
+ const b=e.target.closest('.civicOffer')
+ if(b)document.querySelector('#departments [data-group="'+b.dataset.civic+'"]').click()
+})
 $('doneManaging').onclick=()=>$('manage').close()
 $('manage').onclose=()=>{group='All'}
 let readError=false
@@ -365,6 +370,12 @@ function render(){
   $('event').innerHTML='<button id="tenantOffer">'+(m===bidMonth(game)?'Review grocer bid · this month only':'Review co-op lease · opens M'+(m+1))+' ↗</button>'+$('event').innerHTML
   $('tenantOffer').onclick=()=>document.querySelector('#departments [data-group="Business"]').click()
  }
+ // Revised rules: surface civic decisions where a phone player will see them.
+ if(!end&&revised(game.opening)){
+  const civic=options(game,0,save.orders).filter(o=>['expand','cool','challenge-C'].includes(o.id)&&!p.chosen.some(c=>c.id===o.id))
+  $('event').innerHTML=civic.map(o=>'<button class="civicOffer" data-civic="'+groupFor(o.id)+'">'+o.name+' · '+cashText(o.price)+' ↗</button>').join('')+$('event').innerHTML
+  if(m===heatMonth(game)&&civic.some(o=>o.id==='cool'))$('event').innerHTML='<div class="notice"><b>Heat wave</b> · Families are looking for a cool place. Your service center can help.</div>'+$('event').innerHTML
+ }
  if(t.lease)$('event').innerHTML+='<p>Co-op opens in month '+t.lease+'.</p>'
  for(const b of develop(game.opening.seats[0].neighborhood,[]).sites)if(!b.connected&&!(fresh&&b.id==='park'))jobs.push(label(b.id)+' needs a connected street along any side')
  $('work').innerHTML=jobs.length?'<div class="notice"><b>Projects</b><br>'+jobs.join('<br>')+'</div>':''
@@ -397,6 +408,7 @@ function render(){
  if(!end){
   $('actions').textContent=(limit-save.orders.length)+' '+(limit-save.orders.length===1?'action':'actions')+' left'
   $('rate').value=String(save.tax)
+  $('rateNote').textContent=revised(game.opening)?'Higher rates leave families less to spend in shops and weaken a grocer bid.':'Higher rates can push families away.'
   $('undo').disabled=!save.orders.length
   $('hint').textContent=view==='activity'?data.trips+' trips · Homes show residents, streets show trips.':view==='rivals'?'Last close · rivals plan at the same time.':''
   const offered=options(game,0,save.orders).filter(a=>!queued(a.id))

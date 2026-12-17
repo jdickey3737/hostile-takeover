@@ -49,6 +49,7 @@ Issue 5 said every game plays seed 42. That was wrong. "New game" and Restart al
 
 - **First fix for issue 1 failed.** Letting last month's receipts cover the gap crashed the ledger with "Insufficient funds" in 91 sweep games, because bills are paid before receipts arrive. Replaced with a real bank advance credited before the round opens.
 - **Credit tied to receipts was too tight.** Random busy players ended early in 24% of games. A fixed $1,500 limit brought that to 0%.
+- **Civic decisions were not reachable on a phone.** A tap test showed the expansion, cooling center and challenge sat behind buttons that are hidden on small screens. They now appear as buttons under the monthly results.
 - **Standing thresholds were first set out of reach** (36 and 45 residents). Lowered after a search showed what cash and land allow.
 
 ## Open items that need a decision
@@ -72,4 +73,5 @@ Issue 5 said every game plays seed 42. That was wrong. "New game" and Restart al
 | Random players | 800 games | `START=-4 node 05-random-players.mts` |
 | Browser, revised games | 3 games, no errors | `ui_revised_playthrough.py` |
 | Browser, touch playthrough | 1 game, no errors | `phone_playthrough.py` |
+| Browser, tap through City Hall to plan the expansion | Works, no errors | run by hand with Playwright |
 | Save compatibility | Identical state in old and new build | `save_compat.py` |
