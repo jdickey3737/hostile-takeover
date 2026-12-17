@@ -5,7 +5,7 @@
 // (or pans once zoomed in).
 // Only Play-revised.html turns these on. Play.html keeps the original Rotate and Zoom buttons.
 const freeCamera=false
-const townSize=1250,tilts=[.38,.635,.9],cameraStart={turn:0,tilt:.635,zoom:1,x:0,y:0}
+const tilts=[.38,.635,.9],cameraStart={turn:0,tilt:.635,zoom:1,x:0,y:0}
 const cam={...cameraStart},mapZoom={}
 let townData=null,sharpTimer=0,townFrame=0
 const clampTo=(n,a,b)=>Math.min(b,Math.max(a,n))
@@ -23,11 +23,24 @@ function cameraHint(){
  return touchScreen()?'Pinch to zoom · swipe to rotate · two fingers to move':'Scroll to zoom · drag to move · right-drag or Shift-drag to rotate and tilt · double-click to reset'
 }
 // Draw a quick low-resolution frame while the camera moves, then a full one once it settles.
+// With the free camera the picture fills the whole stage at its shape and screen resolution.
+function townShape(fast){
+ const r=$('art').getBoundingClientRect()
+ if(!freeCamera||r.width<50||r.height<50)return {size:fast?560:1250,aspect:.79}
+ const scale=Math.min(window.devicePixelRatio||1,Math.sqrt(1.4e6/(r.width*r.height)))*(fast?.45:1)
+ return {size:Math.round(r.width*scale),aspect:r.height/r.width,room:stageRoom(r)}
+}
+// The view and camera bars sit over the picture. Frame the whole town in the space between them.
+function stageRoom(r){
+ const nav=$('stage').querySelector('nav').getBoundingClientRect(),tools=$('tools').getBoundingClientRect()
+ const bar=Math.max(nav.bottom-r.top,tools.height?r.bottom-tools.top:0,0)
+ return clampTo((r.height-2*bar-8)/r.height,.45,1)
+}
 function paintTown(fast){
  if(!townData)return
- const k=JSON.stringify([townData,cam,dusk,fast])
+ const f=townShape(fast),k=JSON.stringify([townData,cam,dusk,f])
  if(cache===k)return
- const c=$('scene'),{pixels,W,H}=renderTown(townData,fast?560:townSize,cam.turn,dusk,cam)
+ const c=$('scene'),{pixels,W,H}=renderTown(townData,f.size,cam.turn,dusk,{...cam,aspect:f.aspect,room:f.room})
  c.width=W;c.height=H;c.getContext('2d').putImageData(new ImageData(pixels,W,H),0,0)
  cache=k
 }
@@ -43,13 +56,11 @@ function moveCamera(){
  cancelAnimationFrame(townFrame);townFrame=requestAnimationFrame(()=>paintTown(true))
  clearTimeout(sharpTimer);sharpTimer=setTimeout(()=>paintTown(false),180)
 }
-// Pointer position in full-size canvas pixels. The canvas is letterboxed by object-fit: contain.
-function canvasPoint(x,y){
- const r=$('scene').getBoundingClientRect(),H=Math.round(townSize*.79)
- const k=Math.min(r.width/townSize,r.height/H)
- return [(x-r.left-(r.width-townSize*k)/2)/k,(y-r.top-(r.height-H*k)/2)/k]
+// The ground point under the pointer. The canvas fills its box, so measure in a 1000-wide frame.
+function groundAt(x,y){
+ const r=$('scene').getBoundingClientRect(),k=1000/Math.max(1,r.width)
+ return townGround(1000,cam.turn,{...cam,aspect:r.height/Math.max(1,r.width),room:stageRoom(r)},(x-r.left)*k,(y-r.top)*k)
 }
-const groundAt=(x,y)=>townGround(townSize,cam.turn,cam,...canvasPoint(x,y))
 function zoomTown(x,y,factor){
  const before=groundAt(x,y)
  cam.zoom=clampTo(cam.zoom*factor,1,4)
@@ -150,6 +161,7 @@ function resetCamera(){
 function wireCamera(){
  $('tilt').hidden=!freeCamera
  if(freeCamera){stageGestures($('scene'),true);stageGestures($('map'),false)}
+ if(freeCamera)addEventListener('resize',()=>{if(view==='town')moveCamera()})
  // The wheel works anywhere over the stage, not only over the picture itself.
  if(freeCamera)$('stage').addEventListener('wheel',e=>{
   if(e.target.closest('nav,.controls'))return

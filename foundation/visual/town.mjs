@@ -28,10 +28,12 @@ function townFill(a,b,c,Z,w,h,colors,lights,col,light){
  }
 }
 // Camera scale and centre shared by the renderer and the pointer controls.
+// camera.aspect (height/width) lets the picture match the space it fills;
+// camera.room is the share of that height left clear of overlaid controls.
 function townCamera(size,turn=0,camera={}){
- const W=size,H=Math.round(size*.79),angle=.68+turn*Math.PI/2
+ const W=size,H=Math.round(size*(camera.aspect||.79)),angle=.68+turn*Math.PI/2
  const sv=Math.min(.97,Math.max(.2,camera.tilt??.635)),cv=Math.sqrt(1-sv*sv)
- const S=W/17.8*Math.min(1,13.4/(16.97*sv+2*cv))*(camera.zoom||1)
+ const S=Math.min(W,H*(camera.room||1)/.79)/17.8*Math.min(1,13.4/(16.97*sv+2*cv))*(camera.zoom||1)
  return {W,H,S,ct:Math.cos(angle),st:Math.sin(angle),sv,cv,tx:camera.x||0,ty:camera.y||0}
 }
 // The ground point under a canvas pixel, in the renderer's centred coordinates.
