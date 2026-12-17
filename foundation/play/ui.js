@@ -331,7 +331,7 @@ function render(){
  $('decisions').innerHTML=''
  for(const b of $('departments').querySelectorAll('[data-group]'))b.hidden=intro||end
  $('recap').innerHTML=end?'<h2>'+(short?'Unable to fund month '+m:residents>=target&&h.net>0?'Practice goal reached':'Practice goal still open')+'</h2><p>'+(pause()?(fresh?'Continue for two more months to aim for '+practiceTarget(game,true)+' residents and a surplus.':'Keep this town for two optional months or restart with a different plan.'):'Your rehearsal has ended.')+'</p>'+report(h):''
- $('commit').textContent=pause()?'Play months 5–6':game.finished?'New game':'Review month'
+ $('commit').textContent=pause()?'Play months 5–6':game.finished?'New game':'Submit Plans'
  $('status').innerHTML=end?'Month '+h.month:'<b>Plan total '+cashText(p.cost)+'</b><small>'+cashText(p.free)+' free after bills & holds</small>'
  if(!end){
   $('actions').textContent=(limit-save.orders.length)+' '+(limit-save.orders.length===1?'action':'actions')+' left'
