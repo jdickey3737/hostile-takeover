@@ -327,7 +327,7 @@ function renderOrders(plan,offered,m,limit,address,department=null){
    street:'Street access',connect:'Ramp access',market:'1 tenant',park:'Attracts families',
    guarantee:'Stronger grocer bid',coop:localRules(game.opening)?'Up to 10 jobs':'Up to 4 jobs',cool:'Heat relief',expand:'Serves 33 more','challenge-C':'Compete for residents'
   }
-  let benefit=benefits[a.id]??'Two-way travel'
+  let benefit=benefits[a.id]??(a.id.startsWith('clear-')?'Frees the land':'Two-way travel')
   if(project?.homes){
    const total=project.homes*project.placesPerHome
    benefit=revised(game.opening)?(houseType(a.id)?houseType(a.id).household+' people<small>1 family</small>':a.id==='infill'?'9–10 people<small>3 families</small>':'19–20 people<small>8 families</small>'):

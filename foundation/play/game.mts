@@ -168,6 +168,12 @@ export function options(g:Game,i=0,orders:string[]=[]):Order[]{
   // Revised rules: one expansion lifts the service ceiling, so a town can grow past 45 residents.
   if(rev&&fresh&&!t.expanded&&develop(map,[]).sites.some(s=>s.id==='services'&&s.connected))
     add('expand','Expand the service center','Serves 33 more residents from next month. Adds $50 monthly upkeep.',600,1)
+  // Revised rules: a building that never got street access and has no residents can be cleared.
+  if(rev&&fresh){
+    const view=develop(map,[]),lived=new Set(g.opening.households!.filter(h=>h.home.seat==='A').map(h=>h.home.building))
+    for(const b of map.buildings)if(b.id!=='park'&&!lived.has(b.id)&&!view.sites.some(s=>s.id===b.id&&s.connected))
+      add('clear-'+b.id,'Clear the unconnected '+(houseType(b.id)?.name.toLowerCase()??({infill:'home block',market:'business space',services:'service center',duplex:'duplexes'} as Record<string,string>)[b.id]??b.id),'Removes the building and its upkeep from next month. The land is free again. No refund.',100,1)
+  }
   const rampOpen=!!map.ramp||t.work.some(w=>w.project.kind==='ramp'&&w.due<=m)
   if(i===0&&m<=lastChallenge(g)&&!g.opening.challenges?.length&&!g.history.some(h=>h.orders.includes('challenge-C'))&&(!rev||rampOpen))
     add('challenge-C','Challenge Northgate','Fund three months of access. Requires an open ramp.'+(rev?' Their families need a vacant home and spare service places here, so the park alone is not enough.':'')+' A tie loses the fee.',challengeFee(g),1)
@@ -581,6 +587,11 @@ export function closeMonth(input:Game,orders:string[],tax:number):Game{
     completed:plans[0].finished.map(w=>w.id),jobs:labor,...monthlyCosts(plans[0]),events:[],month:m,residents:r.housing!.residents,cash:r.closing.cash,net,property,tax:r.taxes.wages,
     sales:r.taxes.sales,operations,projects:r.payments.orders,other,news,visits,delivered,orders:[...orders]})
   g.opening=nextOpening(state,o.seats,hash)
+  for(const q of plans[0].chosen)if(q.id.startsWith('clear-')){
+    const town=g.opening.seats[0].neighborhood!
+    town.buildings=town.buildings.filter(b=>b.id!==q.id.slice(6))
+    news.push('Cleared '+q.id.slice(6)+'. Its land is free and its upkeep ends.')
+  }
   if(plans[0].chosen.some(q=>q.id==='expand')){
     const center=g.opening.seats[0].neighborhood!.buildings.find(b=>b.id==='services')!
     center.servicePlaces=(center.servicePlaces??0)+33

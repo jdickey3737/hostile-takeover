@@ -2,7 +2,7 @@
 
 A new rules version, `central-park-4`, changes the outcome of 15 of the 17 playtest issues (8 fixed, 7 partly), adds a bank credit line, final standings and a takeover readout, and leaves every earlier rules version replaying exactly as before. Nothing was pushed, posted or sent. All work is on the local branch `overnight-2026-12-17`, built on commit `b8b04d4`.
 
-- **Tests:** 134 pass (111 before). 19 new tests cover the revised rules and 4 cover the takeover slice.
+- **Tests:** 135 pass (111 before). 20 new tests cover the revised rules and 4 cover the takeover slice.
 - **Earlier rules:** the 2,160-game sweep of `central-park-3` is identical to the cent before and after. A three-month save reopens in the new build with the same cash and history.
 - **Browser:** three full six-month games and one touch playthrough at 390×844 ran with no errors.
 - **Not tested:** no person has played this build. Every balance number is my choice and is listed in [`docs/architecture/revised-rules.md`](../docs/architecture/revised-rules.md) so it can be changed.
@@ -37,7 +37,7 @@ Issue 5 said every game plays seed 42. That was wrong. "New game" and Restart al
 | 14 | Unemployment barely registers | Reduced | Homes plan wins with 14 of 16 jobless | Loses at −$54. Public pay is still a pure cost without a ramp |
 | 15 | Seeds change little | Open | ±$2 without a ramp | Unchanged |
 | 16 | Rivals follow a script | Started | No reaction | A rival that loses a family to the player cuts its wage tax to 6% next month |
-| 17 | Late game | Reduced | Empty months 5–6, 45-resident cap, no recovery | Expansion to 78 service places, heat wave in month 5, three standings, bank credit. No way to remove a building yet |
+| 17 | Late game | Reduced | Empty months 5–6, 45-resident cap, no recovery | Expansion to 78 service places, heat wave in month 5, three standings, bank credit. A building left without a street can be cleared for $100 |
 
 ## Added beyond the issue list
 
@@ -66,7 +66,7 @@ Issue 5 said every game plays seed 42. That was wrong. "New game" and Restart al
 
 | Check | Result | Script |
 | --- | --- | --- |
-| Full test suite | 134 pass, 0 fail | `node --test foundation/test/*.test.mts city-grid/engine.test.js` |
+| Full test suite | 135 pass, 0 fail | `node --test foundation/test/*.test.mts city-grid/engine.test.js` |
 | Earlier rules unchanged | 2,160 games identical | `node 02-tax-pay-sweep.mts`, compared with `output/02-tax-pay-sweep.txt` |
 | Revised sweep | 2,880 games | `START=-4 node 08-revised-sweep.mts` |
 | Standings search | 210 games | `node 09-standing-search.mts` |
@@ -75,4 +75,5 @@ Issue 5 said every game plays seed 42. That was wrong. "New game" and Restart al
 | Browser, revised games | 3 games, no errors | `ui_revised_playthrough.py` |
 | Browser, touch playthrough | 1 game, no errors | `phone_playthrough.py` |
 | Browser, tap through City Hall to plan the expansion | Works, no errors | run by hand with Playwright |
+| Browser, tap to clear a misplaced cottage, then reload | Building gone, save replays | run by hand with Playwright |
 | Save compatibility | Identical state in old and new build | `save_compat.py` |

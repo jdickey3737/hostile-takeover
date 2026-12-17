@@ -2250,6 +2250,12 @@ function options(g     ,i=0,orders         =[])        {
   // Revised rules: one expansion lifts the service ceiling, so a town can grow past 45 residents.
   if(rev&&fresh&&!t.expanded&&develop(map,[]).sites.some(s=>s.id==='services'&&s.connected))
     add('expand','Expand the service center','Serves 33 more residents from next month. Adds $50 monthly upkeep.',600,1)
+  // Revised rules: a building that never got street access and has no residents can be cleared.
+  if(rev&&fresh){
+    const view=develop(map,[]),lived=new Set(g.opening.households .filter(h=>h.home.seat==='A').map(h=>h.home.building))
+    for(const b of map.buildings)if(b.id!=='park'&&!lived.has(b.id)&&!view.sites.some(s=>s.id===b.id&&s.connected))
+      add('clear-'+b.id,'Clear the unconnected '+(houseType(b.id)?.name.toLowerCase()??({infill:'home block',market:'business space',services:'service center',duplex:'duplexes'}                         )[b.id]??b.id),'Removes the building and its upkeep from next month. The land is free again. No refund.',100,1)
+  }
   const rampOpen=!!map.ramp||t.work.some(w=>w.project.kind==='ramp'&&w.due<=m)
   if(i===0&&m<=lastChallenge(g)&&!g.opening.challenges?.length&&!g.history.some(h=>h.orders.includes('challenge-C'))&&(!rev||rampOpen))
     add('challenge-C','Challenge Northgate','Fund three months of access. Requires an open ramp.'+(rev?' Their families need a vacant home and spare service places here, so the park alone is not enough.':'')+' A tie loses the fee.',challengeFee(g),1)
@@ -2663,6 +2669,11 @@ function closeMonth(input     ,orders         ,tax       )     {
     completed:plans[0].finished.map(w=>w.id),jobs:labor,...monthlyCosts(plans[0]),events:[],month:m,residents:r.housing .residents,cash:r.closing.cash,net,property,tax:r.taxes.wages,
     sales:r.taxes.sales,operations,projects:r.payments.orders,other,news,visits,delivered,orders:[...orders]})
   g.opening=nextOpening(state,o.seats,hash)
+  for(const q of plans[0].chosen)if(q.id.startsWith('clear-')){
+    const town=g.opening.seats[0].neighborhood
+    town.buildings=town.buildings.filter(b=>b.id!==q.id.slice(6))
+    news.push('Cleared '+q.id.slice(6)+'. Its land is free and its upkeep ends.')
+  }
   if(plans[0].chosen.some(q=>q.id==='expand')){
     const center=g.opening.seats[0].neighborhood .buildings.find(b=>b.id==='services')
     center.servicePlaces=(center.servicePlaces??0)+33
@@ -3582,7 +3593,7 @@ function renderOrders(plan,offered,m,limit,address,department=null){
    street:'Street access',connect:'Ramp access',market:'1 tenant',park:'Attracts families',
    guarantee:'Stronger grocer bid',coop:localRules(game.opening)?'Up to 10 jobs':'Up to 4 jobs',cool:'Heat relief',expand:'Serves 33 more','challenge-C':'Compete for residents'
   }
-  let benefit=benefits[a.id]??'Two-way travel'
+  let benefit=benefits[a.id]??(a.id.startsWith('clear-')?'Frees the land':'Two-way travel')
   if(project?.homes){
    const total=project.homes*project.placesPerHome
    benefit=revised(game.opening)?(houseType(a.id)?houseType(a.id).household+' people<small>1 family</small>':a.id==='infill'?'9–10 people<small>3 families</small>':'19–20 people<small>8 families</small>'):
@@ -4039,8 +4050,8 @@ function footage(b){
  return {x,y,w,h:2500*b.lots.length/w}
 }
 const labels={expand:'Service center expansion',market:'Vacant Business Space',hall:'Town hall',services:'Services',homes:'3 homes',infill:'Home block',duplex:'Duplexes',park:'Park',street:'Street',connect:'Access road','ramp-east':'East ramp','ramp-west':'West ramp',coop:'Co-op',guarantee:'Grocer bid',cool:'Cooling center','challenge-C':'Challenge'}
-const label=id=>houseType(id)?.name||labels[id]||id
-const groupFor=id=>houseType(id)?'Build':actionGroups[id]
+const label=id=>id.startsWith('clear-')?'Clear '+label(id.slice(6)).toLowerCase():houseType(id)?.name||labels[id]||id
+const groupFor=id=>id.startsWith('clear-')?'City Hall':houseType(id)?'Build':actionGroups[id]
 // Match unit order to the orientation of the 3D block. Each duplex has two units.
 function homeTiles(b,sizes,x,y,w,h){
  if(b.homes===1){
@@ -4270,7 +4281,7 @@ function render(){
  }
  // Revised rules: surface civic decisions where a phone player will see them.
  if(!end&&revised(game.opening)){
-  const civic=options(game,0,save.orders).filter(o=>['expand','cool','challenge-C'].includes(o.id)&&!p.chosen.some(c=>c.id===o.id))
+  const civic=options(game,0,save.orders).filter(o=>(['expand','cool','challenge-C'].includes(o.id)||o.id.startsWith('clear-'))&&!p.chosen.some(c=>c.id===o.id))
   $('event').innerHTML=civic.map(o=>'<button class="civicOffer" data-civic="'+groupFor(o.id)+'">'+o.name+' · '+cashText(o.price)+' ↗</button>').join('')+$('event').innerHTML
   if(m===heatMonth(game)&&civic.some(o=>o.id==='cool'))$('event').innerHTML='<div class="notice"><b>Heat wave</b> · Families are looking for a cool place. Your service center can help.</div>'+$('event').innerHTML
  }

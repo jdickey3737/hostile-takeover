@@ -23,6 +23,7 @@ Every number here is a starting value chosen to make one playtest finding go awa
 | Service ceiling | 45 residents | One $600 expansion adds 33 places and $50 upkeep | `options`, `closeMonth` |
 | Build menu | Lists work that cannot finish | Drops it, and names an unmet requirement in `needs` | `options` |
 | Home cards | Beds | Families who move in | `options`, `homePlaces` |
+| Misplaced building | Stays, charging upkeep | A building with no street access and no residents can be cleared for $100 and one action | `options`, `closeMonth` |
 | Rivals | Fixed script | A rival that loses a family to the player cuts its wage tax to 6% | `closeMonth` |
 | Takeover test | Not reported | Spending and resident dependence reported both ways each month. No bid can be made | `Summary.pressure` |
 
@@ -48,7 +49,6 @@ Under `central-park-3`, 12% was best for every plan, the bid was 30 of 60 at any
 - **Public pay is still a pure cost** unless the town has a ramp.
 - **Seeds still change little** without a ramp.
 - **Level 3 has one known route**: win the grocer at 6% and add three homes in months 5 and 6.
-- **No way to remove a misplaced building.**
 - **Three months of takeover pressure cannot build up** in a six-month rehearsal. With a ramp opening in month 4, the longest run seen was 2 of 3 months.
 
 ## Takeover slice

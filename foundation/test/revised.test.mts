@@ -220,3 +220,22 @@ test('takeover readout: dependence is measured both ways each month and changes 
   assert.ok(run(townStart,shop).history.every(h=>!h.pressure!.length))
   assert.ok(run(localStart,regional).history.every(h=>h.pressure===undefined))
 })
+
+test('issue 17: a building left without a street can be cleared',()=>{
+  // A cottage in the far corner never touches the street.
+  let g=closeMonth(startGame(42,townStart),['infill@36:0','cottage@11:0'],9)
+  g=closeMonth(g,['street@15,27,39,51,63,75,87'],9)
+  const ids=options(g).map(o=>o.id)
+  assert.ok(ids.includes('clear-cottage'))
+  assert.ok(!ids.includes('clear-infill'))          // families live there
+  assert.ok(!ids.includes('clear-park'))
+  const before=draft(g,[]).bills,cash=g.opening.balances['town-A']
+  const cleared=closeMonth(g,['clear-cottage'],9)
+  assert.ok(!cleared.opening.seats[0].neighborhood!.buildings.some(b=>b.id==='cottage'))
+  assert.equal(draft(cleared,[]).bills,before-2000) // the cottage's $20 upkeep is gone
+  assert.ok(cleared.history[2].projects>=10000&&cash>cleared.opening.balances['town-A']-100000)
+  assert.ok(options(cleared).some(o=>o.id==='cottage'))  // and a new cottage can be built
+  // The local rules have no such order.
+  let old=closeMonth(startGame(42,localStart),['infill@36:0','cottage@11:0'],9)
+  assert.ok(!options(old).some(o=>o.id.startsWith('clear-')))
+})
