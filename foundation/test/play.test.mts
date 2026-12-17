@@ -79,6 +79,18 @@ test('offline build has one executable script and no required remote resources',
   assert.doesNotThrow(()=>new Function(scripts[0].slice(8,-9)))
 })
 
+test('the revised page is the same build with revised rules as the default and its own save slot',()=>{
+  const page=readFileSync(new URL('../../Play.html',import.meta.url),'utf8')
+  const revised=readFileSync(new URL('../../Play-revised.html',import.meta.url),'utf8')
+  assert.ok(page.includes('const defaultStart=localStart')&&page.includes("const storage='elm-play-v1'"))
+  assert.ok(revised.includes('const defaultStart=townStart')&&revised.includes("const storage='elm-play-revised-v1'"))
+  const same=(text:string)=>text.replace(/const storage='[^']+'/,'').replace(/const defaultStart=\w+/,'').replace(/<title>[^<]*<\/title>/,'')
+  assert.equal(same(page),same(revised))
+  const script=revised.match(/<script>[\s\S]*?<\/script>/g)!
+  assert.equal(script.length,1)
+  assert.doesNotThrow(()=>new Function(script[0].slice(8,-9)))
+})
+
 test('all openings have equal land, occupied housing, services and highway access options',()=>{
   const maps=new Set()
   for(const index of starts.keys()){

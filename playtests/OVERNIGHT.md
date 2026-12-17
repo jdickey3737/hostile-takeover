@@ -2,14 +2,14 @@
 
 A new rules version, `central-park-4`, changes the outcome of 15 of the 17 playtest issues (8 fixed, 7 partly), adds a bank credit line, final standings and a takeover readout, and leaves every earlier rules version replaying exactly as before. Nothing was pushed, posted or sent. All work is on the local branch `overnight-2026-12-17`, built on commit `b8b04d4`.
 
-- **Tests:** 135 pass (111 before). 20 new tests cover the revised rules and 4 cover the takeover slice.
+- **Tests:** 136 pass (111 before). 21 new tests cover the revised rules and the two-page build and 4 cover the takeover slice.
 - **Earlier rules:** the 2,160-game sweep of `central-park-3` is identical to the cent before and after. A three-month save reopens in the new build with the same cash and history.
 - **Browser:** three full six-month games and one touch playthrough at 390×844 ran with no errors.
 - **Not tested:** no person has played this build. Every balance number is my choice and is listed in [`docs/architecture/revised-rules.md`](../docs/architecture/revised-rules.md) so it can be changed.
 
 ## How to try it
 
-Open the new `Play.html`. A fresh visit or "New game" starts on the revised rules. A town already in progress stays on the rules it started with.
+Open `Play-revised.html` for the revised rules. `Play.html` still plays the current rules. Each page keeps its own saved town, so the two can be played side by side and compared.
 
 To apply the work to the repo: `git am overnight-2026-12-17.patch` on top of `b8b04d4`.
 
@@ -66,7 +66,7 @@ Issue 5 said every game plays seed 42. That was wrong. "New game" and Restart al
 
 | Check | Result | Script |
 | --- | --- | --- |
-| Full test suite | 135 pass, 0 fail | `node --test foundation/test/*.test.mts city-grid/engine.test.js` |
+| Full test suite | 136 pass, 0 fail | `node --test foundation/test/*.test.mts city-grid/engine.test.js` |
 | Earlier rules unchanged | 2,160 games identical | `node 02-tax-pay-sweep.mts`, compared with `output/02-tax-pay-sweep.txt` |
 | Revised sweep | 2,880 games | `START=-4 node 08-revised-sweep.mts` |
 | Standings search | 210 games | `node 09-standing-search.mts` |
