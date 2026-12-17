@@ -7,8 +7,10 @@ import type { Household } from '../core/housing.mts'
 // The original applicant roster is part of the replay rules for existing saves.
 export const originalPark=-1
 export const parkStart=-2
+export const localStart=-3
+export const localRules=(o:Opening)=>o.rules==='central-park-3'
 export function practiceTarget(g:Game,extended:boolean){
-  if(g.opening.rules==='central-park-2')return extended?28:9
+  if(localRules(g.opening)||g.opening.rules==='central-park-2')return extended?28:9
   return parkGame(g)&&!extended?12:36
 }
 function applicantSizes(o:Opening){
@@ -21,12 +23,12 @@ function applicantSizes(o:Opening){
   return [...rotate(local,o.seed%3),...rotate(outside,o.seed%8)]
 }
 export const gate=75 // D7 beside the southwest corner of E5–G7
-export function parkGame(g:Game){return ['central-park-1','central-park-2'].includes(g.opening.rules)}
+export function parkGame(g:Game){return localRules(g.opening)||['central-park-1','central-park-2'].includes(g.opening.rules)}
 export function actionLimit(g:Game,i=0){return !i&&parkGame(g)&&g.opening.turn<=2?2:3}
 export function bidMonth(g:Game){return parkGame(g)?3:1}
 export function lastChallenge(g:Game){return parkGame(g)?4:2}
 export function preparePark(o:Opening,start:number){
-  o.rules=start===originalPark?'central-park-1':'central-park-2'
+  o.rules=start===localStart?'central-park-3':start===originalPark?'central-park-1':'central-park-2'
   const map:Neighborhood=o.seats[0].neighborhood!
   map.anchor=gate
   map.allowEmptyRoads=true
@@ -41,19 +43,26 @@ export function preparePark(o:Opening,start:number){
 }
 
 // Local founding households can occupy the first three homes. The second wave
-// needs a regional route and service capacity. Never re-admit a family that left.
-export function settleApplicants(o:Opening,current:Household[],d:Development,news:string[]){
+// needs regional or local recruitment and service capacity. Never re-admit a family that left.
+export type Barrier={building:string;reason:'services'|'access'|'recruitment'|'size';size:number;room:number}
+export function localRecruitment(o:Opening,d:Development,tenant:boolean){
+  return localRules(o)&&tenant&&['market','services'].every(id=>d.sites.some(s=>s.id===id&&s.connected))
+}
+export function settleApplicants(o:Opening,current:Household[],d:Development,news:string[],tenant=false,blocked:Barrier[]=[]){
   const residents=[...current],locals=residents.filter(h=>h.home.seat==='A')
   let room=d.servicePlaces-locals.reduce((n,h)=>n+h.size,0),added=0
   for(const [i,size] of applicantSizes(o).entries()){
     const id='applicant-'+i,building=i<3?'infill':'duplex'
-    if(size>room||i>=3&&!d.regionalAccess||residents.some(h=>h.id===id))continue
-    if(!d.sites.some(s=>s.id===building&&s.connected))continue
-    const b=d.map.buildings.find(b=>b.id===building)!
-    if(size>b.placesPerHome)continue
+    if(residents.some(h=>h.id===id))continue
+    const b=d.map.buildings.find(b=>b.id===building)
+    if(!b)continue
     const unit=Array.from({length:b.homes},(_,j)=>j).find(j=>!residents.some(h=>
       h.home.seat==='A'&&h.home.building===building&&h.home.unit===j))
     if(unit===undefined)continue
+    const reason=!d.sites.some(s=>s.id===building&&s.connected)?'access':
+      size>b.placesPerHome?'size':i>=3&&!d.regionalAccess&&!localRecruitment(o,d,tenant)?'recruitment':
+      size>room?'services':null
+    if(reason){blocked.push({building,reason,size,room});continue}
     residents.push({id,account:id,size,home:{seat:'A',building,unit}})
     room-=size;added+=size
   }
@@ -61,12 +70,13 @@ export function settleApplicants(o:Opening,current:Household[],d:Development,new
   // available when service capacity is exhausted or its household has moved.
   for(const b of d.map.buildings){
     const style=houseType(b.type)
-    if(!style||!d.sites.some(s=>s.id===b.id&&s.connected))continue
+    if(!style)continue
     if(residents.some(h=>h.home.seat==='A'&&h.home.building===b.id))continue
     const id='owner-'+residents.filter(h=>h.id.startsWith('owner-')).length
     if(!Object.hasOwn(o.balances,id))continue
     const size=Math.min(style.household,b.placesPerHome)
-    if(size>room)continue
+    const reason=!d.sites.some(s=>s.id===b.id&&s.connected)?'access':size>room?'services':null
+    if(reason){blocked.push({building:b.id,reason,size,room});continue}
     residents.push({id,account:id,size,home:{seat:'A',building:b.id,unit:0}})
     room-=size;added+=size
   }

@@ -337,14 +337,108 @@ footer{position:relative;margin:0;max-width:none;width:100%;background:#fff;padd
 }
 @media(min-width:801px) and (max-height:760px){#pulse .trend{display:none}}
 @media(max-width:800px){#pulse .trend{height:12px}}
+#progressBar{display:flex;align-items:center;gap:18px;padding:5px 22px;background:#e6f1ec;border-bottom:1px solid #bad3c8}
+#progressLink{font-size:13px;min-height:38px;background:#14594c;color:#fff;border:none;white-space:nowrap}
+.objectives{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:1}
+.objective{background:white;padding:8px 12px;border-radius:8px;box-shadow:inset 3px 0 #dd913c;font-size:13px}
+.objective.met{box-shadow:inset 3px 0 #128464}
+.objective>div{display:flex;align-items:baseline;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.objective b{color:#884409}.objective.met b{color:#10634e}
+#progressBar .objective{background:none;display:flex;align-items:center;gap:12px;padding:4px 10px;border-radius:0}
+#progressBar .objectives{max-width:850px}
+#progressBar .objective>div{gap:10px}
+#jobs small{color:#d8f1ea;font-size:11px}
+#progressBar .objective small{color:#385851}
+#modal .objectives{margin:10px 0}
+#modal .objective{background:#f0f5f2}
+#modal .objective small{font-size:12px;margin-top:4px}
+#updates .tempJobs,.tempJobs{font-size:13px;color:#76420f;background:#fff4de;padding:7px 10px;border-radius:6px;margin:6px 0}
+#updates.atEnd #goal,#updates.atEnd #latest{display:none}
+#updates.atEnd #recap p{margin:5px 0}
+#updates.atEnd{display:flex;flex-direction:column}
+.atEnd #recap{order:-1}
+.reviewTitle{font-size:18px;font-weight:750;color:#154d43;margin-top:6px}
+#moreMenu{display:none}
+#payCost .row{color:#24493e;font-size:13px}
+#payCost{margin:9px 0}
+@media(min-width:801px) and (max-width:1070px){
+ #progressBar .objective{display:block}
+ #townbar{padding:8px 13px;gap:10px}#numbers{gap:9px;font-size:16px}
+ #townbar #status{padding-left:9px;font-size:14px}#townbar #actions{font-size:13px}
+ #townView:has(#pulse:not([hidden])){grid-template-columns:115px minmax(0,1fr)}
+ #pulse{padding:8px}
+}
+@media(max-width:800px){
+ #progressBar{gap:7px;padding:6px 9px}
+ #progressLink{padding:5px;min-height:44px;font-size:12px}
+ #progressBar .objective{display:block;padding:0 0 0 7px;font-size:12px}
+ #progressBar .objective>div{gap:0 4px}
+ #progressBar .objective small{font-size:11px}
+ .objectives{gap:6px}
+ #departments #moreMenu{display:block}
+ #departments [data-group],#departments #reports,#departments #logButton{display:none}
+ #departments button,.buildSection summary,nav button,#moreLinks button{min-height:44px}
+ #moreLinks{display:grid;gap:7px}
+ #pulse .pulse span,#pulse .pulse small,#pulse .pulseNote,.pulse span,.pulse small{font-size:12px}
+ #pulse .pulse b{font-size:14px}
+ #numbers{font-size:14px}
+ #updates .info,#updates p{line-height:1.45}
+ #planned .draftRow button{min-height:44px}
+ #modal .objective{padding:6px 8px}
+}
+@media(max-width:385px){
+ #progressBar .objective>div{display:grid;line-height:1.25}
+ #progressBar .objective small{font-size:11px}
+ #progressBar .objective{font-size:12px}
+ #numbers small{font-size:10px}
+ #monthlyNet{padding-inline:0}
+}
+#tenantOffer{color:#12534a;background:#ebf7ef;min-height:44px;font-size:13px}
+@media(max-width:800px){
+ #map{max-height:calc(100cqh - 64px);width:min(97%,calc(100cqh - 64px));margin-top:54px}
+ #pulse .pulse>div{display:flex;flex-direction:column}
+ #pulse .trend{margin-top:auto}
+ #pulse .pulse small{padding-bottom:4px}
+}
+#progressBar .objective{position:relative;min-height:33px}
+.meter{display:block!important;height:3px;background:#dae4dd;overflow:hidden;border-radius:3px;margin-top:4px}
+.meter i{display:block;height:100%;background:#128464}
+#progressBar .meter{position:absolute;bottom:0;left:10px;right:8px;background:#cadcd2}
+.badges{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+.badges strong{font-size:12px;color:#175241;background:#def1e7;border:1px solid #badfce;border-radius:18px;padding:4px 8px}
+.outcome{display:grid;gap:4px;background:#fff0de;color:#72370d;border-radius:10px;padding:12px 14px;margin:10px 0}
+.outcome b{font-size:18px}
+.outcome span{font-size:13px}
+.outcome.won{background:#13564b;color:white}
+.lessons{margin:12px 0 6px;font-size:13px}
+.lessons ul{margin:6px 0;padding-left:17px}
+.lessons li{margin-bottom:5px}
+.historyTitle{font-size:13px;margin:14px 0 7px}
+.monthHistory>div{display:grid;grid-template-columns:26px 1fr 28px 82px;align-items:center;gap:6px;font-size:12px;margin-bottom:4px}
+.monthHistory span{background:#ecf2ef;border-radius:4px;overflow:hidden}
+.monthHistory i{display:block;background:#538e82;height:9px}
+.monthHistory div:last-child i{background:#105e50}
+.monthHistory b,.monthHistory em{text-align:right}
+.monthHistory em{font-style:normal;color:#9d421c;font-weight:650}
+.monthHistory em.positive{color:#146049}
+@media(max-width:1070px){#progressBar .objective:first-child{padding-bottom:6px}}
+@media(max-width:800px){
+ #progressBar .meter{left:6px;right:2px}
+ #townbar #numbers{column-gap:3px}
+ #numbers small{white-space:normal}
+ #monthlyNet{max-width:38%}
+ #pulse .trend{margin-top:auto}
+ #pulse .pulse>div{min-width:0}
+}
 </style>
 <header><strong>HOSTILE TAKEOVER</strong>
 <div id="departments" role="group" aria-label="Town management">
 <button data-group="City Hall">City Hall</button><button data-group="Business">Business</button><button data-group="Rivals">Rivals</button>
-<button id="jobs">Jobs</button><button id="budget">Budget</button><button id="reports">Reports</button><button id="goals">Goals</button><button id="logButton">Town log</button>
+<button id="jobs">Jobs</button><button id="budget">Budget</button><button id="reports">Reports</button><button id="goals">Goals</button><button id="logButton">Town log</button><button id="moreMenu" aria-haspopup="dialog">More</button>
 </div><div class="line"><button id="settings">Settings</button><button id="help">Help</button><button id="reset">Restart</button></div></header>
 <div id="townbar"><div><h1>Elm Heights</h1><div class="sub" id="month"></div><button id="layoutName"></button></div>
 <div id="numbers" class="metrics"></div><div id="actions"></div><div id="status" aria-live="polite"></div></div>
+<div id="progressBar"></div>
 <main>
 <section id="townView" aria-label="Elm Heights overview">
 <figure id="stage">

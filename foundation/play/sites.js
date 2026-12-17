@@ -66,11 +66,15 @@ function placeSite(id){
   const {f,blocked,edges,connected}=preview(cell,r)
   const token=id+'@'+cell+':'+r
   proposal=original?save.orders.map(t=>t===original?token:t):[...others,token]
-  let issue='',estimate=''
+  let issue='',estimate='',accessTip=''
   if(blocked.length)issue=blocked.includes(87)&&parkGame(game)?'Keep D8 open for the highway link.':blocked.some(i=>approachCells.includes(i))?'D9–D12 are reserved for the highway access road.':'Red cells are taken. Move to open land.'
   else try{
    if(moving)movePark(game,cell,save.orders)
-   else estimate=previewImpact(draft(game,proposal),id)
+   else {
+    const candidate=draft(game,proposal)
+    estimate=previewImpact(candidate,id)
+    if(order.project.homes&&parkGame(game))accessTip=housingAdvice(housingOutlook(game,candidate),id)
+   }
   }catch(e){issue=moving?'Keep the park beside your planned street or edit the street first.':e.message}
   $('accept').disabled=!!issue
   $('dimensions').textContent=f.size+' · '+f.range+(estimate?' · '+estimate:'')
@@ -85,7 +89,7 @@ function placeSite(id){
    $('fit').textContent=issue||'No action used. This location locks when you end month 1.'
    return
   }
-  $('fit').textContent=issue||(connected
+  $('fit').textContent=issue||accessTip||(connected
    ?houseType(id)?'Connected. One household can move in if services have room.':starter?'Connected. Up to three families can move in this month.':'Connected to the street network.'
    :starter?'Run a street beside the park and homes for move-in.':'Idle until a street reaches a side. Upkeep still applies.')
  }
@@ -125,7 +129,7 @@ function placeSite(id){
 
 function pickLayout(){
  dialog('Start at Central Park?','<p>Start with a 3×3 park, $9,000 and no buildings or residents. This replaces your current town and orders.</p>','Start new game',()=>{
-  save={tuning:save.tuning,returnTo:save.returnTo,start:parkStart,pay:50,seed:Math.floor(Math.random()*999999),plays:[],orders:[],tax:9,extended:false}
+  save={tuning:save.tuning,returnTo:save.returnTo,start:localStart,pay:50,seed:Math.floor(Math.random()*999999),plays:[],orders:[],tax:9,extended:false}
   readError=false;group='All';view='grid';turn=0;dusk=false;zoom=false;recover();render();window.scrollTo(0,0)
  },'Keep town')
 }
@@ -135,7 +139,7 @@ function showGoals(){
  const item=(met,title,value)=>line((met?'✓ ':'○ ')+title,value)
  const deadline=lastChallenge(game),target=practiceTarget(game,save.extended)
  const goal=item(a.residents>=target,'Residents',a.residents+' / '+target)+
-  item(a.net>0,'Monthly net above $0',a.net===undefined?'After month 1':cashText(a.net))
+  item(a.qualifying>0,a.net===a.qualifying?'Monthly net above $0':'Net after support reserve',a.qualifying===undefined?'After month 1':cashText(a.qualifying))
  const status=a.attempted?a.last:a.planned?'In your plan. Review the month to commit.':
    m>deadline||game.finished?'Window closed. Start by month '+deadline+'.':a.ready?'Ready. Choose Rivals to issue the challenge.':
    m<deadline?'Connect the approach and order a ramp by month '+(deadline-1)+'. Keep $6,000 free.':'Last chance this month. The ramp must open by this close.'
@@ -145,14 +149,15 @@ function showGoals(){
   item(a.free>=600000,'$6,000 after bills',cashText(a.free))+
   item(a.actions>0,'One action',a.actions+' available')+'</div>'
  dialog('Goals & requirements','<h2>Neighborhood · Practice goal</h2><p>Meet both at '+(parkGame(game)&&!save.extended?'month 4. Continue to month 6 for a '+practiceTarget(game,true)+'-resident goal.':save.extended?'month 6.':'month 4 or month 6.')+'</p><div class="ledger">'+goal+'</div>'+
+  (localRules(game.opening)?'<h2>Growth options</h2><p>Individual homes can fill without highway access. '+routeText()+' Vacant Business Space needs a tenant. Bid in M3 or lease to a co-op from M4.</p><p>Start duplexes by M4 and the service center or ramp by M5. Arrivals pay taxes the following month. Two months above 50% unemployment trigger job support. In M6, subtract any increase in next month’s support from your final surplus.</p>':'')+
   '<h2>Challenge Northgate</h2><p>'+status+'</p>'+rules+
   '<p>Over three months, attract more of their residents than they attract of yours. Northgate keeps $6,000 on a loss or tie. A win leaves the fee held in this trial. Moves stand.</p>'+
-  '<h2>Next promotion · Village</h2><p>Proposed targets from the earlier Ward prototype. Promotion is not awarded in this trial. Only finished, connected sites count here.</p>'+
+  '<details><summary>Future promotion · Village</summary><p>Proposed targets from the earlier Ward prototype. Promotion is not awarded in this trial. Only finished, connected sites count here.</p>'+
   '<div class="ledger">'+item(a.sites>=7,'Developed sites',a.sites+' / 7')+item(a.residents>=36,'Residents',a.residents+' / 36')+
   item(a.coverage>=85,'Service coverage',a.coverage+'% / 85%')+item(a.cash>=100,'At least $1 cash',cashText(a.cash))+
   line('Satisfaction target 62','Untracked')+'</div><b>Plus one specialty</b><div class="ledger">'+
   item(a.delivered>=10,'Goods delivered',a.delivered+' / 10')+item(a.beside,'Park beside housing',a.beside?'Adjacent':'Share an edge')+
-  item(a.visits>=20,'Outside visits · last 3 months',a.visits+' / 20')+'</div>','Done')
+  item(a.visits>=20,'Outside visits · last 3 months',a.visits+' / 20')+'</div></details>','Done')
 }
 
 function businessLabel(x,y,name,extra){
@@ -272,8 +277,8 @@ function impactDetail(title,impact,summary=false){
  return '<details class="impact'+(summary?' buildTotal':'')+'"><summary>'+title+
   '<b class="'+(net>0?'gain':net<0?'loss':'')+'">'+monthlyChange(net)+'/mo</b></summary>'+
   line('Property tax',monthlyChange(property))+line('Wage tax at '+save.tax+'%',monthlyChange(wages))+
-  line('Resident services',monthlyChange(-services))+line('Upkeep',monthlyChange(-upkeep))+
-  '<small>After completion and local move-ins. Upkeep starts on completion. New residents pay taxes the following month. Excludes shopping and moves between towns.</small></details>'
+  (impact.sales?line('Sales tax',monthlyChange(impact.sales)):'')+line('Resident services',monthlyChange(-services))+line('Upkeep',monthlyChange(-upkeep))+
+  '<small>After completion and local move-ins. Upkeep starts on completion. New residents pay taxes the following month. Uses current shoppers and excludes rival moves and temporary work.</small></details>'
 }
 function previewImpact(plan,id){
  const item=buildImpact(game,plan,save.tax).items.find(i=>i.id===id)
@@ -326,7 +331,7 @@ function renderOrders(plan,offered,m,limit,address,department=null){
   const price=cashText(a.price)+(street?' / cell':'')
   const ongoing=department?(a.liability?cashText(a.liability)+' held':a.challenge?'Escrow':'One-time'):cashText(upkeep)+'/mo'
   const time=a.id==='guarantee'?'Bid now':a.id==='challenge-C'?'3 months':a.months+' '+(a.months===1?'month':'months')
-  const note=department?a.detail+(['guarantee','coop'].includes(a.id)?' Site '+address+'.':''):street?'Drag across multiple cells for one action.':''
+  const note=a.id==='duplex'&&parkGame(game)?routeText():department?a.detail+(['guarantee','coop'].includes(a.id)?' Site '+address+'.':''):street?'Drag across multiple cells for one action.':''
   return '<button class="catalog" '+(fit?'data-site':'data-id')+'="'+a.id+'" '+(why?'disabled':'')+'>'+
    '<span class="itemName"><span class="model" aria-hidden="true">'+buildingIcon(a.id)+'</span><strong>'+name+'</strong></span>'+
    (department?'':'<span class="size">'+size+'</span>')+

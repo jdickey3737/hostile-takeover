@@ -1,0 +1,101 @@
+function reserveNote(row){
+ return row.supportReserve?'<p>Final score · '+cashText(row.net)+' net less '+cashText(row.supportReserve)+' for added job support = <b>'+cashText(goalNet(row))+'</b>. Cash is unchanged.</p>':''
+}
+function goalPair(population,target,net,month,estimate,reserve=0){
+ net-=reserve
+ const met=population>=target,profit=net>0
+ const status=(ok,name,value,detail,fill)=>'<div class="objective '+(ok?'met':'')+'"><div><span>'+name+'</span><b>'+(ok?'✓ ':'')+value+'</b></div><small>'+detail+'</small>'+
+  (fill!==undefined?'<div class="meter"><i style="width:'+fill+'%"></i></div>':'')+'</div>'
+ return '<div class="objectives">'+
+  status(met,'Residents',population+' / '+target,met?'Population reached':(target-population)+' more needed',Math.min(100,population/target*100))+
+  status(profit,reserve?'After reserve':'Net above $0',monthlyChange(net),'M'+month+(estimate?' estimate':' actual')+(profit?' · Surplus':' · Need '+cashText(1-net)))+'</div>'
+}
+function routeText(){
+ return localRules(game.opening)?'Duplexes need street access and service room, plus either a ramp or an open shop and connected service center.':'Duplexes need street access, service room and a highway ramp.'
+}
+function housingAdvice(outlook,site){
+ const list=outlook.waiting.filter(b=>!site||b.building===site)
+ const reason=list.find(b=>b.reason==='access')??list.find(b=>b.reason==='recruitment')??
+   list.filter(b=>b.reason==='services').sort((a,b)=>a.size-b.size)[0]??list[0]
+ if(!reason)return ''
+ if(reason.reason==='recruitment')return routeText()
+ if(reason.reason==='access')return label(reason.building)+' needs a connected street along one side.'
+ if(reason.reason==='size')return 'A household of '+reason.size+' needs a larger home.'
+ return 'A household of '+reason.size+' needs '+Math.max(1,reason.size-outlook.room)+' more service '+(reason.size-outlook.room===1?'place':'places')+'. Only '+Math.max(0,outlook.room)+' available after expected arrivals.'
+}
+function workWarning(j){
+ if(!j?.construction)return ''
+ const tax=j.construction*100*j.rate
+ return '<div class="tempJobs"><b>'+j.construction+' temporary construction '+(j.construction===1?'job':'jobs')+'</b> · '+cashText(tax)+' wage tax. '+
+  (j.ending?j.ending+' ending at this close.':'Work continues next month.')+'</div>'
+}
+function nextStep(p,m,target,forecast){
+ const outlook=housingOutlook(game,p)
+ const missing=housingAdvice(outlook)
+ const center=p.reserved.sites.find(s=>s.id==='services')
+ const serviceHint=center&&!center.connected?'Connect the service center.':!center?m<3?'Service centers unlock in M3.':m<=5?'Start a service center by M5.':'A new service center cannot finish by M6.':''
+ const advice=[]
+ if(missing)advice.push(missing+(outlook.service&&outlook.room>0?' '+serviceHint:''))
+ if(outlook.people&&!outlook.service&&outlook.room===1&&outlook.capacity<target&&serviceHint)advice.push(serviceHint)
+ if(m>=5&&outlook.people+outlook.incoming<target){
+  const gap=target-outlook.people-outlook.incoming
+  advice.push('Current applicants leave a gap of '+gap+' to goal. '+(m===6?'Only one-month builds can still open.':'Start any two-month projects now.'))
+ }
+ if(outlook.incoming)advice.push('Up to '+outlook.incoming+' new residents from current applicants by M'+outlook.finish+'. Taxes start the following month.')
+ if(localRules(game.opening)&&game.towns[0].strain&&forecast.jobs?.unemployed*2>forecast.jobs?.workers&&m<6)
+  advice.unshift('If more than half stay unemployed, next month’s job support could cost '+cashText(forecast.jobs.unemployed*1000)+'.')
+ if(m>=3&&outlook.capacity<target&&p.reserved.housingPlaces<target)advice.push('This layout has room for '+p.reserved.housingPlaces+' residents. Add connected housing to reach '+target+'.')
+ if(outlook.people>=target&&goalNet(forecast)<=0)advice.push('Population reached. Check Budget for the operating gap.')
+ if(m===4&&!p.reserved.map.buildings.some(b=>b.id==='duplex'))advice.unshift('Last start for duplexes if you continue to M6.')
+ if(!advice.length&&outlook.people&&outlook.people<target&&outlook.incoming===0)advice.push('One household per home. Extra beds cannot house another family.')
+ return advice.filter(Boolean).slice(0,3).join(' ')
+}
+function debrief(h,target,checkpoint){
+ const missing=Math.max(0,target-h.residents)
+ const built=develop(game.opening.seats[0].neighborhood,[])
+ const full=built.homes===activityNow(game).occupied
+ const history=game.history
+ const latest=h.blocked.filter(b=>b.reason==='services').sort((a,b)=>a.size-b.size)[0]
+ const milestone=history.find(r=>r.net>0)
+ const top=history.reduce((a,b)=>b.residents-b.openingResidents>a.residents-a.openingResidents?b:a)
+ const tips=[]
+ if(game.shortfall)tips.push('You needed '+cashText(game.shortfall)+' more before the next tax receipts. Leave a cash reserve for completed buildings and new residents.')
+ if(missing){
+  if(h.blocked.some(b=>b.reason==='access'))tips.push('A completed home lacked street access. Check the road connection before adding another building.')
+  if(h.blocked.some(b=>b.reason==='recruitment'))tips.push('Duplex recruitment stalled. '+routeText())
+  if(latest||built.servicePlaces<target)tips.push((latest?'A household of '+latest.size+' could not fit within services. ':'')+'Service capacity was '+built.servicePlaces+'. Plan the service center two months before you need it.')
+  if(full&&built.homes)tips.push('All '+built.homes+' connected homes were occupied. Spare beds cannot host another family. Add another dwelling.')
+ }
+ if(h.net<=0){
+  const largest=h.services>=h.operations-h.services?'resident services':'building upkeep'
+  tips.push('The larger operating expense was '+largest+'. New arrivals pay taxes one month later, so grow your tax base before the last close.')
+ }
+ if(h.supportReserve)tips.push('Staff permanent jobs earlier to avoid carrying unemployment costs into the next month.')
+ if(h.support)tips.push('Persistent unemployment added '+cashText(h.support)+' to services. A lasting employer can prevent that charge.')
+ if(h.jobs?.workers&&h.jobs.unemployed>h.jobs.workers/2){
+  const action=!game.towns[0].tenant?'Open a shop for local work.':!built.regionalAccess?'A ramp could unlock outside jobs.':'Consider public pay and shop demand.'
+  tips.push(h.jobs.unemployed+' of '+h.jobs.workers+' workers lacked jobs. '+action)
+ }
+ const lost=history.filter(r=>r.news.some(s=>s.startsWith('No grocer.'))).length
+ if(lost)tips.push('The unsuccessful grocer bid cost '+cashText(60000+lost*55000)+' including penalties. A co-op avoids the bid risk.')
+
+ const success=!game.shortfall&&!missing&&goalNet(h)>0
+ const result=game.shortfall?'Cash shortfall':checkpoint?(success?'Neighborhood established':'Checkpoint missed'):success?'Neighborhood thriving':'Goal missed'
+ const headline=missing?missing+' residents short':'Population goal reached'
+ const balance=goalNet(h)>0?cashText(goalNet(h))+' surplus':cashText(1-goalNet(h))+' needed for a surplus'
+ const peak=Math.max(1,...history.map(row=>row.residents))
+ const timeline='<div class="monthHistory" aria-label="Population and monthly net by month">'+history.map(r=>
+  '<div><small>M'+r.month+'</small><span><i style="width:'+r.residents/peak*100+'%"></i></span><b>'+r.residents+'</b><em class="'+(r.net>0?'positive':'')+'">'+monthlyChange(r.net)+'</em></div>').join('')+'</div>'
+ return '<div class="outcome '+(success?'won':'')+'"><b>'+result+'</b><span>'+headline+' · '+balance+'</span></div>'+
+  reserveNote(h)+
+  (checkpoint?'<p>Continue to M6 for '+practiceTarget(game,true)+' residents and a surplus. Start two-month projects by M5.</p>':'')+
+  (tips.length?'<div class="lessons"><b>'+(checkpoint?'Next moves':'For your next town')+'</b><ul>'+tips.slice(0,3).map(t=>'<li>'+t+'</li>').join('')+'</ul></div>':'')+
+  (tips.length>3?'<details><summary>More observations</summary>'+tips.slice(3).map(t=>'<p>'+t+'</p>').join('')+'</details>':'')+
+  '<h3 class="historyTitle">Residents and monthly net</h3>'+timeline+
+  (top.residents>top.openingResidents?'<p>Biggest growth · M'+top.month+' added '+(top.residents-top.openingResidents)+' residents.</p>':'')+
+  (milestone?'<p>First surplus · M'+milestone.month+' earned '+cashText(milestone.net)+' after operating costs.</p>':'')
+}
+function reviewMonth(h,target,checkpoint){
+ return goalPair(h.residents,target,h.net,h.month,false,h.supportReserve)+debrief(h,target,checkpoint)+
+  '<details><summary>Month '+h.month+' results</summary>'+growthReport(h)+'</details>'
+}

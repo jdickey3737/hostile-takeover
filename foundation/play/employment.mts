@@ -14,8 +14,11 @@ export function publicPremium(d:Development,pay:number){
     (['park','services'].includes(b.id)&&d.sites.some(s=>s.id===b.id&&s.connected)?
       Math.max(0,pay*100-b.upkeep):0),0)
 }
+export function crewSize(work:Work[]){
+  return Math.min(6,work.reduce((n,w)=>n+Math.floor((w.price??0)/(25000*(w.due-w.started+1))),0))
+}
 export function employment(families:Household[],d:Development,work:Work[],rate:number,pay:number,
-  purchases=0,regional=!!d.regionalAccess,treasury='town-A'){
+  purchases=0,regional=!!d.regionalAccess,treasury='town-A',local=false,month=0,turnover=0){
   const workers=families.flatMap(h=>Array.from({length:Math.min(h.size,2)},(_,i)=>({h,part:i===1})))
   const slots:{sector:Sector;employer:string;pay:number;count:number;outside:boolean;filled:number}[]=[]
   function offer(sector:Sector,employer:string,wage:number,count:number,outside=false){
@@ -25,18 +28,21 @@ export function employment(families:Household[],d:Development,work:Work[],rate:n
   if(connected('park'))offer('park','maintenance',pay,1)
   if(connected('services'))offer('services','maintenance',pay,1)
   // At most 40% of each contract is labor, spread over its entire build.
-  const crew=work.reduce((n,w)=>n+Math.floor((w.price??0)/(25000*(w.due-w.started+1))),0)
-  offer('construction','contractor',100,Math.min(crew,6))
-  if(connected('market'))offer('shop','shops',90,Math.min(4,Math.floor(purchases/4)))
+  offer('construction','contractor',100,crewSize(work))
+  if(connected('market')&&purchases){
+    if(local)offer('shop','shops',150,Math.min(10,Math.floor(turnover/25000)))
+    else offer('shop','shops',90,Math.min(4,Math.floor(purchases/4)))
+  }
   if(regional){
-    offer('regional','employers',450,12,true)
+    offer('regional','employers',local?315:450,local?9:12,true)
     offer('commute','employers',75,8,true)
   }
-  // Compare take-home pay with a $12 commute disutility. A worker has one job.
-  const score=(s:typeof slots[number])=>s.pay*(100-rate)-(s.outside?1200:0)
-  slots.sort((a,b)=>score(b)-score(a))
+  // Compare take-home pay with a household-specific commuting penalty. A worker has one job.
+  const score=(s:typeof slots[number],travel:number)=>s.pay*(100-rate)-(s.outside?travel:0)
   const shifts:Shift[]=[]
   for(const {h,part} of workers){
+    const travel=local?[400,1200,1800][h.id.charCodeAt(h.id.length-1)%3]:1200
+    slots.sort((a,b)=>score(b,travel)-score(a,travel))
     const job=slots.find(s=>s.filled<s.count&&(!part||s.sector!=='regional'))
     if(!job)continue
     job.filled++
@@ -44,9 +50,21 @@ export function employment(families:Household[],d:Development,work:Work[],rate:n
       gross:job.pay*100,withheld:job.pay*rate})
   }
   const outside=slots.filter(s=>s.outside).reduce((n,s)=>n+s.filled,0)
-  const local=shifts.length-outside
+  const localCount=shifts.length-outside
   const earned=shifts.reduce((n,s)=>n+s.gross,0)
   const withheld=shifts.reduce((n,s)=>n+s.withheld,0)
-  return {shifts,summary:{slots,local,outside,workers:workers.length,unemployed:workers.length-shifts.length,
+  const staffed=slots.filter(s=>s.sector==='park'||s.sector==='services').reduce((n,s)=>n+s.filled,0)
+  const savings=local?families.reduce((n,h)=>n+h.size,0)*staffed*200:0
+  const construction=slots.find(s=>s.sector==='construction')?.filled??0
+  const ending=Math.max(0,construction-crewSize(work.filter(w=>w.due>month)))
+  return {shifts,summary:{slots,turnover,staffed,savings,construction,ending,local:localCount,outside,workers:workers.length,unemployed:workers.length-shifts.length,
     earned,withheld,rate,pay,regional,purchases}}
+}
+
+// A household protects essential savings and outstanding property tax before
+// shopping. Use opening funds only, so sales never depend on their own payroll.
+export function shoppingBudget(balance:number,size:number,remaining:number){
+  const reserve=15000+remaining*9000
+  const dollars=Math.min(size*90,Math.floor((balance-reserve)/108))
+  return Math.max(0,dollars)*100
 }

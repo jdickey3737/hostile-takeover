@@ -22,9 +22,10 @@ function townPulse(h){
 }
 function growthReport(h){
  const target=practiceTarget(game,save.extended)
- const goal=Math.min(100,100*h.residents/target)
- return townPulse(h)+'<div class="goalTrack"><div class="row"><b>Population goal</b><b>'+h.residents+' / '+target+'</b></div>'+
-  '<div class="track"><i style="width:'+goal+'%"></i></div></div>'+
+ const firstProfit=h.net>0&&!game.history.some(row=>row.month<h.month&&row.net>0)
+ const milestone=[h.arrivals.length&&!h.openingResidents?'First families welcomed':'',h.residents>=target&&h.openingResidents<target?'Population goal reached':'',firstProfit?'First monthly surplus':'',h.jobs?.workers&&h.jobs.unemployed===0&&!game.history.some(r=>r.month<h.month&&r.jobs?.workers&&!r.jobs.unemployed)?'First full employment':''].filter(Boolean)
+ return (milestone.length?'<div class="badges">'+milestone.map(title=>'<strong>✓ '+title+'</strong>').join('')+'</div>':'')+townPulse(h)+goalPair(h.residents,target,h.net,h.month,false,h.supportReserve)+reserveNote(h)+
+  workWarning(h.jobs)+
   h.events.filter(e=>e.move).map(logEntry).join('')+
   (h.completed.length?'<p><b>Completed</b> · '+h.completed.map(label).join(', ')+'</p>':'')+
   (h.jobs&&!h.jobs.workers&&h.arrivals.length?'<p>New households start working and paying taxes next month.</p>':h.jobs?'<p><b>Work</b> · '+h.jobs.local+' local · '+h.jobs.outside+' outside · '+h.jobs.unemployed+' unemployed</p>':'')+
@@ -45,7 +46,7 @@ function arrivalPins(h,map){
    '<text text-anchor="middle" y="7" font-size="20" font-weight="800" fill="#332c1e">+'+people+'</text></g></g>'
  }).join('')
 }
-function jobBreakdown(j){
+function jobBreakdown(j,estimated=false){
  const count=j.workers-j.unemployed
  const percent=j.workers?Math.round(j.unemployed*100/j.workers)+'%':'—'
  const source=outside=>j.slots.filter(s=>s.outside===outside).map(s=>
@@ -53,8 +54,10 @@ function jobBreakdown(j){
  const bar=(n,kind)=>'<i class="'+kind+'" style="width:'+(j.workers?n*100/j.workers:0)+'%"></i>'
  return '<div class="workforce"><b>'+count+' / '+j.workers+' employed</b><div class="workBar">'+bar(j.local,'local')+bar(j.outside,'outside')+bar(j.unemployed,'idle')+'</div>'+
   '<div class="workKey"><span>'+j.local+' local</span><span>'+j.outside+' outside</span><span>'+j.unemployed+' unemployed ('+percent+')</span></div></div>'+
+  (j.turnover?line(estimated?'Assumed shop sales':'Shop sales',cashText(j.turnover)):'')+workWarning(j)+(j.savings?'<p>Locally staffed services '+(estimated?'could save ':'saved ')+cashText(j.savings)+' this month.</p>':'')+
   '<div class="jobList"><h3>Local jobs</h3>'+(source(false)||'<p>No local jobs available.</p>')+
   '<h3>Outside jobs</h3>'+(source(true)||'<p>Connect a highway ramp to reach regional employers.</p>')+'</div>'+
+  (j.workers?line('Ongoing jobs · temporary', (count-j.construction)+' · '+j.construction):'')+
   '<div class="ledger">'+line('Gross earnings',cashText(j.earned))+line('Wage tax · '+j.rate+'%',cashText(j.withheld))+line('Take-home pay',cashText(j.earned-j.withheld))+'</div>'
 }
 function openJobs(){
@@ -65,8 +68,8 @@ function openJobs(){
  let pay=current
  const controls='<div class="row"><label for="publicPay">Public pay per position</label><select id="publicPay">'+publicRates.map(n=>'<option value="'+n+'">$'+n+' / mo</option>').join('')+'</select></div><div id="payCost"></div>'
  dialog('Employment',(planning?controls:'')+'<div id="laborReport"></div>'+
-  '<details><summary>How hiring works</summary><p>Each household supplies up to two workers starting the month after arrival. One can work full time. They compare take-home pay with a $12 commute penalty. A worker can hold one job.</p>'+
-  '<p>Connected parks and service centers each fund one part-time position. Pay above upkeep comes from the services budget. Construction uses up to 40% of each project contract while building. Four purchases at a local shop fund one job, up to four.</p></details>',
+  '<details><summary>How hiring works</summary><p>Each household supplies up to two workers starting the month after arrival. One can work full time. They compare take-home pay with a commute penalty of '+(localRules(game.opening)?'$4–$18':'$12')+'. A worker can hold one job.</p>'+
+  '<p>Connected parks and service centers each fund one part-time position. Pay above upkeep comes from the services budget. '+(localRules(game.opening)?'Each staffed position saves $2 per current resident in service costs. ':'')+'Construction uses up to 40% of each project contract while building. '+(localRules(game.opening)?'Each $250 in local sales funds one $150 shift, up to ten. Two months above 50% unemployment trigger $10 per unemployed worker in job support next month. New support costs at M6 count against your final surplus.':'Four purchases at a local shop fund one job, up to four.')+'</p></details>',
   planning?'Apply pay':'Done',planning?()=>{game.publicPay=save.pay=pay;render()}:null,'Cancel')
  function preview(){
   let html=''
@@ -77,9 +80,14 @@ function openJobs(){
    const jobs=previewJobs(candidate,plan,save.tax)
    const extra=publicPremium(plan.live,pay)
    $('payCost').innerHTML='<small>'+cashText(extra)+' above building upkeep this month · '+cashText(plan.free)+' free before receipts</small>'
+   const baseline=previewJobs(game,draft(game,save.orders),save.tax)
+   const staffing=jobs.local-baseline.local
+   const change=jobs.savings-baseline.savings+jobs.withheld-baseline.withheld-extra+publicPremium(plan.live,current)
+   if(pay!==current)$('payCost').innerHTML+=line('Local workers vs current pay',(staffing>0?'+':'')+staffing)+line('Estimated net change',monthlyChange(change))
+   if(pay>current&&jobs.staffed===baseline.staffed)$('payCost').innerHTML+='<small>Higher pay would fill no additional public positions.</small>'
    if(plan.free<0)$('payCost').textContent='Choose a lower rate to cover the '+cashText(-plan.free)+' shortfall.'
-   html='<h3>Month '+game.opening.turn+' · Estimate</h3>'+jobBreakdown(jobs)+
-    '<small>Uses current residents. Shop jobs depend on sales at month end. New households can work next month.</small>'
+   html='<h3>Month '+game.opening.turn+' · Estimate</h3>'+jobBreakdown(jobs,true)+
+    '<small>Uses current residents. Shop estimates use current household budgets and prior shopping participation, or 75% for a new shop. New households can work next month.</small>'
   }
   if(last?.jobs)html+=(planning?'<details><summary>Month '+last.month+' · Actual jobs</summary>':'<h3>Month '+last.month+' · Actual jobs</h3>')+
    jobBreakdown(last.jobs)+(planning?'</details>':'')
