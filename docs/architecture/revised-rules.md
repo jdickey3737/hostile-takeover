@@ -43,7 +43,7 @@ Under `central-park-3`, 12% was best for every plan, the bid was 30 of 60 at any
 
 ## Known gaps
 
-- **The challenge is affordable but rarely winnable.** A town with a block, two homes and a ramp won 5 of 60. Single homes fill with local owners at once, so Northgate families find nothing vacant. This needs a design decision, not a price.
+- **The challenge is affordable and sometimes winnable.** A town with a block, a market, a ramp, a service center and one new home won 18 of 60. Without a service center it won 5 of 60 at best, because the park's 12 service places leave no room for a Northgate family. The game does not tell the player that.
 - **Homes without jobs now lose.** That was the intent of the $25 support rate, but it removes "homes only" as a third strategy until it has a source of work.
 - **Public pay is still a pure cost** unless the town has a ramp.
 - **Seeds still change little** without a ramp.

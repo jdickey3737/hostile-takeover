@@ -24,7 +24,7 @@ Issue 5 said every game plays seed 42. That was wrong. "New game" and Restart al
 | 1 | Game over for a $12 gap | Fixed | 23 of 60 early endings (regional, 6% tax, $80 pay). Random busy players: 51 of 400 | 0 of 60. Random busy players: 0 of 400. The bank covers the gap for 10%, up to $1,500 owed |
 | 2 | Checkpoint rewards a slower start | Fixed | Fast start fails, slow start passes | Both score the same: the reserve for certain job support applies at month 4 |
 | 3 | Cooling center unreachable | Fixed | Never offered | Offered in month 5, when a service center can be open |
-| 4 | Northgate challenge unaffordable | Partly fixed | $6,000, never affordable with homes | $2,400, affordable. Won 5 of 60 with a block, two homes and a ramp. Still rarely winnable: see open items |
+| 4 | Northgate challenge unaffordable | Partly fixed | $6,000, never affordable with homes | $2,400, affordable. Won 18 of 60 with a service center and one new home, 5 of 60 without a service center |
 | 5 | Seed 42 | Report corrected | — | No code change needed |
 | 6 | Menu lists refused actions | Fixed | Ramps and challenge listed when they cannot work | Dropped when they cannot finish; ramp card says "Needs · Plan the access road in the same month." |
 | 7 | Capacity labels | Fixed | "3 people", "15 people", header 9/15 | "Houses one family of 2", "9–10 people · 3 families", header 9/9 "Homes hold" |
@@ -50,13 +50,14 @@ Issue 5 said every game plays seed 42. That was wrong. "New game" and Restart al
 - **First fix for issue 1 failed.** Letting last month's receipts cover the gap crashed the ledger with "Insufficient funds" in 91 sweep games, because bills are paid before receipts arrive. Replaced with a real bank advance credited before the round opens.
 - **Credit tied to receipts was too tight.** Random busy players ended early in 24% of games. A fixed $1,500 limit brought that to 0%.
 - **Civic decisions were not reachable on a phone.** A tap test showed the expansion, cooling center and challenge sat behind buttons that are hidden on small screens. They now appear as buttons under the monthly results.
+- **Holding new homes open for Northgate families was tried and reverted.** Wins stayed at 12 to 18 of 60 with or without it. The real limit was service capacity.
 - **Standing thresholds were first set out of reach** (36 and 45 residents). Lowered after a search showed what cash and land allow.
 
 ## Open items that need a decision
 
 1. **Is a new rules version the right vehicle?** It keeps old saves and comparisons intact, but it means two rule sets to maintain until one is retired.
 2. **Should the game ever end early?** With credit, a careless town now plays all six months and fails the goals instead.
-3. **The Northgate challenge needs vacant homes to mean anything.** Options: let the challenger reserve homes, count shoppers or workers instead of movers, or drop it from the rehearsal.
+3. **The Northgate challenge depends on service capacity the player cannot see.** With only the park's 12 service places, a Northgate family has no room to move in. Either say so on the challenge card or count shoppers and workers as well as movers.
 4. **Job support at $25 removes "homes only" as a strategy.** Keep that, or give homes a source of work.
 5. **Grocer export at $900.** It still decides who reaches level 3.
 6. **Takeover price inputs.** The slice assumes an approval score from 0 to 100 and an assessed value. Neither exists in the game yet.
@@ -69,7 +70,7 @@ Issue 5 said every game plays seed 42. That was wrong. "New game" and Restart al
 | Earlier rules unchanged | 2,160 games identical | `node 02-tax-pay-sweep.mts`, compared with `output/02-tax-pay-sweep.txt` |
 | Revised sweep | 2,880 games | `START=-4 node 08-revised-sweep.mts` |
 | Standings search | 210 games | `node 09-standing-search.mts` |
-| Challenge | 180 games | `START=-4 node 10-challenge-revised.mts` |
+| Challenge | 540 games | `START=-4 node 10-challenge-revised.mts` |
 | Random players | 800 games | `START=-4 node 05-random-players.mts` |
 | Browser, revised games | 3 games, no errors | `ui_revised_playthrough.py` |
 | Browser, touch playthrough | 1 game, no errors | `phone_playthrough.py` |
