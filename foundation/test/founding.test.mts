@@ -215,3 +215,14 @@ test('park placement is free and reversible in month one only, including on repl
   assert.throws(()=>movePark(next,52,[]),/locked/)
   assert.deepEqual(closeMonth(movePark(fresh(),0,[]),orders,9),next)
 })
+
+test('the 36-resident park scenario can win without risking the grocer guarantee',()=>{
+  let g=startGame(42,originalPark)
+  const orders=[['infill@36:0','street@15,27,39,51,63,75,87'],['market@88:2'],
+    ['duplex@72:3','connect','ramp-west'],['services@4:3','coop'],[],[]]
+  for(const [i,plan] of orders.entries())g=closeMonth(g,plan,i<2?9:12)
+  const last=g.history.at(-1)!
+  assert.equal(last.residents,37)
+  assert.equal(last.net,12500)
+  assert.equal(last.cash,157100)
+})

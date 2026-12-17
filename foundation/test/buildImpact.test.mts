@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { parkStart } from '../play/founding.mts'
-import { buildImpact,closeMonth,draft,startGame } from '../play/game.mts'
+import { buildImpact,monthlyEstimate,closeMonth,draft,startGame } from '../play/game.mts'
 
 test('a home and its street share income once and match the first tax month',()=>{
   const g=startGame(42,parkStart),orders=['infill@60:3','street@75,87']
@@ -34,4 +34,18 @@ test('dependent ramps and long builds are priced once, excluding prior commitmen
   assert.equal(estimate.total.net,-20000)
   const next=closeMonth(g,orders,9)
   assert.equal(buildImpact(next,draft(next,[]),9).total.net,0)
+})
+
+test('monthly net separates upfront costs and excludes arrivals until the following month',()=>{
+  const g=startGame(42,parkStart),orders=['infill@60:3','street@75,87']
+  const opening=monthlyEstimate(g,draft(g,orders),9)
+  assert.equal(opening.net,-18500)
+  assert.equal(opening.sales,null)
+  const next=closeMonth(g,orders,9)
+  assert.equal(next.history[0].net,opening.net)
+  const forecast=monthlyEstimate(next,draft(next,[]),9)
+  const settled=closeMonth(next,[],9).history[1]
+  assert.equal(forecast.net,settled.net)
+  assert.equal(settled.services+settled.maintenance.reduce((n,b)=>n+b.cost,0),settled.operations)
+  assert.equal(settled.net,22000)
 })

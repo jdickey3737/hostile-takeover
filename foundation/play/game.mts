@@ -40,7 +40,7 @@ function roll(seed:number,...keys:unknown[]){
 type Trip={id:string;from:string;to:string}
 type TownState={lease?:number;work:Work[];tenant:string;tax:number;guarantee:boolean;trips:Trip[]}
 export type Game={tuning?:Tuning;legacyCapacity?:boolean;opening:Opening;towns:TownState[];history:Summary[];finished:boolean;shortfall?:number;lastMove:Record<string,number>}
-type Summary={events:TownEvent[];month:number;residents:number;cash:number;net:number;property:number;tax:number;sales:number;operations:number;projects:number;other:number;news:string[];visits:number;orders:string[];delivered:number}
+type Summary={services:number;maintenance:{id:string;cost:number}[];events:TownEvent[];month:number;residents:number;cash:number;net:number;property:number;tax:number;sales:number;operations:number;projects:number;other:number;news:string[];visits:number;orders:string[];delivered:number}
 export function startGame(seed:number,start=0,tuning?:Tuning):Game{
   const opening=roadOpening()
   const park=start===parkStart||start===originalPark
@@ -191,6 +191,21 @@ export function buildImpact(g:Game,plan:ReturnType<typeof draft>,tax:number){
     return {id:o.id,price:o.price,due:opening.turn+o.months-1,...(orders.length===1?total:difference(rest))}
   })
   return {items,total,spend:orders.reduce((sum,o)=>sum+o.price,0)}
+}
+
+function monthlyCosts(plan:ReturnType<typeof draft>){
+  return {services:plan.base,maintenance:plan.live.map.buildings.filter(b=>b.upkeep)
+    .map(b=>({id:b.id,cost:b.upkeep}))}
+}
+
+// Only opening households pay taxes. Do not predict shopping or retail jobs.
+export function monthlyEstimate(g:Game,plan:ReturnType<typeof draft>,rate:number){
+  const locals=g.opening.households!.filter(h=>h.home.seat==='A')
+  const property=locals.filter(h=>h.home.building!=='duplex').length*propertyPerHome
+  const jobs=localJobs(locals.length,plan.live.sites.some(s=>s.id==='park'&&s.connected))
+  const tax=jobs*wagePerPoint*rate
+  return {month:g.opening.turn,property,tax,sales:null,operations:plan.bills,
+    ...monthlyCosts(plan),net:property+tax-plan.bills}
 }
 
 export function draft(g:Game,orders:string[],i=0){
@@ -385,7 +400,7 @@ export function closeMonth(input:Game,orders:string[],tax:number):Game{
   const net=property+r.taxes.wages+r.taxes.sales-operations
   const other=r.closing.cash-r.opening.cash-net+r.payments.orders
   for(const challenge of r.challenges??[])news.push('Northgate · '+challenge.outcome+' · '+challenge.gained+' gained, '+challenge.lost+' lost. '+(challenge.outcome==='failed'?'Northgate received $6,000.':challenge.outcome==='won'?'Fee held pending the payout rule.':'Ends month '+challenge.end+'.'))
-  g.history.push({events:[],month:m,residents:r.housing!.residents,cash:r.closing.cash,net,property,tax:r.taxes.wages,
+  g.history.push({...monthlyCosts(plans[0]),events:[],month:m,residents:r.housing!.residents,cash:r.closing.cash,net,property,tax:r.taxes.wages,
     sales:r.taxes.sales,operations,projects:r.payments.orders,other,news,visits,delivered,orders:[...orders]})
   g.opening=nextOpening(state,o.seats,hash)
   if(m<months){

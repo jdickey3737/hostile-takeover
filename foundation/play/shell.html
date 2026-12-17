@@ -22,7 +22,7 @@ small{font-size:12px;color:#566a68;font-weight:460;display:block}b{font-weight:6
 footer{position:sticky;bottom:0;z-index:3;background:#f6f7f4;padding:10px 0 max(12px,env(safe-area-inset-bottom));border-top:1px solid #cbd5d0;margin-top:12px;box-shadow:0 -9px 10px #f6f7f4cc}
 footer button{min-height:46px}#commit{flex:1}#undo{font-size:13px}#status{font-size:12px}
 dialog{padding:20px;border:0;border-radius:15px;width:min(95vw,435px);max-height:91dvh;color:#203234}dialog::backdrop{background:#12252aca;backdrop-filter:blur(3px)}dialog h2{margin-top:0;font-size:22px}dialog p{font-size:14px}dialog .row,.ledger .row{margin:6px 0}.top{margin-top:16px}
-dialog ul{padding-left:18px;margin:10px 0}li{margin-bottom:5px;font-size:13px}.ledger{padding:10px 12px;border:1px solid #d0dacf;border-radius:10px;margin:12px 0}.ledger .row:last-child{padding-top:6px;border-top:1px solid #c6d2ca;font-weight:700}
+dialog ul{padding-left:18px;margin:10px 0}li{margin-bottom:5px;font-size:13px}.ledger{padding:10px 12px;border:1px solid #d0dacf;border-radius:10px;margin:12px 0}.ledger>.row:last-child{padding-top:6px;border-top:1px solid #c6d2ca;font-weight:700}
 select{padding:7px}#reports{font-size:13px}details{margin-top:12px}summary{font-weight:650;cursor:pointer}
 [hidden]{display:none!important}.night{background:radial-gradient(ellipse at 40% 15%,#59667a,#192634 78%)}svg text{font-family:system-ui;font-weight:700}
 @media(max-width:800px){main{display:block}header{height:42px;padding:0 11px}header strong{font-size:10px}header button{padding:4px 8px;min-height:30px}figure{height:auto;position:relative;padding:48px 0 44px}canvas{max-height:36dvh}#map{width:min(97%,48dvh)}nav{top:5px}.controls{bottom:5px}nav button,.controls button{padding:6px 9px;font-size:12px;min-height:32px}aside{max-width:570px;margin:auto;padding:12px 13px 0}h1{font-size:23px}.metrics{font-size:17px;margin:6px 0;padding:5px 0}.info{margin:7px 0;padding:9px}h2{margin-top:9px}footer{position:fixed;left:0;right:0;max-width:570px;margin:auto;padding:8px 10px max(8px,env(safe-area-inset-bottom))}aside{padding-bottom:82px}footer button{padding:5px 8px}#status{max-width:98px;font-size:11px}}
@@ -154,6 +154,18 @@ footer{position:relative;margin:0;max-width:none;width:100%;background:#fff;padd
 }
 
 #townbar{gap:22px;justify-content:space-between;padding:11px 22px}
+#monthlyNet{font:inherit;color:#12534a;background:transparent;border:0;padding:2px 4px;text-align:inherit}
+#monthlyNet:hover{background:#dcece4}
+#monthlyNet small{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.budgetTabs{display:flex;gap:6px;margin-bottom:12px}
+.budgetTabs button{flex:1;padding:6px}
+#netMonth{width:100%;border:1px solid #bdcec5;border-radius:7px;background:white;color:inherit}
+.monthly .row{padding:3px 0}
+.monthly details{margin:3px 0 6px}
+.monthly summary b{float:right}
+.monthly details .row{padding-left:14px;color:#506862;font-size:13px}
+.netResult{background:#e2f2ea;color:#105947;padding:12px;border-radius:9px;font-weight:700}
+.netResult.deficit{background:#fff0e5;color:#893814}
 #numbers{flex:1;justify-content:space-around;gap:14px}
 #townbar #actions{font-weight:650;font-size:15px;max-width:none}
 #townbar #status{border-left:1px solid #cedbd4;padding-left:22px;font-size:16px;text-align:right;max-width:none}
