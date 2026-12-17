@@ -194,11 +194,12 @@ export function supportReserve(g:Game,jobs?:Summary['jobs']|null){
     !jobs||jobs.unemployed*2<=jobs.workers)return 0
   return Math.max(0,jobs.unemployed*supportRate(g)-jobSupport(g))
 }
-// Revised rules let last month's tax receipts bridge this month's bills. The
-// town fails only when cash plus a repeat of those receipts cannot cover them.
+// Revised rules give the town a small line of credit at the bank. It covers a gap
+// between cash and this month's bills for a 10% fee. The town fails only when the
+// gap is larger than the credit it has left. What is owed counts against the reserve goal.
+export const creditLimit=150000
 export function bridge(g:Game){
-  const h=g.history.at(-1)
-  return revised(g.opening)&&h?h.property+h.tax+h.sales:0
+  return revised(g.opening)?Math.max(0,Math.floor((creditLimit-(g.towns[0].debt??0))/1.1)):0
 }
 export function goalNet(row:{net:number;supportReserve:number}){
   return row.net-row.supportReserve
@@ -378,7 +379,7 @@ export function closeMonth(input:Game,orders:string[],tax:number):Game{
   if(g.publicPay&&plans[0].free+bridge(g)<0)throw Error('Lower public pay in Jobs to cover this month’s bills.')
   const news:string[]=[]
   const month=structuredClone(o)
-  // Revised rules: the bank advances a gap that last month's receipts would cover, for a 10% fee.
+  // Revised rules: the bank advances a gap within the town's credit limit, for a 10% fee.
   // The town repays from spare cash at the start of a later month. Nothing here is a choice to hide:
   // the advance and the amount owed are reported the month they happen.
   if(revised(o)){
@@ -386,7 +387,7 @@ export function closeMonth(input:Game,orders:string[],tax:number):Game{
     if(spare<0){
       town.debt=(town.debt??0)+Math.round(-spare*1.1)
       month.balances['town-A']-=spare
-      news.push('The bank advanced '+dollars(-spare)+' against this month’s taxes. The town now owes '+dollars(town.debt)+'.')
+      news.push('The bank advanced '+dollars(-spare)+' to cover this month’s bills. The town now owes '+dollars(town.debt)+'.')
     }else if(town.debt){
       const paid=Math.min(town.debt,spare)
       town.debt-=paid
@@ -652,7 +653,7 @@ export const standings=[
   {name:'Goal missed',residents:0,net:0},
   {name:'Neighborhood thriving',residents:28,net:1},
   {name:'Village in the making',residents:32,net:30000},
-  {name:'Regional draw',residents:36,net:45000}
+  {name:'Regional draw',residents:36,net:37500}
 ]
 export function standing(g:Game){
   const h=g.history.at(-1)

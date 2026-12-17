@@ -1,0 +1,27 @@
+
+CASUAL random player games 400 | cp4 0% win 0.0% early game-over 0% {} | residents median 0 p90 6 max 12 | avg cash left 3239 | idle-building months/game 17.4
+5900x Plan the access road first.
+2953x Lot unavailable
+2730x Outside neighborhood
+1575x Place at least one street cell beside the park.
+958x Road overlaps a building
+850x Extend a connected street to D8 first.
+793x Keep D9–D12 clear for the highway access road.
+360x These sites overlap.
+171x Leave D8 open for highway access.
+141x Invalid street cells
+92x Keep enough cash for bills and guarantees. Short by $N
+
+BUSY random player (uses every action) games 400 | cp4 0% win 0.0% early game-over 0% {} | residents median 3 p90 10 max 13 | avg cash left 451 | idle-building months/game 30.1
+16134x Lot unavailable
+11775x Plan the access road first.
+9481x Outside neighborhood
+3620x Road overlaps a building
+3511x Keep enough cash for bills and guarantees. Short by $N
+2748x Keep D9–D12 clear for the highway access road.
+2350x Extend a connected street to D8 first.
+2275x Place at least one street cell beside the park.
+1155x These sites overlap.
+631x Leave D8 open for highway access.
+549x Invalid street cells
+75x Choose one ramp.

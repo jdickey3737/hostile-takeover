@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { startGame,closeMonth,draft,options,goalNet,bridge,reserveCash,cashGoal,propertyDue,jobSupport,standing,standings } from '../play/game.mts'
+import { startGame,closeMonth,draft,options,goalNet,bridge,creditLimit,reserveCash,cashGoal,propertyDue,jobSupport,standing,standings } from '../play/game.mts'
 import { localStart,townStart,revised } from '../play/founding.mts'
 import { housingOutlook } from '../play/advice.mts'
 
@@ -36,14 +36,15 @@ test('issue 1: a town whose receipts cover next month is not ended over a few do
   assert.equal(now.history.length,6)
   assert.equal(now.shortfall,undefined)
 })
-test('issue 1: only last month\'s receipts bridge the gap, and only under revised rules',()=>{
-  const old=run(localStart,[first],42,9,50,3),now=run(townStart,[first],42,9,50,3)
-  assert.equal(bridge(old),0)
-  const h=now.history.at(-1)!
-  assert.equal(bridge(now),h.property+h.tax+h.sales)
-  assert.equal(bridge(startGame(42,townStart)),0)
+test('issue 1: credit is limited, shrinks as it is used and exists only under revised rules',()=>{
+  assert.equal(bridge(run(localStart,[first],42,9,50,3)),0)
+  const g=startGame(42,townStart)
+  assert.equal(bridge(g),Math.floor(creditLimit/1.1))
+  g.towns[0].debt=110000
+  assert.equal(bridge(g),Math.floor(40000/1.1))
+  g.towns[0].debt=creditLimit
+  assert.equal(bridge(g),0)
 })
-
 test('issue 2: the month-4 checkpoint treats a fast and a slow start alike',()=>{
   const pass=(g:ReturnType<typeof run>)=>goalNet(g.history[3])>0
   const fast=[first],slow=[['infill@36:0'],['street@15,27,39,51,63,75,87']]

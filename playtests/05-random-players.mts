@@ -1,8 +1,8 @@
-import {startGame,localStart,options,draft,closeMonth,goalNet} from './h.mts'
+import {startGame,START,options,draft,closeMonth,goalNet} from './h.mts'
 import { actionLimit } from '../foundation/play/founding.mts'
 function rng(seed:number){let s=seed>>>0;return()=>{s=Math.imul(s^(s>>>15),2246822507)+0x9e3779b9>>>0;return((s^(s>>>13))>>>0)/4294967296}}
 function game(seed:number,smart:boolean){
-  const r=rng(seed*7919+ (smart?1:0));let g=startGame(seed,localStart);const roads=new Set<number>();const rej=new Map<string,number>()
+  const r=rng(seed*7919+ (smart?1:0));let g=startGame(seed,START);const roads=new Set<number>();const rej=new Map<string,number>()
   let idleMonths=0,orders=0
   for(let m=1;m<=6&&!g.finished;m++){
     g.publicPay=[50,65,80][Math.floor(r()*3)]

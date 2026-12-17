@@ -1,6 +1,6 @@
 # Playtest scripts
 
-Run against commit b8b04d4 (2026-12-16 20:05) with Node 22.
+Written against commit b8b04d4 (2026-12-16 20:05) with Node 22.
 
 The findings are written up in [ISSUES.md](ISSUES.md), one section per issue.
 
@@ -24,4 +24,12 @@ tokens, for example `street@15,27,39` and `infill@36:0`.
 | 07-shortfall-seeds | Seeds where the regional plan ends early at 6% tax and $80 pay |
 | phone_playthrough.py | Playwright run of Play.html at 390x844 with touch (set the file path first) |
 
-`output/` holds the results these scripts produced.
+| 08-revised-sweep | The sweep under the revised rules, with reserve, standing and debt. Run with `START=-4` |
+| 09-standing-search | Which plans reach each revised standing |
+| 10-challenge-revised | Northgate challenge under the revised rules. Run with `START=-4` |
+| ui_revised_playthrough.py | Three full revised games driven through the built page |
+| save_compat.py | Loads one saved town in an earlier and the current `Play.html` and compares state |
+
+`START=-4` plays the revised rules (`central-park-4`). Without it the scripts play `central-park-3`, which the issue report was written against.
+
+`output/` holds the results these scripts produced. [OVERNIGHT.md](OVERNIGHT.md) reports the work done on 17 December.

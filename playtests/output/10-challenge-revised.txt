@@ -1,0 +1,3 @@
+block, market, ramp, challenge M4      won 0 failed 60 not issued 0 | people gained 0 lost 0 
+block, 2 homes, ramp, challenge M4     won 5 failed 55 not issued 0 | people gained 15 lost 0 
+block, duplex M3, ramp, challenge M4   won 0 failed 0 not issued 60 | people gained 0 lost 0 M4 challenge-C: Keep enough cash for bills and guarantees. Short by $N
