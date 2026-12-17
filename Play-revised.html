@@ -4034,12 +4034,6 @@ function stageGestures(el,town){
  const points=new Map()
  let mode=''
  const pair=()=>{const [a,b]=[...points.values()];return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y),a:Math.atan2(b.y-a.y,b.x-a.x)}}
- el.addEventListener('wheel',e=>{
-  e.preventDefault()
-  const lines=e.deltaMode===1?33:e.deltaMode===2?400:1
-  const factor=Math.exp(-clampTo(e.deltaY*lines,-120,120)*(e.ctrlKey?.01:.0015))
-  town?zoomTown(e.clientX,e.clientY,factor):zoomMap(e.clientX,e.clientY,factor)
- },{passive:false})
  el.addEventListener('contextmenu',e=>e.preventDefault())
  el.addEventListener('dblclick',e=>{e.preventDefault();resetCamera()})
  el.addEventListener('pointerdown',e=>{
@@ -4086,6 +4080,14 @@ function resetCamera(){
 function wireCamera(){
  $('tilt').hidden=!freeCamera
  if(freeCamera){stageGestures($('scene'),true);stageGestures($('map'),false)}
+ // The wheel works anywhere over the stage, not only over the picture itself.
+ if(freeCamera)$('stage').addEventListener('wheel',e=>{
+  if(e.target.closest('nav,.controls'))return
+  e.preventDefault()
+  const lines=e.deltaMode===1?33:e.deltaMode===2?400:1
+  const factor=Math.exp(-clampTo(e.deltaY*lines,-120,120)*(e.ctrlKey?.01:.0015))
+  view==='town'?zoomTown(e.clientX,e.clientY,factor):zoomMap(e.clientX,e.clientY,factor)
+ },{passive:false})
  $('rotate').onclick=()=>{cam.turn=Math.round(cam.turn)+1;moveCamera()}
  $('tilt').onclick=()=>{
   const next=tilts.find(t=>t>cam.tilt+.02)
