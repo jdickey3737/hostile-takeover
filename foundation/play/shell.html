@@ -430,6 +430,11 @@ footer{position:relative;margin:0;max-width:none;width:100%;background:#fff;padd
  #pulse .trend{margin-top:auto}
  #pulse .pulse>div{min-width:0}
 }
+#cancelOrder{color:#963b26}
+.placing .top:has(#cancelOrder:not([hidden])){flex-wrap:wrap}
+@media(max-width:440px){
+ .placing .top:has(#cancelOrder:not([hidden])) button{flex:1 1 auto;min-height:44px}
+}
 </style>
 <header><strong>HOSTILE TAKEOVER</strong>
 <div id="departments" role="group" aria-label="Town management">
@@ -468,7 +473,7 @@ footer{position:relative;margin:0;max-width:none;width:100%;background:#fff;padd
 <p id="groupNote"></p>
 <div id="policy" class="line"><label for="rate"><b>Resident wage tax</b><small>Higher rates can push families away.</small></label><select id="rate"><option value="6">6%</option><option value="9">9%</option><option value="12">12%</option></select></div>
 <div id="otherPlanned"></div><div id="otherList"></div></dialog>
-<dialog id="modal" aria-labelledby="title"><h2 id="title"></h2><div id="body"></div><div class="top"><button id="back">Back</button><button class="main" id="accept">OK</button></div></dialog>
+<dialog id="modal" aria-labelledby="title"><h2 id="title"></h2><div id="body"></div><div class="top"><button id="back">Back</button><button id="cancelOrder" hidden>Cancel plan</button><button class="main" id="accept">OK</button></div></dialog>
 <script>
 /* GAME */
 </script></html>

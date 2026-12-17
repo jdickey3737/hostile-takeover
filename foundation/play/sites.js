@@ -48,6 +48,7 @@ function placeSite(id){
   }
   render()
  },'Cancel')
+ if(original)editingOrder(id)
  $('modal').classList.add('placing')
  const plot=$('plot')
  let pinned=!!original
@@ -203,6 +204,7 @@ function drawStreets(){
   '<p>Tap or drag to add cells. Start on a selected cell to erase.</p><div id="fit" role="status"></div>'+
   '<div id="streetBill" aria-live="polite" aria-atomic="true"></div>',
   'Plan street',()=>{draft(game,proposal);save.orders=proposal;render()},'Cancel')
+ if(original)editingOrder('street')
  $('modal').classList.add('placing')
  const plot=$('plot')
  function paint(blocked=false){
@@ -321,7 +323,7 @@ function renderOrders(plan,offered,m,limit,address,department=null){
   const upkeep=project?.kind==='building'?project.upkeep:0
   const benefits={
    street:'Street access',connect:'Ramp access',market:'1 tenant',park:'Attracts families',
-   guarantee:'Stronger grocer bid',coop:'Up to 4 jobs',cool:'Heat relief','challenge-C':'Compete for residents'
+   guarantee:'Stronger grocer bid',coop:localRules(game.opening)?'Up to 10 jobs':'Up to 4 jobs',cool:'Heat relief','challenge-C':'Compete for residents'
   }
   let benefit=benefits[a.id]??'Two-way travel'
   if(project?.homes){

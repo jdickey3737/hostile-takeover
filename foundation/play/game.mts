@@ -119,7 +119,7 @@ export function options(g:Game,i=0,orders:string[]=[]):Order[]{
   const has=(id:string)=>map.buildings.some(b=>b.id===id)||t.work.some(w=>w.id===id)
   const market=marketStatus(g,i)
   if(market.available&&m===bid)add('guarantee','Bid for the grocer','Opens in month '+(bid+1)+' if chosen. Hold $1,650 for three deliveries. Lose the bid and still pay penalties.',600,1)
-  if(market.available&&m>bid&&(!localRules(g.opening)||m<months))add('coop','Lease to a co-op','A smaller local shop. Up to four jobs when it opens.',900,2)
+  if(market.available&&m>bid&&(!localRules(g.opening)||m<months))add('coop','Lease to a co-op',localRules(g.opening)?'Opens next month. Customer spending supports up to ten jobs.':'A smaller local shop. Up to four jobs when it opens.',900,2)
   if(fresh){
     // Offer each queued site for editing plus the next free ID for a repeat build.
     for(const t of houseTypes){

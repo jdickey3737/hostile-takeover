@@ -54,6 +54,7 @@ function storeGame(){
  catch{$('save').classList.add('error');$('save').textContent='Local saving unavailable. Keep this tab open.'}
 }
 function dialog(title,html,label,fn,back='Back'){
+ $('cancelOrder').hidden=true;$('cancelOrder').onclick=null
  $('modal').classList.remove('placing');$('modal').onkeydown=null;$('accept').disabled=false
  $('title').textContent=title;$('body').innerHTML=html
  $('accept').textContent=label;$('back').textContent=back;$('back').hidden=!fn
@@ -62,8 +63,30 @@ function dialog(title,html,label,fn,back='Back'){
  $('modal').scrollTop=0
  $(fn?'back':'accept').focus({preventScroll:true})
 }
-$('back').onclick=()=>$('modal').close()
-$('accept').onclick=()=>{const f=callback;$('modal').close();if(f)f()}
+// A preview owns its confirmation only while the dialog is open.
+function discardPreview(){
+ callback=null
+ $('modal').onkeydown=null
+ $('cancelOrder').onclick=null
+}
+$('modal').oncancel=discardPreview
+$('back').onclick=()=>{discardPreview();$('modal').close()}
+$('accept').onclick=()=>{
+ if(!$('modal').open||$('accept').disabled)return
+ const confirm=callback
+ discardPreview()
+ $('modal').close()
+ if(confirm)confirm()
+}
+function editingOrder(id){
+ $('back').textContent='Keep original'
+ $('cancelOrder').hidden=false
+ $('cancelOrder').onclick=()=>{
+  discardPreview()
+  $('modal').close()
+  if(queued(id))choose(id)
+ }
+}
 function notice(text){dialog('Check your plan','<p>'+text+'</p>','OK')}
 function footprint(project){
  if(!project||project.kind==='ramp')return null
@@ -104,7 +127,7 @@ function inspectFootprint(id){
  const area=f.cells.length+' '+(f.cells.length===1?'cell':'cells')
  const status=blocked.length?blocked.length+' red cells overlap another site.':selected?'Already in your draft.':'Teal cells show the proposed site.'
  const svg='<svg role="img" aria-label="'+f.size+' at '+f.range+'" viewBox="-37 -37 640 640" style="display:block;width:100%;max-height:45vh">'+axes()+map+'</svg>'
- dialog(order.name+' · '+f.size,svg+'<p><b>'+f.range+' · '+area+'</b> · '+status+'</p><p>'+(why||order.detail)+'</p>',why?'Close':selected?'Remove order':'Plan · '+cashText(order.price),why?null:()=>choose(id))
+ dialog(order.name+' · '+f.size,svg+'<p><b>'+f.range+' · '+area+'</b> · '+status+'</p><p>'+(why||order.detail)+'</p>',why?'Close':selected?'Remove order':'Plan · '+cashText(order.price),why?null:()=>choose(id),'Cancel')
 }
 function footage(b){
  const x=b.lots[0]%12*50,y=Math.floor(b.lots[0]/12)*50
@@ -416,7 +439,13 @@ function choose(id){
  }
  if(!chosen&&id.startsWith('ramp-'))dialog('Open two-way travel?','<p>The ramp occupies its public interchange when finished in month '+(game.opening.turn+1)+'. Visitors may shop or move here. Your residents can also leave for another town.</p>','Plan ramp',change,'Cancel')
  else if(!chosen&&id==='challenge-C')dialog('Challenge Northgate?','<p>Put $6,000 into escrow to open their ramp for three months. Gain more of their people than they gain of yours. Northgate gets the fee on a tie or loss. A winning fee remains held in this trial. Moves stand either way.</p>','Plan challenge',change,'Cancel')
- else change()
+ else if(!chosen){
+  const offer=options(game,0,save.orders).find(o=>o.id===id)
+  if(!offer)return
+  const cost=line('Plan cost',cashText(offer.price))+(offer.liability?line('Funds held',cashText(offer.liability)):'')
+  dialog(offer.name,'<p>'+offer.detail+'</p><div class="ledger">'+cost+line('Actions used if planned','1')+'</div>',
+   'Plan · '+cashText(offer.price),change,'Cancel')
+ }else change()
 }
 $('planned').onclick=$('list').onclick=$('otherList').onclick=$('otherPlanned').onclick=e=>{
  const button=e.target.closest('button')
