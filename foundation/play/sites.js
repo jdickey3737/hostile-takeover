@@ -34,7 +34,7 @@ function placeSite(id){
    if(score>best){cell=i;rotation=r;best=score}
   }
  }
- const pending=[...game.towns[0].work,...p.chosen.filter(o=>o.project).map(o=>({id:o.id,due:game.opening.turn+o.months-1}))]
+ const pending=mapProjects(p)
  const markup='<div class="row"><b id="dimensions"></b>'+'<button id="spin" title="Rotate clockwise (R)">↻ Rotate</button>'+'</div>'+
   '<svg id="plot" tabindex="0" role="group" aria-label="Placement grid. Move with arrow keys." viewBox="-37 -37 640 640">'+axes()+grid(d,pending,marketText(),moving)+'<g id="ghost" pointer-events="none"></g></svg>'+
   '<p><span id="siteHint"></span> '+(moving?'Free until the end of month 1.':'Any side can touch a connected street.')+'</p><div id="fit" role="status"></div>'
@@ -190,7 +190,7 @@ function drawStreets(){
  const firstStreet=parkGame(game)&&!d.map.roads.length
  const selected=new Set(original?footprint(placedOrder(order,original).project).cells:[])
  const taken=new Set([...approachCells,...d.map.buildings.flatMap(b=>b.lots),...d.map.roads.flatMap(r=>roadCells(layout,r))])
- const pending=[...game.towns[0].work,...p.chosen.filter(o=>o.project).map(o=>({id:o.id,due:game.opening.turn+o.months-1}))]
+ const pending=mapProjects(p)
  let proposal,cursor=null,erase=false
  dialog(firstStreet?'Connect the park':'Extend street','<div class="row"><b id="dimensions"></b><button id="clearCells">Clear</button></div>'+
   '<svg id="plot" tabindex="0" role="group" aria-label="Street grid. Arrow keys move, Space toggles a cell." viewBox="-37 -37 640 640">'+
@@ -266,7 +266,8 @@ function renderOrders(plan,offered,m,limit,address,department=null){
  const pending=$(department?'otherPlanned':'planned')
  const chosen=plan.chosen.filter(o=>department?!o.project&&groupFor(o.id)===department:!!o.project)
  const remaining=limit-plan.chosen.length
- pending.innerHTML=chosen.map(o=>{
+ const key=!department&&chosen.length?'<div class="planKey">Planned this round</div>':''
+ pending.innerHTML=key+chosen.map(o=>{
   const f=footprint(o.project)
   const edit=movable(o.id)?'<button data-site="'+o.id+'" aria-label="Edit '+o.name+' '+(f?.range??'')+'">Edit</button>':''
   const details=f?(o.id==='street'?f.cells.length+(f.cells.length===1?' cell':' cells'):f.range)+' · ':''

@@ -160,8 +160,12 @@ footer{position:relative;margin:0;max-width:none;width:100%;background:#fff;padd
 #status b{color:#145849}#status small{font-size:12px}
 #planning{padding:18px 20px 26px;background:#f3f6f4}
 #planning h2{font-size:24px;letter-spacing:-.7px}
-#list{gap:8px}
-#work:not(:empty) ~ #list,#planned:not(:empty) + #list{margin-top:16px}
+#planning #list{gap:10px;margin-top:18px;padding-top:18px;border-top:1px solid #b5c9bf}
+#planning .buildItems{padding-top:12px}
+#planned:not(:empty){margin-top:12px}
+#planned .draftRow{background:#e2efff;border-left:3px solid #215dc3}
+.planKey{display:flex;gap:7px;align-items:center;font-size:13px;font-weight:700;color:#194d98;margin-bottom:7px}
+.planKey:before{content:'';width:17px;height:13px;border-radius:3px;border:2px dashed #215dc3;background:#daeaff}
 #list button.catalog{padding:12px;gap:12px;min-height:73px;font-size:16px;box-shadow:0 1px 2px #193d3410}
 .catalog strong{letter-spacing:-.3px;line-height:1.25}
 .catalog b{font-size:15px}

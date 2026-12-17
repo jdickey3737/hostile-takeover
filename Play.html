@@ -160,8 +160,12 @@ footer{position:relative;margin:0;max-width:none;width:100%;background:#fff;padd
 #status b{color:#145849}#status small{font-size:12px}
 #planning{padding:18px 20px 26px;background:#f3f6f4}
 #planning h2{font-size:24px;letter-spacing:-.7px}
-#list{gap:8px}
-#work:not(:empty) ~ #list,#planned:not(:empty) + #list{margin-top:16px}
+#planning #list{gap:10px;margin-top:18px;padding-top:18px;border-top:1px solid #b5c9bf}
+#planning .buildItems{padding-top:12px}
+#planned:not(:empty){margin-top:12px}
+#planned .draftRow{background:#e2efff;border-left:3px solid #215dc3}
+.planKey{display:flex;gap:7px;align-items:center;font-size:13px;font-weight:700;color:#194d98;margin-bottom:7px}
+.planKey:before{content:'';width:17px;height:13px;border-radius:3px;border:2px dashed #215dc3;background:#daeaff}
 #list button.catalog{padding:12px;gap:12px;min-height:73px;font-size:16px;box-shadow:0 1px 2px #193d3410}
 .catalog strong{letter-spacing:-.3px;line-height:1.25}
 .catalog b{font-size:15px}
@@ -2637,7 +2641,7 @@ function placeSite(id){
    if(score>best){cell=i;rotation=r;best=score}
   }
  }
- const pending=[...game.towns[0].work,...p.chosen.filter(o=>o.project).map(o=>({id:o.id,due:game.opening.turn+o.months-1}))]
+ const pending=mapProjects(p)
  const markup='<div class="row"><b id="dimensions"></b>'+'<button id="spin" title="Rotate clockwise (R)">↻ Rotate</button>'+'</div>'+
   '<svg id="plot" tabindex="0" role="group" aria-label="Placement grid. Move with arrow keys." viewBox="-37 -37 640 640">'+axes()+grid(d,pending,marketText(),moving)+'<g id="ghost" pointer-events="none"></g></svg>'+
   '<p><span id="siteHint"></span> '+(moving?'Free until the end of month 1.':'Any side can touch a connected street.')+'</p><div id="fit" role="status"></div>'
@@ -2793,7 +2797,7 @@ function drawStreets(){
  const firstStreet=parkGame(game)&&!d.map.roads.length
  const selected=new Set(original?footprint(placedOrder(order,original).project).cells:[])
  const taken=new Set([...approachCells,...d.map.buildings.flatMap(b=>b.lots),...d.map.roads.flatMap(r=>roadCells(layout,r))])
- const pending=[...game.towns[0].work,...p.chosen.filter(o=>o.project).map(o=>({id:o.id,due:game.opening.turn+o.months-1}))]
+ const pending=mapProjects(p)
  let proposal,cursor=null,erase=false
  dialog(firstStreet?'Connect the park':'Extend street','<div class="row"><b id="dimensions"></b><button id="clearCells">Clear</button></div>'+
   '<svg id="plot" tabindex="0" role="group" aria-label="Street grid. Arrow keys move, Space toggles a cell." viewBox="-37 -37 640 640">'+
@@ -2869,7 +2873,8 @@ function renderOrders(plan,offered,m,limit,address,department=null){
  const pending=$(department?'otherPlanned':'planned')
  const chosen=plan.chosen.filter(o=>department?!o.project&&groupFor(o.id)===department:!!o.project)
  const remaining=limit-plan.chosen.length
- pending.innerHTML=chosen.map(o=>{
+ const key=!department&&chosen.length?'<div class="planKey">Planned this round</div>':''
+ pending.innerHTML=key+chosen.map(o=>{
   const f=footprint(o.project)
   const edit=movable(o.id)?'<button data-site="'+o.id+'" aria-label="Edit '+o.name+' '+(f?.range??'')+'">Edit</button>':''
   const details=f?(o.id==='street'?f.cells.length+(f.cells.length===1?' cell':' cells'):f.range)+' · ':''
@@ -3088,7 +3093,7 @@ function inspectFootprint(id){
  const blocked=f.cells.filter(i=>!selected&&taken.has(i))
  let why=''
  if(!selected)try{draft(game,[...save.orders,id])}catch(e){why=e.message}
- let map=grid(p.reserved,[...game.towns[0].work,...p.chosen.filter(o=>o.project).map(o=>({id:o.id,due:game.opening.turn+o.months-1}))])
+ let map=grid(p.reserved,mapProjects(p))
  for(const i of f.cells){
    const color=blocked.includes(i)?'#b83e30':'#007b66'
    map+='<rect x="'+(i%12*50+2)+'" y="'+(Math.floor(i/12)*50+2)+'" width="46" height="46" stroke="'+color+'" stroke-width="4" fill="'+color+'" fill-opacity=".36"/>'
@@ -3140,29 +3145,48 @@ function housingSummary(data){
    }).join('')
   }).join('')
 }
+function mapProjects(p){
+ return p.finished?[...p.finished,...p.pending]:[]
+}
+function planOutline(project,map){
+ const cells=new Set(project.kind==='ramp'?[map.gateway]:footprint(project).cells)
+ let fill='',edge=''
+ // Only trace exposed edges so a winding street reads as one project.
+ for(const i of cells){
+  const x=i%12*50,y=Math.floor(i/12)*50
+  fill+='M'+x+' '+y+'h50v50h-50Z'
+  if(!cells.has(i-12))edge+='M'+x+' '+(y+3)+'h50'
+  if(!cells.has(i+12))edge+='M'+x+' '+(y+47)+'h50'
+  if(!x||!cells.has(i-1))edge+='M'+(x+3)+' '+y+'v50'
+  if(x===550||!cells.has(i+1))edge+='M'+(x+47)+' '+y+'v50'
+ }
+ return '<g pointer-events="none"><path d="'+fill+'" fill="#509aff" fill-opacity=".17"/>'+
+  '<path d="'+edge+'" fill="none" stroke="#fff" stroke-opacity=".88" stroke-width="6"/>'+
+  '<path d="'+edge+'" fill="none" stroke="#215dc3" stroke-width="4" stroke-dasharray="10 6"/></g>'
+}
 function grid(d,projects,market=null,movingPark=false){
  let s=rect(0,0,600,600,'#c5d7b6')+routes(d.map.roads)
  for(const b of d.map.buildings){
   if(movingPark&&b.id==='park')continue
-  const {x,y,w,h}=footage(b),planned=projects.some(p=>p.id===b.id)
-  s+=rect(x+2,y+2,w-4,h-4,planned?'#e2b26a':b.id==='park'?'#699863':b.homes?'#9ebcb6':'#738790',5)
+  const {x,y,w,h}=footage(b),planned=projects.find(p=>p.id===b.id)
+  s+=rect(x+2,y+2,w-4,h-4,planned?(planned.started===game.opening.turn?'#d8eaff':'#e2b26a'):b.id==='park'?'#699863':b.homes?'#9ebcb6':'#738790',5)
   if(b.homes&&!planned&&d.sites.find(a=>a.id===b.id).connected){
    const sizes=Array.from({length:b.homes},(_,i)=>game.opening.households.find(h=>h.home.seat==='A'&&h.home.building===b.id&&h.home.unit===i)?.size??0)
    s+=homeTiles(b,sizes,x,y,w,h)
    continue
   }
   if(b.homes===1){
-   s+=tag(x+w/2,y+h/2,planned?'M'+projects.find(p=>p.id===b.id).due:'Idle')
+   s+=tag(x+w/2,y+h/2,planned?'M'+planned.due:'Idle')
    continue
   }
   if(b.id==='market'){
    const tenant=marketStatus(game).name
-   const extra=planned?'Planned · M'+projects.find(p=>p.id===b.id).due:market
+   const extra=planned?'Planned · M'+planned.due:market
    s+=businessLabel(x+w/2,y+h/2,tenant,extra)
    continue
   }
   s+=tag(x+w/2,y+h/2-(planned||!d.sites.find(a=>a.id===b.id).connected?12:0),label(b.type))
-  if(planned)s+=tag(x+w/2,y+h/2+18,'M'+projects.find(p=>p.id===b.id).due)
+  if(planned)s+=tag(x+w/2,y+h/2+18,'M'+planned.due)
   else if(!d.sites.find(a=>a.id===b.id).connected)s+=tag(x+w/2,y+h/2+18,'Idle')
  }
  for(let i=1;i<12;i++)s+=rect(50*i,0,1,600,'#29383533')+rect(0,50*i,600,1,'#29383533')
@@ -3172,6 +3196,7 @@ function grid(d,projects,market=null,movingPark=false){
    s+='<rect x="'+(i%12*50+4)+'" y="'+(Math.floor(i/12)*50+4)+'" width="42" height="42" fill="#ffdf8544" stroke="#99601a" stroke-width="3" stroke-dasharray="7 4"/>'
  }
  if(!d.approachReady)s+='<rect x="152" y="402" width="46" height="196" fill="#fff5" stroke="#596f62" stroke-dasharray="7 5" stroke-width="3"/>'
+ for(const w of projects)if(w.started===game.opening.turn)s+=planOutline(w.project,d.map)
  return s+'<g transform="translate(175 500) rotate(-90)">'+tag(0,0,d.regionalAccess?'Ramp site':'Highway exit')+'</g>'
 }
 function towns(){
@@ -3192,8 +3217,7 @@ function draw(d,p){
  $('stage').classList.toggle('night',dusk&&view==='town')
  $('light').textContent=dusk?'Daylight':'Dusk';$('zoom').textContent=zoom?'Zoom out':'Zoom in'
  for(const button of document.querySelectorAll('[data-view]'))button.setAttribute('aria-pressed',String(button.dataset.view===view))
- const sites=p.chosen.filter(a=>a.project).map(a=>({id:a.id,due:game.opening.turn+a.months-1,project:a.project}))
- const projects=[...game.towns[0].work,...sites]
+ const projects=mapProjects(p)
  if(view==='town'){
   const siteIds=projects.filter(w=>w.project.kind==='building').map(w=>w.id)
   const data={...d.map,tenant:game.towns[0].tenant,regionalAccess:Boolean(game.opening.seats[0].neighborhood.ramp),plan:d.map.buildings.some(b=>b.id==='park')?'park':'',siteIds}
@@ -3207,7 +3231,7 @@ function draw(d,p){
   const live=develop(game.opening.seats[0].neighborhood,[])
   $('map').setAttribute('viewBox',view==='grid'?'-37 -37 640 640':'0 0 600 600')
   $('map').innerHTML=view==='grid'?axes()+grid(d,projects,marketText()):view==='rivals'?towns():activityMap(live.map,activityNow(game))
-  $('map').setAttribute('aria-label',view==='grid'?'Reserved lots and due months':view==='rivals'?'Population and access by town':'Occupied homes and trips from last month')
+  $('map').setAttribute('aria-label',view==='grid'?'Reserved lots and due months. Blue dashed outlines show plans for this round.':view==='rivals'?'Population and access by town':'Occupied homes and trips from last month')
  }
 }
 function forecast(p){
