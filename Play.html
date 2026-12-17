@@ -2638,8 +2638,8 @@ function placeSite(id){
  }
  const pending=[...game.towns[0].work,...p.chosen.filter(o=>o.project).map(o=>({id:o.id,due:game.opening.turn+o.months-1}))]
  const markup='<div class="row"><b id="dimensions"></b>'+'<button id="spin" title="Rotate clockwise (R)">↻ Rotate</button>'+'</div>'+
-  '<svg id="plot" tabindex="0" role="group" aria-label="Placement grid. Move with arrow keys." viewBox="-37 -37 640 640">'+axes()+grid(d,pending,marketText(),moving)+'<g id="ghost"></g></svg>'+
-  (moving?'<p>Drag the park or tap its new top-left corner. Free until the end of month 1.':'<p>Drag to move or tap to set the top-left corner. Any side can touch a connected street.')+'</p><div id="fit" role="status"></div>'
+  '<svg id="plot" tabindex="0" role="group" aria-label="Placement grid. Move with arrow keys." viewBox="-37 -37 640 640">'+axes()+grid(d,pending,marketText(),moving)+'<g id="ghost" pointer-events="none"></g></svg>'+
+  '<p><span id="siteHint"></span> '+(moving?'Free until the end of month 1.':'Any side can touch a connected street.')+'</p><div id="fit" role="status"></div>'
  dialog(order.name,markup,moving?'Set park location':(original?'Update':'Plan')+' · '+orderPrice(order),()=>{
   if(moving){
    game=movePark(game,cell,save.orders)
@@ -2652,10 +2652,19 @@ function placeSite(id){
  },'Cancel')
  $('modal').classList.add('placing')
  const plot=$('plot')
+ let pinned=!!original
+ function pin(){
+  pinned=true
+  $('siteHint').textContent='Site pinned. Click or tap another cell, or drag to move.'
+ }
+ if(pinned)pin()
+ else $('siteHint').textContent='Move the mouse to preview. Click or tap to pin.'
  function update(x,y,r){
-  rotation=r
   const width=r%2?h:w,height=r%2?w:h
-  cell=Math.max(0,Math.min(12-width,x))+12*Math.max(0,Math.min(12-height,y))
+  const next=Math.max(0,Math.min(12-width,x))+12*Math.max(0,Math.min(12-height,y))
+  if(proposal&&next===cell&&r===rotation)return
+  cell=next
+  rotation=r
   const {f,blocked,edges,connected}=preview(cell,r)
   const token=id+'@'+cell+':'+r
   proposal=original?save.orders.map(t=>t===original?token:t):[...others,token]
@@ -2688,7 +2697,7 @@ function placeSite(id){
  $('modal').onkeydown=e=>{
   const delta={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key]
   if(e.ctrlKey||e.altKey||e.metaKey)return
-  if(delta){e.preventDefault();update(cell%12+delta[0],Math.floor(cell/12)+delta[1],rotation)}
+  if(delta){e.preventDefault();pin();update(cell%12+delta[0],Math.floor(cell/12)+delta[1],rotation)}
   else if(!moving&&e.key.toLowerCase()==='r'){e.preventDefault();spin()}
  }
  let dx=0,dy=0
@@ -2696,13 +2705,18 @@ function placeSite(id){
   if(e.button!==0||!e.isPrimary)return
   const [x,y]=plotPoint(plot,e)
   if(x<0||x>11||y<0||y>11)return
+  pin()
   plot.setPointerCapture(e.pointerId)
   const inside=preview(cell,rotation).f.cells.includes(x+y*12)
   dx=inside?x-cell%12:0;dy=inside?y-Math.floor(cell/12):0
   update(x-dx,y-dy,rotation)
  }
  plot.onpointermove=e=>{
-  if(plot.hasPointerCapture(e.pointerId)){
+  if(!e.isPrimary)return
+  if(!pinned&&e.pointerType==='mouse'&&!e.buttons){
+   const [x,y]=plotPoint(plot,e)
+   if(x>=0&&x<12&&y>=0&&y<12)update(x,y,rotation)
+  }else if(plot.hasPointerCapture(e.pointerId)){
    const [x,y]=plotPoint(plot,e)
    update(x-dx,y-dy,rotation)
   }
