@@ -50,6 +50,7 @@ export function settleApplicants(o:Opening,current:Household[],d:Development,new
     if(size>room||i>=3&&!d.regionalAccess||residents.some(h=>h.id===id))continue
     if(!d.sites.some(s=>s.id===building&&s.connected))continue
     const b=d.map.buildings.find(b=>b.id===building)!
+    if(size>b.placesPerHome)continue
     const unit=Array.from({length:b.homes},(_,j)=>j).find(j=>!residents.some(h=>
       h.home.seat==='A'&&h.home.building===building&&h.home.unit===j))
     if(unit===undefined)continue
@@ -64,7 +65,7 @@ export function settleApplicants(o:Opening,current:Household[],d:Development,new
     if(residents.some(h=>h.home.seat==='A'&&h.home.building===b.id))continue
     const id='owner-'+residents.filter(h=>h.id.startsWith('owner-')).length
     if(!Object.hasOwn(o.balances,id))continue
-    const size=style.capacity
+    const size=Math.min(style.household,b.placesPerHome)
     if(size>room)continue
     residents.push({id,account:id,size,home:{seat:'A',building:b.id,unit:0}})
     room-=size;added+=size

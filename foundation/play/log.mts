@@ -38,7 +38,7 @@ export function townEvents(before:Game,after:Game,plan:ReturnType<typeof draft>,
   const origin=before.opening.households!,now=after.opening.households!
   const townName=(seat:string)=>townNames[before.opening.seats.findIndex(t=>t.id===seat)]
   const cell=(i:number)=>String.fromCharCode(65+i%12)+(1+Math.floor(i/12))
-  const titles:Record<string,string>={infill:'Three homes',duplex:'Four duplexes',market:'Market Hall',
+  const titles:Record<string,string>={infill:'Three homes',duplex:'Four duplexes',market:'Vacant Business Space',
     park:'Park',services:'Service center',connect:'Highway approach',street:'Street','ramp-east':'East ramp','ramp-west':'West ramp'}
   for(const b of plan.live.map.buildings){
     const style=houseType(b.type)
@@ -70,7 +70,7 @@ export function townEvents(before:Game,after:Game,plan:ReturnType<typeof draft>,
   for(const id of report.construction?.disconnected??[])add('Construction',titles[id]+' is idle. Run a connected street along any side.')
   if(plan.co)add('Business','Co-op signed a lease. Trading starts in month '+(m+1)+'.')
   if(town.tenant&&(town.tenant==='Co-op'?before.towns[0].lease===m:before.towns[0].tenant==='Grocer'&&before.history.at(-1)?.news.some(s=>s.includes('secured the grocer'))))
-    add('Business','The '+town.tenant.toLowerCase()+' opened in Market Hall.')
+    add('Business','The '+town.tenant.toLowerCase()+' opened in your business space.')
   for(const s of row.news){
     if(s.startsWith('Northgate ·'))add('Rivals',s)
     if(s.includes('secured the grocer')||s.includes('escrow.')||s.startsWith('Full shipment'))add('Business',s)

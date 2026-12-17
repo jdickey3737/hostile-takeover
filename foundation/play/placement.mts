@@ -23,9 +23,9 @@ export function setStart(map:Neighborhood,index:number){
 }
 
 export const houseTypes=[
-  {id:'cottage',name:'Cottage',width:1,depth:2,capacity:2,price:300,upkeep:20},
-  {id:'twostory',name:'Two-story house',width:1,depth:3,capacity:3,price:425,upkeep:30},
-  {id:'threestory',name:'Three-story house',width:2,depth:3,capacity:4,price:575,upkeep:35}
+  {id:'cottage',name:'Cottage',width:1,depth:2,floors:1,household:2,capacity:3,price:300,upkeep:20},
+  {id:'twostory',name:'Two-story house',width:1,depth:3,floors:2,household:3,capacity:4,price:425,upkeep:30},
+  {id:'threestory',name:'Three-story house',width:2,depth:3,floors:3,household:4,capacity:5,price:575,upkeep:35}
 ]
 export function houseType(id:string){
   return houseTypes.find(t=>t.id===id.replace(/[0-9]+$/,''))

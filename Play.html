@@ -17,7 +17,7 @@ h1{font-size:28px;letter-spacing:-1.2px;margin:0}h2{margin:13px 0 5px;font-size:
 small{font-size:12px;color:#566a68;font-weight:460;display:block}b{font-weight:680}.metrics{border-block:1px solid #d7deda;margin:11px 0;padding:9px 0;font-size:19px;font-weight:700}.metrics span{display:block}
 .info,.notice{background:#e2eee9;border-radius:9px;padding:11px;font-size:13px;margin:10px 0}.notice{background:#f8ead3;color:#654a25}
 #list{display:grid;gap:7px;margin-top:8px}#list button{text-align:left;padding:10px 12px}
-#list button small{margin-top:4px;line-height:1.34}#list button[aria-pressed=true] small{color:#e0f6ee}
+.catalog small{margin-top:4px;line-height:1.34}#list button[aria-pressed=true] small{color:#e0f6ee}
 #list button:disabled small{color:#697572}.line>span:last-child{white-space:nowrap}
 footer{position:sticky;bottom:0;z-index:3;background:#f6f7f4;padding:10px 0 max(12px,env(safe-area-inset-bottom));border-top:1px solid #cbd5d0;margin-top:12px;box-shadow:0 -9px 10px #f6f7f4cc}
 footer button{min-height:46px}#commit{flex:1}#undo{font-size:13px}#status{font-size:12px}
@@ -64,11 +64,11 @@ dialog:has(#logList) .top{position:sticky;bottom:0;background:white;padding:6px 
 #housing summary{color:#155c51}#housing .row{font-size:12px;margin:6px 0}#housing b{text-align:right}
 aside{padding-top:14px}#budget,#reports{min-height:36px;font-size:12px;padding:6px 9px}
 #goal{margin:7px 0}#actions{font-size:16px;margin:12px 0 6px}#hint:empty{display:none}
-#list{gap:6px}#list button.catalog{display:flex;align-items:center;gap:10px;background:white;border:1px solid #d0dad6;color:#183837;border-radius:10px;text-align:left;font-size:14px;padding:7px 10px}
-#list button.catalog:hover:not(:disabled){border-color:#358572;background:#f1faf5}
-#list button.catalog:disabled{opacity:.62;background:#eef2ef}
+#list,#otherList{display:grid;gap:6px}:is(#list,#otherList) button.catalog{display:flex;align-items:center;gap:10px;background:white;border:1px solid #d0dad6;color:#183837;border-radius:10px;text-align:left;font-size:14px;padding:7px 10px}
+:is(#list,#otherList) button.catalog:hover:not(:disabled){border-color:#358572;background:#f1faf5}
+:is(#list,#otherList) button.catalog:disabled{opacity:.62;background:#eef2ef}
 #list .catalog span{float:none}
-#list .description{flex:1;min-width:0}
+.catalog .description{flex:1;min-width:0}
 .catalog .line{align-items:baseline;flex-wrap:wrap;gap:2px}
 .catalog b{white-space:nowrap;color:#126854;font-size:13px}
 .catalog strong{font-weight:675}
@@ -77,41 +77,205 @@ aside{padding-top:14px}#budget,#reports{min-height:36px;font-size:12px;padding:6
 .draftRow{display:flex;gap:5px;align-items:center;background:#dcece4;border-radius:9px;padding:6px 9px;margin:5px 0;font-size:13px}
 .draftRow div{flex:1}.draftRow button{padding:5px 8px;min-height:36px;font-size:12px}
 .draftRow [data-id]{color:#943e30}
-@media(max-width:800px){aside{padding-top:9px}#list button.catalog{font-size:13px;padding:6px;gap:7px}.model svg{width:34px;height:36px}#goal{font-size:12px}.loglinks button{min-height:36px}#budget,#reports{padding:4px 6px}}
+@media(max-width:800px){aside{padding-top:9px}:is(#list,#otherList) button.catalog{font-size:13px;padding:6px;gap:7px}.model svg{width:34px;height:36px}#goal{font-size:12px}.loglinks button{min-height:36px}#budget,#reports{padding:4px 6px}}
 #movePark{font-size:13px;background:#e4efe9;color:#12534a;min-height:35px;padding:6px 10px}
 #planning{margin-top:7px}#actions{margin:4px 0}#list{margin-top:5px}
 @media(min-width:801px) and (max-height:800px){
- aside{padding-top:9px}.metrics{margin:5px 0;padding:5px 0}#goal{font-size:12px;padding:8px}#list button.catalog{padding:5px 9px}
+ aside{padding-top:9px}.metrics{margin:5px 0;padding:5px 0}#goal{font-size:12px;padding:8px}:is(#list,#otherList) button.catalog{padding:5px 9px}
  .loglinks button{min-height:34px}#list{gap:4px}.model svg{width:38px;height:38px}
 }
+
+/* Town controls span both columns. Only physical projects enter the build rail. */
+header{gap:12px;min-height:54px;height:auto;padding:8px 18px}
+#departments{display:flex;align-items:center;gap:5px}
+#departments button{font-size:13px;padding:5px 10px;min-height:34px;border:0;width:auto;color:white;background:#ffffff12;white-space:nowrap}
+#departments button:hover{background:#ffffff29}
+#departments button:disabled{color:#aec1bb;background:transparent}
+#townbar{background:#fff;display:flex;align-items:center;justify-content:space-between;padding:10px 22px;border-bottom:1px solid #d1dcd8}
+#townbar h1{font-size:22px;letter-spacing:-.6px}
+#numbers{border:0;padding:0;margin:0;gap:clamp(16px,5vw,76px);text-align:right}
+main{min-height:0;grid-template-columns:minmax(0,1fr) minmax(340px,390px);flex:1;overflow:hidden}
+body{display:flex;height:100dvh;flex-direction:column}
+#townView{min-height:0;overflow:auto;display:flex;flex-direction:column}
+#townView:has(#recap:not(:empty)){grid-column:1/-1}
+figure{position:relative;min-height:260px;flex:1;top:auto;height:auto;container-type:size}
+#art{position:absolute;inset:56px 0;align-content:center}
+canvas{max-height:calc(100cqh - 112px)}
+#map{width:min(95%,calc(100cqh - 72px));max-height:calc(100cqh - 72px);margin-top:40px}
+#updates{background:white;padding:8px 18px;max-height:29%;overflow:auto}
+#updates .info,#updates p{margin:0}
+#goal{background:transparent;padding:0;font-size:13px}
+
+#housing{margin:6px 0 0}
+#latest{margin:5px 0 0}#latest .logentry{display:inline;margin-left:8px;padding:0 0 0 8px}#latest .logentry small{display:none}
+#planning{margin:0;padding:14px 16px 20px;overflow:auto;border-left:1px solid #cad5d2}
+#planning h2{margin:0;font-size:22px;letter-spacing:-.6px}
+#planning>.line{margin-bottom:10px}
+#list button.catalog{padding:8px 10px}
+#manage h2{margin:0}#otherList,#otherPlanned{margin-top:12px}
+#decisions:empty{display:none}#decisions button{font-size:12px;min-height:30px;margin:5px 6px 0 0}
+footer{position:relative;margin:0;max-width:none;width:100%;background:#fff;padding:10px 20px;gap:16px}
+#save{flex:1;margin:0;font-size:11px}
+#actions{font-size:14px;font-weight:650}
+#status{max-width:none;text-align:right;font-size:14px}
+#commit{flex:none;padding-inline:22px}
+@media(max-width:1050px){
+ header{flex-wrap:wrap;gap:5px;height:auto;padding:6px 10px}
+ #departments{order:3;width:100%;justify-content:center}
+}
+@media(max-width:800px){
+ body{display:block;height:auto;padding-bottom:78px}
+ #departments{display:grid;grid-template-columns:repeat(7,auto);gap:3px;justify-content:stretch}
+ #departments button{padding:4px;font-size:12px}
+ #townbar{padding:7px 12px;gap:10px}
+ #townbar h1{font-size:18px}.sub{font-size:10px}
+ #numbers{gap:12px;font-size:15px}
+ #numbers small{font-size:10px}
+ #townView{display:block;overflow:visible}
+ figure{height:clamp(240px,34dvh,370px);min-height:0;padding:0}
+ #art{inset:42px 0}
+ canvas{max-height:calc(100cqh - 82px)}
+ #map{width:min(97%,calc(100cqh - 49px));max-height:calc(100cqh - 49px);margin-top:37px}
+ #updates{max-height:none;padding:7px 12px}
+ #planning{margin:auto;border:0;overflow:visible;padding:9px 12px}
+ #planning h2{font-size:19px}
+ #list button.catalog{padding:6px 8px}
+ footer{position:fixed;gap:7px;padding:7px 9px max(7px,env(safe-area-inset-bottom))}
+ #actions,#status{font-size:12px}#status{flex:1;text-align:left}
+ #save{display:none}#save.error{display:block;position:absolute;bottom:100%;left:0;background:#fff4dd;width:100%;padding:4px}
+ #commit{padding-inline:8px}
+}
+@media(max-width:510px){
+ #departments{grid-template-columns:repeat(4,1fr)}
+ #departments:has([data-group][hidden]){grid-template-columns:repeat(4,1fr)}
+ #townbar{display:block}#townbar>div:first-child{display:flex;justify-content:space-between;align-items:center}
+ #numbers{margin-top:4px;text-align:left}
+ #actions{max-width:58px}#status small{font-size:10px}
+}
+
+#townbar{gap:22px;justify-content:space-between;padding:11px 22px}
+#numbers{flex:1;justify-content:space-around;gap:14px}
+#townbar #actions{font-weight:650;font-size:15px;max-width:none}
+#townbar #status{border-left:1px solid #cedbd4;padding-left:22px;font-size:16px;text-align:right;max-width:none}
+#status b{color:#145849}#status small{font-size:12px}
+#planning{padding:18px 20px 26px;background:#f3f6f4}
+#planning h2{font-size:24px;letter-spacing:-.7px}
+#list{gap:8px}
+#list button.catalog{padding:12px;gap:12px;min-height:73px;font-size:16px;box-shadow:0 1px 2px #193d3410}
+.catalog strong{letter-spacing:-.3px;line-height:1.25}
+.catalog b{font-size:15px}
+.catalog em{display:inline-block;font-size:12px;background:#eaf0eb;border-radius:4px;padding:2px 5px;color:#3c5852;font-weight:700;letter-spacing:.25px}
+.catalog small{font-size:13px;line-height:1.5;color:#495f5b}
+#list .model svg{width:46px;height:46px}
+#list button.catalog:disabled{opacity:1;box-shadow:none;color:#62726d}
+#list .catalog:disabled .model{opacity:.55}
+#list .catalog:disabled small{color:#735131}
+#modal:has(#tuning){width:min(94vw,740px);padding:18px}
+#tuning fieldset{margin:10px 0;padding:9px 12px 12px;border:1px solid #ccdad2;border-radius:10px;min-width:0}
+#tuning legend{font-size:15px;font-weight:700}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px}
+.fields label{display:grid;align-content:end;font-size:12px;color:#425956;font-weight:600;gap:5px}
+.fields input{width:100%;min-width:0;font:inherit;font-size:16px;padding:8px;border-radius:6px;border:1px solid #becdc3;color:#193b33;background:#f6faf6}
+.fields input:invalid{border-color:#a13020;background:#fff5ed}
+#modal:has(#tuning) .top{position:sticky;bottom:-18px;background:white;padding:10px 0;border-top:1px solid #dae0dc}
+#settingsError{color:#a13020;position:sticky;bottom:44px;background:white}
+#tuneTools{display:flex;justify-content:space-between;gap:8px}
+#returnTown{background:#e4f3e8;color:#1e5944}
+@media(min-width:801px){main{grid-template-columns:minmax(0,1fr) minmax(366px,34vw)}}
+@media(max-width:1120px){header{flex-wrap:wrap;gap:5px;height:auto;padding:6px 10px}#departments{order:3;width:100%;justify-content:center}}
+@media(max-width:800px){
+ #townbar{padding:8px 13px;gap:5px;display:grid;grid-template-columns:1fr auto}
+ #numbers{grid-row:2;grid-column:1/-1;display:flex;justify-content:space-between;gap:4px}
+ #townbar #status{grid-row:3;grid-column:1/-1;border:none;padding:4px 0 0;border-top:1px solid #e0e9e5;display:flex;justify-content:space-between;align-items:center;font-size:13px}
+ #townbar #actions{font-size:13px;margin:0}
+ #townbar h1{font-size:18px}#townbar .sub{font-size:10px;letter-spacing:.4px}
+ #townbar>div:first-child{display:block}
+ #planning{padding:12px}#planning h2{font-size:20px}
+ #list button.catalog{padding:10px;gap:8px;font-size:15px}
+ #list .model svg{width:38px;height:38px}
+ footer{justify-content:flex-end}footer #commit{flex:1}
+ #tuning .fields{grid-template-columns:1fr 1fr}
+ header strong{font-size:9px;letter-spacing:1px}
+ header .line{gap:4px}
+ #status small{font-size:11px}
+}
+.buildSection{margin:0;min-width:0}
+.buildSection summary{display:flex;align-items:center;gap:10px;border:1px solid #cfdbd5;border-radius:10px;background:white;padding:13px 15px;font-size:16px;min-height:50px}
+.buildSection summary::-webkit-details-marker{display:none}
+.buildSection summary:before{content:'';width:7px;height:7px;border:solid #38685b;border-width:0 2px 2px 0;transform:rotate(-45deg);margin-right:3px}
+.buildSection[open] summary:before{transform:rotate(45deg)}
+.buildSection[open] summary,.buildSection summary:hover{background:#deeee6;color:#12534a}
+.buildSection summary:focus-visible{outline:3px solid #db883a}
+.buildSection summary span{margin-left:auto;color:#536b64;font-size:13px;font-weight:550}
+.buildItems{display:grid;gap:6px;padding:6px 0 3px}
+.buildItems p{padding:0 12px}
+@media(max-width:800px){.buildSection summary{padding:10px 13px;min-height:45px;font-size:15px}}
+
+@media(min-width:801px){main{grid-template-columns:minmax(0,1fr) clamp(424px,41vw,610px)}}
+#list,#otherList{container-type:inline-size}
+#list .compareHead,#list button.catalog,#otherList .compareHead,#otherList button.catalog{
+ display:grid;grid-template-columns:minmax(0,1.65fr) .57fr 1fr 1.02fr .66fr;
+ gap:5px;align-items:center;padding:10px 9px;text-align:left;font-size:13px;line-height:1.3}
+#list button.catalog,#otherList button.catalog{min-height:69px}
+#list .compareHead,#otherList .compareHead{padding-block:3px;font-size:11px;font-weight:700;color:#506862}
+#list .compareHead span:nth-child(n+2),#otherList .compareHead span:nth-child(n+2),.catalog>span:not(.itemName){text-align:center}
+.catalog .itemName{display:flex;align-items:center;gap:7px}
+.catalog .itemName strong{font-size:14px;overflow-wrap:anywhere}
+#list .model svg,#otherList .model svg{width:34px;height:34px}
+.catalog .size{font-weight:650;color:#3b625a}
+#list button.catalog small,#otherList button.catalog small{font-size:12px;margin:2px 0 0;color:#526967}
+.catalog .cost b{font-size:14px;white-space:normal}
+.catalog .rowNote{grid-column:1/-1;padding-top:5px;border-top:1px solid #e3e9e7}
+#list button.catalog:disabled .rowNote,#otherList button.catalog:disabled .rowNote{color:#885128}
+#otherList .compareHead,#otherList button.catalog{grid-template-columns:1.4fr 1fr 1fr .75fr}
+#manage{width:min(94vw,540px)}
+@container (max-width:460px){
+ .catalog .itemName .model{display:none}
+}
+@container (max-width:385px){
+ #list button.catalog,#list .compareHead,#otherList button.catalog,#otherList .compareHead{padding-inline:5px;column-gap:3px;font-size:12px}
+ #list .compareHead,#otherList .compareHead{font-size:10px}
+ .catalog .itemName strong,.catalog .cost b{font-size:12px}
+ #list button.catalog small,#otherList button.catalog small{font-size:11px}
+ .catalog>span{min-width:0;overflow-wrap:anywhere}
+ #list .compareHead,#list button.catalog{grid-template-columns:1.35fr .57fr .96fr 1.1fr .77fr}
+}
 </style>
-<header><strong>HOSTILE TAKEOVER</strong><div class="line"><button id="help">How to play</button><button id="reset">Restart</button></div></header>
+<header><strong>HOSTILE TAKEOVER</strong>
+<div id="departments" role="group" aria-label="Town management">
+<button data-group="City Hall">City Hall</button><button data-group="Business">Business</button><button data-group="Rivals">Rivals</button>
+<button id="budget">Budget</button><button id="reports">Reports</button><button id="goals">Goals</button><button id="logButton">Town log</button>
+</div><div class="line"><button id="settings">Settings</button><button id="help">Help</button><button id="reset">Restart</button></div></header>
+<div id="townbar"><div><h1>Elm Heights</h1><div class="sub" id="month"></div><button id="layoutName"></button></div>
+<div id="numbers" class="metrics"></div><div id="actions"></div><div id="status" aria-live="polite"></div></div>
 <main>
+<section id="townView" aria-label="Elm Heights overview">
 <figure id="stage">
 <nav aria-label="View"><button data-view="town">3D town</button><button data-view="grid">Grid</button><button data-view="activity">Activity</button><button data-view="rivals">Region</button></nav>
 <div id="art"><canvas role="img" id="scene"></canvas><svg hidden viewBox="0 0 600 600" id="map" role="img"></svg></div>
 <div class="controls" id="tools"><button id="rotate">↻ Rotate</button><button id="light">Dusk</button><button id="zoom">Zoom in</button></div>
 </figure>
-<aside>
-<div class="line"><div><div class="sub" id="month"></div><h1>Elm Heights</h1><button id="layoutName"></button></div><div class="line"><button id="reports">Reports</button><button id="budget">Budget</button></div></div>
-<div id="numbers" class="metrics"></div>
-<details id="housing" hidden></details>
-<div id="goal" class="info"></div><div class="loglinks"><button id="goals">Goals &amp; requirements</button><button id="logButton">Town log</button></div>
-<div id="event"></div><div id="work"></div>
-<div id="planning">
-<div class="line"><h2 id="actions"></h2><button id="movePark" hidden>Move park · Free</button></div><div id="planned"></div>
+<div id="updates">
 <small id="hint"></small>
-<div role="group" id="groups" aria-label="Filter actions">
-<button data-group="All">All</button><button data-group="Build">Build</button><button data-group="Transport">Transport</button>
-<button data-group="City Hall">City Hall</button><button data-group="Business">Business</button><button data-group="Rivals">Rivals</button>
+<div id="goal" class="info"></div>
+<div id="event"></div>
+<details id="housing" hidden></details>
+<div id="decisions"></div>
+<section id="latest" aria-label="Latest town events" aria-live="polite"></section>
+<div id="recap"></div>
 </div>
-<p id="groupNote" aria-live="polite"></p>
-<div id="policy" class="line" style="margin-top:12px"><label for="rate"><b>Resident wage tax</b><small>Higher rates can push families away.</small></label><select id="rate"><option value="6">6%</option><option value="9">9%</option><option value="12">12%</option></select></div>
-<div id="list"></div>
-</div>
-<section id="latest" aria-label="Latest town events" aria-live="polite"></section><div id="recap"></div><p id="save"></p>
-<footer><div id="status" aria-live="polite"></div><button id="undo">Undo</button><button class="main" id="commit">Review</button></footer>
-</aside></main>
+</section>
+<aside id="planning" aria-label="Build">
+<div class="line"><h2>Build</h2><button id="movePark" hidden>Move park · Free</button></div>
+<div id="work"></div><div id="planned"></div><div id="list"></div>
+</aside>
+</main>
+<footer><p id="save"></p><button id="undo">Undo</button><button class="main" id="commit">Review</button></footer>
+<dialog id="manage" aria-labelledby="departmentTitle">
+<div class="line"><h2 id="departmentTitle"></h2><button id="doneManaging">Done</button></div>
+<p id="groupNote"></p>
+<div id="policy" class="line"><label for="rate"><b>Resident wage tax</b><small>Higher rates can push families away.</small></label><select id="rate"><option value="6">6%</option><option value="9">9%</option><option value="12">12%</option></select></div>
+<div id="otherPlanned"></div><div id="otherList"></div></dialog>
 <dialog id="modal" aria-labelledby="title"><h2 id="title"></h2><div id="body"></div><div class="top"><button id="back">Back</button><button class="main" id="accept">OK</button></div></dialog>
 <script>
 // Integer minor units only. A transfer always has both sides.
@@ -1293,9 +1457,9 @@ function setStart(map             ,index       ){
 }
 
 const houseTypes=[
-  {id:'cottage',name:'Cottage',width:1,depth:2,capacity:2,price:300,upkeep:20},
-  {id:'twostory',name:'Two-story house',width:1,depth:3,capacity:3,price:425,upkeep:30},
-  {id:'threestory',name:'Three-story house',width:2,depth:3,capacity:4,price:575,upkeep:35}
+  {id:'cottage',name:'Cottage',width:1,depth:2,floors:1,household:2,capacity:3,price:300,upkeep:20},
+  {id:'twostory',name:'Two-story house',width:1,depth:3,floors:2,household:3,capacity:4,price:425,upkeep:30},
+  {id:'threestory',name:'Three-story house',width:2,depth:3,floors:3,household:4,capacity:5,price:575,upkeep:35}
 ]
 function houseType(id       ){
   return houseTypes.find(t=>t.id===id.replace(/[0-9]+$/,''))
@@ -1337,6 +1501,58 @@ function placedOrder(order      ,token       )      {
   const lots=project.kind==='building'?project.lots:[+match[2]]
   if(lots.some(i=>approachCells.includes(i)))throw Error('Keep D9–D12 clear for the highway access road.')
   return {...order,project}
+}
+
+
+
+
+
+const settingNames                      ={
+  town:'Starting conditions',...Object.fromEntries(houseTypes.map(t=>[t.id,t.name])),
+  infill:'Three-home block',duplex:'Four duplexes',market:'Vacant Business Space',services:'Service center',
+  street:'Street per cell',connect:'Highway approach',ramp:'Highway ramp'
+}
+const settingFields                                      ={
+  cash:['Starting cash ($)',1000,1000000],parkSeats:['Basic service places',1,500],
+  price:['Price ($)',0,100000],upkeep:['Upkeep ($/mo)',0,10000],
+  width:['Width',1,6],depth:['Depth',1,6],capacity:['People per home',1,100],seats:['Service places',1,500]
+}
+function defaultTuning()       {
+  return {
+    town:{cash:9000,parkSeats:12},
+    ...Object.fromEntries(houseTypes.map(({id,price,upkeep,width,depth,capacity})=>[id,{price,upkeep,width,depth,capacity}])),
+    infill:{price:1300,upkeep:85,width:3,depth:3,capacity:5},
+    duplex:{price:1800,upkeep:200,width:4,depth:3,capacity:4},
+    market:{price:900,upkeep:0,width:4,depth:4},services:{price:800,upkeep:75,width:3,depth:3,seats:33},
+    street:{price:150},connect:{price:700},ramp:{price:650}
+  }
+}
+function settingMin(id       ,key       ){
+  if(key==='width'||key==='depth'){
+    if(['infill','duplex','market','services'].includes(id))return 2
+  }
+  return settingFields[key][1]
+}
+function validateTuning(values       )       {
+  const settings=defaultTuning()
+  for(const [id,row] of Object.entries(settings))for(const key of Object.keys(row)){
+    const value=values[id]?.[key]
+    const [name,,max]=settingFields[key],min=settingMin(id,key)
+    if(!Number.isSafeInteger(value)||value<min||value>max)
+      throw Error(settingNames[id]+' · '+name+' must be a whole number from '+min+' to '+max+'.')
+    row[key]=value
+  }
+  return settings
+}
+function tuneProject(project                  ,row                      ){
+  if(project?.kind!=='building')return project
+  // Preserve the template origin when it fits, including for legacy bare order IDs.
+  const {width:w,depth:h}=row
+  const origin=Math.min(...project.lots)
+  const x=Math.min(origin%12,12-w),y=Math.min(Math.floor(origin/12),12-h)
+  const lots=Array.from({length:w*h},(_,i)=>x+i%w+12*(y+Math.floor(i/w)))
+  return {...project,lots,entrance:lots.includes(project.entrance)?project.entrance:lots[0],
+    placesPerHome:row.capacity??0,servicePlaces:row.seats??0,upkeep:row.upkeep*100}
 }
 
 
@@ -1391,6 +1607,7 @@ function settleApplicants(o        ,current            ,d            ,news      
     if(size>room||i>=3&&!d.regionalAccess||residents.some(h=>h.id===id))continue
     if(!d.sites.some(s=>s.id===building&&s.connected))continue
     const b=d.map.buildings.find(b=>b.id===building)
+    if(size>b.placesPerHome)continue
     const unit=Array.from({length:b.homes},(_,j)=>j).find(j=>!residents.some(h=>
       h.home.seat==='A'&&h.home.building===building&&h.home.unit===j))
     if(unit===undefined)continue
@@ -1405,7 +1622,7 @@ function settleApplicants(o        ,current            ,d            ,news      
     if(residents.some(h=>h.home.seat==='A'&&h.home.building===b.id))continue
     const id='owner-'+residents.filter(h=>h.id.startsWith('owner-')).length
     if(!Object.hasOwn(o.balances,id))continue
-    const size=style.capacity
+    const size=Math.min(style.household,b.placesPerHome)
     if(size>room)continue
     residents.push({id,account:id,size,home:{seat:'A',building:b.id,unit:0}})
     room-=size;added+=size
@@ -1454,7 +1671,7 @@ function townEvents(before     ,after     ,plan                         ,
   const origin=before.opening.households ,now=after.opening.households
   const townName=(seat       )=>townNames[before.opening.seats.findIndex(t=>t.id===seat)]
   const cell=(i       )=>String.fromCharCode(65+i%12)+(1+Math.floor(i/12))
-  const titles                      ={infill:'Three homes',duplex:'Four duplexes',market:'Market Hall',
+  const titles                      ={infill:'Three homes',duplex:'Four duplexes',market:'Vacant Business Space',
     park:'Park',services:'Service center',connect:'Highway approach',street:'Street','ramp-east':'East ramp','ramp-west':'West ramp'}
   for(const b of plan.live.map.buildings){
     const style=houseType(b.type)
@@ -1486,7 +1703,7 @@ function townEvents(before     ,after     ,plan                         ,
   for(const id of report.construction?.disconnected??[])add('Construction',titles[id]+' is idle. Run a connected street along any side.')
   if(plan.co)add('Business','Co-op signed a lease. Trading starts in month '+(m+1)+'.')
   if(town.tenant&&(town.tenant==='Co-op'?before.towns[0].lease===m:before.towns[0].tenant==='Grocer'&&before.history.at(-1)?.news.some(s=>s.includes('secured the grocer'))))
-    add('Business','The '+town.tenant.toLowerCase()+' opened in Market Hall.')
+    add('Business','The '+town.tenant.toLowerCase()+' opened in your business space.')
   for(const s of row.news){
     if(s.startsWith('Northgate ·'))add('Rivals',s)
     if(s.includes('secured the grocer')||s.includes('escrow.')||s.startsWith('Full shipment'))add('Business',s)
@@ -1536,6 +1753,8 @@ function townEvents(before     ,after     ,plan                         ,
 
 
 
+
+
 const names=['Elm Heights','Millbrook','Northgate','Fairview']
 const ids=['A','B','C','D']
 const months=6
@@ -1556,7 +1775,7 @@ function roll(seed       ,...keys          ){
 
 
 
-function startGame(seed       ,start=0)     {
+function startGame(seed       ,start=0,tuning        )     {
   const opening=roadOpening()
   const park=start===parkStart||start===originalPark
   if(!park)setStart(opening.seats[0].neighborhood ,start)
@@ -1569,7 +1788,27 @@ function startGame(seed       ,start=0)     {
     h.size=Number(h.id.slice(-1))<2?3:4
   }
   if(park)preparePark(opening,start)
-  return {opening,towns:ids.map(()=>({work:[],tenant:'',tax:9,guarantee:false,trips:[]})),history:[],finished:false,lastMove:{}}
+  const g     ={opening,towns:ids.map(()=>({work:[],tenant:'',tax:9,guarantee:false,trips:[]})),history:[],finished:false,lastMove:{}}
+  if(tuning&&park){
+    g.tuning=validateTuning(tuning)
+    opening.balances['town-A']=g.tuning.town.cash*100
+    opening.seats[0].neighborhood .buildings[0].servicePlaces=g.tuning.town.parkSeats
+  }
+  setHousingLimits(g)
+  return g
+}
+
+// Old saves replay each closed month with its original limits. Change only
+// available space at the rule boundary, never the size of an existing family.
+function housingLimit(g     ,type       ){
+  return (houseType(type)?.capacity??(type==='duplex'?4:5))-(g.legacyCapacity?1:0)
+}
+function setHousingLimits(g     ,legacy=false){
+  g.legacyCapacity=legacy
+  for(const [i,s] of g.opening.seats.entries()){
+    const projects=[...s.neighborhood .buildings,...s.offers.map(o=>o.project),...g.towns[i].work.map(w=>w.project)]
+    for(const b of projects)if(b?.kind==='building'&&b.homes)b.placesPerHome=(!i&&g.tuning?.[houseType(b.type)?.id??b.id]?.capacity)||housingLimit(g,b.type)
+  }
 }
 // A setup choice, validated against the whole draft and locked at the first close.
 function movePark(input     ,cell       ,orders         ){
@@ -1592,8 +1831,15 @@ function options(g     ,i=0,orders         =[])        {
   function add(id       ,name       ,detail       ,cost       ,duration       ,project         ){
     const original=seat.offers.find(o=>o.id===id)
     if(t.work.some(w=>w.id===id))return
-    offered.push({id,actions:1,recipient:'contractor',liability:0,...original,price:cost*100,
-      months:duration,name,detail,project:project??original?.project})
+    const row=fresh?g.tuning?.[houseType(id)?.id??(id.startsWith('ramp-')?'ramp':id)]:undefined
+    const site=project??original?.project
+    const built=row?tuneProject(site,row):site
+    if(row&&built?.kind==='building'){
+      detail=(built.homes?built.homes+' units · '+built.placesPerHome+' per home':built.servicePlaces?
+        'Serves '+built.servicePlaces+' residents':'One tenant occupies the entire site')+' · $'+row.upkeep+'/mo'
+    }
+    offered.push({id,actions:1,recipient:'contractor',liability:0,...original,price:(row?.price??cost)*100,
+      months:duration,name,detail,project:built})
   }
   const has=(id       )=>map.buildings.some(b=>b.id===id)||t.work.some(w=>w.id===id)
   const market=marketStatus(g,i)
@@ -1609,24 +1855,24 @@ function options(g     ,i=0,orders         =[])        {
       for(const id of [...new Set([...ids,next])]){
         if(has(id)||!new RegExp('^'+t.id+'([2-9]|1[0-6])?$').test(id))continue
         add(id,t.name,'Up to '+t.capacity+' people · $'+t.upkeep+' monthly upkeep',t.price,1,
-          building(id,lots[lots.length-1],{lots,type:t.id,homes:1,placesPerHome:t.capacity,upkeep:t.upkeep*100}))
+          building(id,lots[lots.length-1],{lots,type:t.id,homes:1,placesPerHome:housingLimit(g,t.id),upkeep:t.upkeep*100}))
       }
     }
   }
   if(!has('infill')){
-    add('infill','Three-home block','One of each style. Up to four people each. $85 monthly upkeep.',1300,fresh?1:2,
-      building('infill',layout.infill.entrance,{lots:layout.infill.lots,type:'homes',homes:3,placesPerHome:4,upkeep:8500}))
+    add('infill','Three-home block','One of each style. Up to five people each. $85 monthly upkeep.',1300,fresh?1:2,
+      building('infill',layout.infill.entrance,{lots:layout.infill.lots,type:'homes',homes:3,placesPerHome:housingLimit(g,'homes'),upkeep:8500}))
   }
   if(fresh){
     for(const id of ['market','services']){
       if(has(id))continue
       const site=layout.buildings.find(b=>b.id===id)
       const shop=id==='market'
-      add(id,shop?'Build Market Hall':'Build a service center',shop?'One storefront. Connect by month 2 to bid for the grocer.':'Adds room to serve 33 more residents. $75 monthly upkeep.',shop?900:800,shop?1:2,
+      add(id,shop?'Vacant Business Space':'Build a service center',shop?'One tenant occupies the entire site.':'Adds room to serve 33 more residents. $75 monthly upkeep.',shop?900:800,shop?1:2,
         building(id,site.entrance,{lots:site.lots,servicePlaces:shop?0:33,upkeep:shop?0:7500}))
     }
   }
-  if(!has('duplex'))add('duplex','Build four duplexes','Eight homes for up to three each. $200 monthly upkeep.',1800,3)
+  if(!has('duplex'))add('duplex','Build four duplexes','8 units · 4 people per unit. $200 monthly upkeep.',1800,3)
   add('street','Extend street','Tap or drag across cells. Plan multiple streets in one action.',fresh?150:700,1)
   if(!has('park'))add('park','Create a park','Attract families and outings. $170 monthly upkeep.',1900,2,
     building('park',layout.park.entrance,{lots:layout.park.lots,upkeep:17000}))
@@ -1882,7 +2128,8 @@ function marketStatus(g     ,i=0){
   const building=d.map.buildings.find(b=>b.id==='market')
   const connected=!!d.sites.find(s=>s.id==='market')?.connected
   return {building,connected,available:connected&&!t.tenant&&!t.lease,
-    status:!building?'No market':!connected?'No access':t.tenant|| (t.lease?'Co-op due M'+t.lease:'Vacant')}
+    name:t.tenant||'Vacant Business Space',
+    status:!building?'No business space':!connected?'No access':t.tenant|| (t.lease?'Co-op due M'+t.lease:'Vacant')}
 }
 
 // A small orthographic triangle renderer. Two depth passes keep the scene
@@ -2059,7 +2306,7 @@ function renderTown(view,size=1280,turn=0,dusk=false) {
   box(x+.18,y+.61,.05,.21,.66,.16,0x59713e)
   for(let i=0;i<3;i++)box(x-.37,y+.84+i*.16,.05,.22,.135,.024,stone)
  }
- function houses(x,y,w,duplex,rot,k){
+ function houses(x,y,w,duplex,rot,k,building){
   // Model each home locally, then orient the block toward its street.
   const first=triangles.length
   box(x,y,.021,w,3,.012,0x8da365)
@@ -2070,16 +2317,18 @@ function renderTown(view,size=1280,turn=0,dusk=false) {
    box(x+j+.02,y+2,.04,.045,.83,.14,pale)
   }
   box(x+.02,y+2.8,.046,w-.04,.18,.02,0xe9ddbf)
-  orient(first,x,y,w,3,rot)
+  orient(first,x,y,w,3,rot,x,y,building)
  }
- function orient(first,x,y,w,h,rot,tx=x,ty=y){
-  if(!rot&&tx===x&&ty===y)return
+ function orient(first,x,y,w,h,rot,tx=x,ty=y,building=null){
+  const width=building?Math.max(...building.lots.map(i=>i%12))-tx+1:(rot%2?h:w)
+  const sx=width/(rot%2?h:w),sy=building?building.lots.length/width/(rot%2?w:h):1
+  if(!rot&&tx===x&&ty===y&&sx===1&&sy===1)return
   const points=new Set()
   for(let j=first;j<triangles.length;j++)for(const p of triangles[j].slice(0,3))points.add(p)
   for(const p of points){
    const u=p[0]+6-x,v=p[1]+6-y
-   p[0]=tx-6+(!rot?u:rot===1?h-v:rot===2?w-u:v)
-   p[1]=ty-6+(!rot?v:rot===1?u:rot===2?h-v:w-u)
+   p[0]=tx-6+sx*(!rot?u:rot===1?h-v:rot===2?w-u:v)
+   p[1]=ty-6+sy*(!rot?v:rot===1?u:rot===2?h-v:w-u)
   }
  }
  for(const b of view.buildings){
@@ -2113,14 +2362,14 @@ function renderTown(view,size=1280,turn=0,dusk=false) {
      car(x+1.48,y+2.32,brass,true)
     }
    }
-   orient(first,x,y,w,h,b.rotation??0)
+   orient(first,x,y,w,h,b.rotation??0,x,y,b)
    continue
   }
-  if(b.type==='homes'||b.type==='duplex')houses(x,y,b.type==='homes'?3:4,b.type==='duplex',b.rotation??(x===0?3:y===7?2:0),y)
+  if(b.type==='homes'||b.type==='duplex')houses(x,y,b.type==='homes'?3:4,b.type==='duplex',b.rotation??(x===0?3:y===7?2:0),y,b)
  }
  const built=id=>view.buildings.find(b=>b.id===id&&!view.siteIds?.includes(id))
  function relocate(b,first,x,y,w,h){
-  orient(first,x,y,w,h,b.rotation??0,b.lots[0]%12,Math.floor(b.lots[0]/12))
+  orient(first,x,y,w,h,b.rotation??0,b.lots[0]%12,Math.floor(b.lots[0]/12),b)
  }
  const market=built('market'),services=built('services')
  if(market){
@@ -2140,6 +2389,7 @@ function renderTown(view,size=1280,turn=0,dusk=false) {
   for(let j=0;j<6;j++)box(x+.68,.22+j*.38,1.1,.11,.026,.32,steel)
   for(const b of [.22,2.27])face(steel,point(x,b,1.11),point(x+.71,b,1.4),point(x+.71,b,1.11))
  }
+ if(view.tenant!==''){
  for(let i=0;i<4;i++){
   box(.29+i*.77,2.57,.075,.61,.29,.2,oak)
   box(.27+i*.77,2.55,.275,.65,.33,.04,stone)
@@ -2151,8 +2401,9 @@ function renderTown(view,size=1280,turn=0,dusk=false) {
   box(x-.024,3.43,.25,.048,.048,.36,steel)
   ring(x,3.45,.61,.365,0,.095,pale,8)
  }
- tree(3.65,.56,.32,2);tree(3.62,1.7,.33,0)
  person(2.44,3.27,tile);person(2.78,3.48,ink);person(3.31,2.96,brass)
+ }
+ tree(3.65,.56,.32,2);tree(3.62,1.7,.33,0)
  relocate(market,first,0,0,4,4)
  }
  if(built('hall')){
@@ -2334,13 +2585,7 @@ function activityMap(v,data){
      out+=rect(x+3,y+3,w-6,h-6,'#f9fbf9',8)
      out+=homeTiles(b,site.residents,x,y,w,h)
    }else if(b.id==='market'){
-     out+=rect(x+3,y+3,w-6,h-6,'#273b47',9)+txt(x+w/2,y+41,'Market hall')
-     if(site.businesses.length){
-       site.businesses.forEach((title,i)=>{
-        const top=y+58+i*62
-        out+=rect(x+15,top,w-30,54,'#ffcf80',6)+txt(x+w/2,top+35,title,'#482f13',22)
-       })
-     }else out+=txt(x+w/2,y+112,'No tenant','#d9e2e1')
+     out+=rect(x+3,y+3,w-6,h-6,'#738790',8)+businessLabel(x+w/2,y+h/2,site.businesses[0]||'Vacant Business Space',marketText())
    }else{
      const label={services:'Services',hall:'Town hall',park:'Park'}[b.id]
      out+=rect(x+3,y+3,w-6,h-6,b.id==='park'?'#658e5a':'#83949d',8)+txt(x+w/2,y+h/2+7,label)
@@ -2468,8 +2713,8 @@ function placeSite(id){
 
 function pickLayout(){
  dialog('Start at Central Park?','<p>Start with a 3×3 park, $9,000 and no buildings or residents. This replaces your current town and orders.</p>','Start new game',()=>{
-  save={start:parkStart,seed:Math.floor(Math.random()*999999),plays:[],orders:[],tax:9,extended:false}
-  readError=false;group='All';view='town';turn=0;dusk=false;zoom=false;recover();render();window.scrollTo(0,0)
+  save={tuning:save.tuning,returnTo:save.returnTo,start:parkStart,seed:Math.floor(Math.random()*999999),plays:[],orders:[],tax:9,extended:false}
+  readError=false;group='All';view='grid';turn=0;dusk=false;zoom=false;recover();render();window.scrollTo(0,0)
  },'Keep town')
 }
 
@@ -2498,12 +2743,18 @@ function showGoals(){
   item(a.visits>=20,'Outside visits · last 3 months',a.visits+' / 20')+'</div>','Done')
 }
 
+function businessLabel(x,y,name,extra){
+ const vacant=name==='Vacant Business Space'
+ const lines=vacant?['Vacant','Business Space']:[name]
+ if(extra&&extra!==name&&extra!=='Vacant')lines.push(extra)
+ return lines.map((s,i)=>tag(x,y+(i-(lines.length-1)/2)*31,s)).join('')
+}
 function marketText(){
- return queued('coop')?'Co-op planned':queued('guarantee')?'Vacant · Bid planned':marketStatus(game).status
+ return queued('coop')?'Co-op planned':queued('guarantee')?'Bid planned':marketStatus(game).status
 }
 function inspectMarket(){
  const a=marketStatus(game)
- if(!a.building)return notice('No market on this map.')
+ if(!a.building)return notice('No business space on this map.')
  const f=footprint(a.building),b=footage(a.building)
  const d=develop(game.opening.seats[0].neighborhood,[])
  const highlight='<rect x="'+(b.x+3)+'" y="'+(b.y+3)+'" width="'+(b.w-6)+'" height="'+(b.h-6)+'" rx="6" stroke="#007765" stroke-width="7" fill="none"/>'
@@ -2511,8 +2762,8 @@ function inspectMarket(){
   !a.connected?'Connect any side to a street to open for business.':
   !a.available?'This storefront is already taken.':game.opening.turn<=bidMonth(game)?
   'The grocer can use this building. No construction needed. A bid improves your chances. The grocer chooses one town at the end of month '+bidMonth(game)+'.':'A co-op could use this storefront.'
- dialog('Market Hall · '+f.range,'<svg viewBox="-37 -37 640 640" style="display:block;width:100%;max-height:43vh">'+axes()+grid(d,[],marketText())+highlight+'</svg>'+
-  line('Storefront · '+f.size,marketText())+line('Street access',a.connected?'Connected':'Missing')+'<p>'+tip+'</p>','Done')
+ dialog(a.name+' · '+f.range,'<svg viewBox="-37 -37 640 640" style="display:block;width:100%;max-height:43vh">'+axes()+grid(d,[],marketText())+highlight+'</svg>'+
+  line('One tenant · '+f.size,marketText())+line('Street access',a.connected?'Connected':'Missing')+'<p>'+tip+'</p>','Done')
 }
 
 function plotPoint(plot,e){
@@ -2598,36 +2849,79 @@ function drawStreets(){
 }
 
 // A single button opens each site. Previously selected orders stay separately editable.
-function renderOrders(plan,offered,m,limit,address){
+function renderOrders(plan,offered,m,limit,address,department=null){
+ const list=$(department?'otherList':'list')
+ const pending=$(department?'otherPlanned':'planned')
+ const chosen=plan.chosen.filter(o=>department?!o.project&&groupFor(o.id)===department:!!o.project)
  const remaining=limit-plan.chosen.length
- $('planned').innerHTML=plan.chosen.map(o=>{
+ pending.innerHTML=chosen.map(o=>{
   const f=footprint(o.project)
   const edit=movable(o.id)?'<button data-site="'+o.id+'" aria-label="Edit '+o.name+' '+(f?.range??'')+'">Edit</button>':''
   const details=f?(o.id==='street'?f.cells.length+(f.cells.length===1?' cell':' cells'):f.range)+' · ':''
   return '<div class="draftRow"><div><b>'+o.name+'</b><small>'+details+cashText(o.price)+'</small></div>'+edit+
     '<button data-id="'+o.id+'" aria-label="Remove '+o.name+' '+(f?.range??'')+'">Remove</button></div>'
  }).join('')
- if(!remaining){
-  $('list').innerHTML='<p>All actions planned. Edit a site above or review the month.</p>'
-  return
+ function comparison(items){
+  const columns=department?['Action','Benefit','Cost / hold','Timing']:['Build','Size','Benefit','Cost / upkeep','Build time']
+  return '<div class="compareHead" aria-hidden="true">'+columns.map(title=>'<span>'+title+'</span>').join('')+'</div>'+items.map(card).join('')
  }
- $('list').innerHTML=offered.sort((a,b)=>Number(b.id==='street')-Number(a.id==='street')).map(a=>{
-  const style=houseType(a.id),fit=footprint(a.project),street=a.id==='street'
+ function card(a){
+  const project=a.project,fit=footprint(project),street=a.id==='street'
   let why=''
-  if(m+a.months-1>months)why='Finishes after month six'
+  if(!remaining)why='No actions left'
+  else if(m+a.months-1>months)why='Finishes after month six'
   else if(plan.free<a.price)why='Insufficient funds after bills'
   else if(!movable(a.id))try{draft(game,[...save.orders,a.id])}catch(e){why=e.message}
-  const name=street?'Street':a.name
-  const attr=fit?'data-site':'data-id'
-  const title=fit&&!street?name+' <em>'+fit.size+'</em>':name
+  const name=street?'Street':a.name.replace(/^Build |^Create a |^Open /,'').replace(/^./,c=>c.toUpperCase())
+  const size=street?'1 wide':fit?.size??'Off-grid'
+  const upkeep=project?.kind==='building'?project.upkeep:0
+  const benefits={
+   street:'Street access',connect:'Ramp access',market:'1 tenant',park:'Attracts families',
+   guarantee:'Stronger grocer bid',coop:'Up to 4 jobs',cool:'Heat relief','challenge-C':'Compete for residents'
+  }
+  let benefit=benefits[a.id]??'Two-way travel'
+  if(project?.homes){
+   const total=project.homes*project.placesPerHome
+   benefit=total+' people'+(project.homes>1?'<small>'+project.homes+' × '+project.placesPerHome+'</small>':'')
+  }else if(project?.servicePlaces)benefit='Serves '+project.servicePlaces
   const price=cashText(a.price)+(street?' / cell':'')
-  const detail=street?'Drag to draw · 1 action for all cells':style?
-    style.capacity+' people max · $'+style.upkeep+'/mo · 1 month':a.id==='infill'?'3 homes · $85/mo · '+a.months+(a.months===1?' month':' months'):
-    (fit||a.project?.kind==='ramp'?'Ready M'+(m+a.months-1)+' · ':'')+a.detail
-  const storefront=['guarantee','coop'].includes(a.id)?'<small>Market Hall '+address+' · 1 connected storefront</small>':''
-  return '<button class="catalog" '+attr+'="'+a.id+'" '+(why?'disabled':'')+'>'+
-   '<span class="model" aria-hidden="true">'+buildingIcon(a.id)+'</span><span class="description"><span class="line"><strong>'+title+'</strong><b>'+price+'</b></span>'+
-   '<small>'+(why||detail)+'</small>'+storefront+'</span></button>'
+  const ongoing=department?(a.liability?cashText(a.liability)+' held':a.challenge?'Escrow':'One-time'):cashText(upkeep)+'/mo'
+  const time=a.id==='guarantee'?'Bid now':a.id==='challenge-C'?'3 months':a.months+' '+(a.months===1?'month':'months')
+  const note=department?a.detail+(['guarantee','coop'].includes(a.id)?' Site '+address+'.':''):street?'Drag across multiple cells for one action.':''
+  return '<button class="catalog" '+(fit?'data-site':'data-id')+'="'+a.id+'" '+(why?'disabled':'')+'>'+
+   '<span class="itemName"><span class="model" aria-hidden="true">'+buildingIcon(a.id)+'</span><strong>'+name+'</strong></span>'+
+   (department?'':'<span class="size">'+size+'</span>')+
+   '<span>'+benefit+'</span><span class="cost"><b>'+price+'</b><small>'+ongoing+'</small></span>'+
+   '<span class="duration">'+time+'</span>'+
+   (why||note?'<small class="rowNote">'+(why||note)+'</small>':'')+'</button>'
+ }
+ if(department){
+  list.innerHTML=offered.length?comparison(offered):''
+  return
+ }
+ // Keep the player's open sections through edits and view changes within a month.
+ const opened=new Set(list.dataset.month===String(m)?
+  [...list.querySelectorAll('details[open]')].map(d=>d.dataset.section):[])
+ list.dataset.month=String(m)
+ function category(o){
+  if(o.project.kind!=='building')return 'Roads'
+  if(o.project.homes)return 'Living Space'
+  if(o.id==='market')return 'Businesses'
+  if(o.id==='hall')return 'Government'
+  return 'Services'
+ }
+ const groups=['Living Space','Roads','Businesses','Government','Services']
+ list.innerHTML=groups.map(name=>{
+  const items=offered.filter(o=>category(o)===name)
+  const planned=chosen.some(o=>category(o)===name)
+  const empty=planned?'Already in your plan.':name==='Government'?'No government buildings in this trial.':
+   name==='Businesses'&&m<2?'Business space unlocks in month 2.':
+   name==='Services'&&m<3?'The service center unlocks in month 3.':'No additional buildings available.'
+  const note=items.length?String(items.length):planned?'Planned':
+   name==='Businesses'&&m<2?'Month 2':name==='Services'&&m<3?'Month 3':'—'
+  return '<details class="buildSection" data-section="'+name+'"'+(opened.has(name)?' open':'')+'>'+
+   '<summary>'+name+'<span>'+note+'</span></summary><div class="buildItems">'+
+   (items.length?comparison(items):'<p>'+empty+'</p>')+'</div></details>'
  }).join('')
 }
 function buildingIcon(id){
@@ -2642,7 +2936,46 @@ function buildingIcon(id){
   return '<g transform="translate('+x+' '+y+')">'+shape+'<path transform="translate(0 '+(-8*(n-1))+')" d="M0 -22L14 -15L0 -8L-14 -15Z" fill="'+roof+'"/></g>'
  }
  return svg(id==='infill'?'<g transform="translate(0 10) scale(.62)">'+building(55,31,3,'#486472')+building(36,40,2,'#b77450')+building(17,49,1,'#628c54')+'</g>':
-  building(24,style?33+(style.capacity-2)*4:37,style?style.capacity-1:2,id==='cottage'?'#648c4e':id==='twostory'?'#bf774b':'#40596d'))
+  building(24,style?33+(style.floors-1)*4:37,style?style.floors:2,id==='cottage'?'#648c4e':id==='twostory'?'#bf774b':'#40596d'))
+}
+
+// Test games carry their own configuration and one untouched return save.
+function openSettings(){
+ const initial=game.tuning??defaultTuning()
+ const rows=Object.entries(initial).map(([id,row])=>{
+  const fields=Object.entries(row).map(([key,value])=>{
+   const [label,,max]=settingFields[key]
+   return '<label>'+label+'<input type="number" required step="1" min="'+settingMin(id,key)+'" max="'+max+'" data-setting="'+id+'" data-field="'+key+'" value="'+value+'"></label>'
+  }).join('')
+  return '<fieldset><legend>'+settingNames[id]+'</legend><div class="fields">'+fields+'</div></fieldset>'
+ }).join('')
+ const note=save.returnTo?'Starting another test replaces this test. Your original town stays saved.':'Try a new town with the same seed. Your current town and draft stay saved.'
+ dialog('Game settings','<p>'+note+'</p><div id="tuneTools">'+(save.returnTo?'<button id="returnTown">Return to my town</button>':'')+'<button id="defaults">Restore defaults</button></div>'+
+  '<p>Applies to your town only. Size is in grid cells. Capacity is per dwelling. Smaller homes or service limits may prevent arrivals.</p><div id="tuning">'+rows+'</div><p id="settingsError" role="alert"></p>',
+  'Start test game',()=>startSession({start:parkStart,seed:save.seed,plays:[],orders:[],tax:9,extended:false,tuning:readSettings(),returnTo:save.returnTo??save}),'Cancel')
+ function startSession(next){
+  save=next;group='All';view='grid';turn=0;dusk=false;zoom=false;cache=''
+  recover();render();window.scrollTo(0,0)
+ }
+ const fields=[...$('tuning').querySelectorAll('input')]
+ function readSettings(){
+  const settings=defaultTuning()
+  for(const input of fields)settings[input.dataset.setting][input.dataset.field]=input.valueAsNumber
+  return validateTuning(settings)
+ }
+ function check(){
+  let issue=''
+  try{readSettings()}catch(e){issue=e.message}
+  $('settingsError').textContent=issue
+  $('accept').disabled=!!issue
+ }
+ $('tuning').oninput=check
+ $('defaults').onclick=()=>{
+  const defaults=defaultTuning()
+  for(const input of fields)input.value=defaults[input.dataset.setting][input.dataset.field]
+  check()
+ }
+ if(save.returnTo)$('returnTown').onclick=()=>{$('modal').close();startSession(save.returnTo)}
 }
 
 const $=id=>document.getElementById(id)
@@ -2651,15 +2984,18 @@ const streetQuantity=(n,unit)=>n+(n===1?' cell':' cells')+' × '+cashText(unit)
 const orderPrice=o=>cashText(o.price)+(['infill','duplex','street'].includes(o.id)?' total':'')
 const line=(a,b)=>'<div class="row"><span>'+a+'</span><b>'+b+'</b></div>'
 const storage='elm-play-v1'
-let save={start:parkStart,seed:42,plays:[],orders:[],tax:9,extended:false},game,turn=0,dusk=false,zoom=false,view='town',cache='',callback
+let save={start:parkStart,seed:42,plays:[],orders:[],tax:9,extended:false},game,turn=0,dusk=false,zoom=false,view='grid',cache='',callback
 function recover(){
- game=startGame(save.seed,save.start)
+ delete $('list').dataset.month
+ game=startGame(save.seed,save.start,save.tuning)
  if(save.parkCell!==undefined)game=movePark(game,save.parkCell,[])
  // Replay prior closes with the rule used when the player committed them.
  for(const p of save.plays){
+  setHousingLimits(game,!p.expandedHomes)
   game.opening.seats[0].neighborhood.streetFrontage=!!p.frontage
   game=closeMonth(game,p.orders,p.tax)
  }
+ setHousingLimits(game)
  game.opening.seats[0].neighborhood.streetFrontage=true
  if(!game.finished)draft(game,save.orders)
 }
@@ -2670,13 +3006,19 @@ const groupTips={
  Build:'Any side of a building can touch a connected street.',
  Transport:'Run streets alongside buildings. An access road and ramp open regional travel.',
  'City Hall':'Set wage tax without spending an action. Use Budget to check operating costs.',
- Business:'Attract an operator to the market. Jobs depend on customers.',
+ Business:'One business leases the entire site. Jobs depend on customers.',
  Rivals:'Northgate is the challenge target. Review other towns in the Region map above.'
 }
-$('groups').onclick=e=>{
+$('departments').onclick=$('decisions').onclick=e=>{
  const button=e.target.closest('[data-group]')
- if(button){group=button.dataset.group;render()}
+ if(button){
+  group=button.dataset.group
+  render()
+  $('manage').showModal()
+ }
 }
+$('doneManaging').onclick=()=>$('manage').close()
+$('manage').onclose=()=>{group='All'}
 let readError=false
 try{const saved=localStorage.getItem(storage);if(saved){
   save=JSON.parse(saved)
@@ -2686,7 +3028,7 @@ try{const saved=localStorage.getItem(storage);if(saved){
 catch{save={start:parkStart,seed:42,plays:[],orders:[],tax:9,extended:false};game=startGame(42,parkStart);readError=true}
 function storeGame(){
  try{if(readError)throw Error();localStorage.setItem(storage,JSON.stringify(save));$('save').textContent='Saved on this device · Game '+save.seed}
- catch{$('save').textContent='Local saving unavailable. Keep this tab open.'}
+ catch{$('save').classList.add('error');$('save').textContent='Local saving unavailable. Keep this tab open.'}
 }
 function dialog(title,html,label,fn,back='Back'){
  $('modal').classList.remove('placing');$('modal').onkeydown=null;$('accept').disabled=false
@@ -2746,7 +3088,7 @@ function footage(b){
  const w=50*(Math.max(...b.lots.map(i=>i%12))+1)-x
  return {x,y,w,h:2500*b.lots.length/w}
 }
-const labels={market:'Market',hall:'Town hall',services:'Services',homes:'3 homes',infill:'Home block',duplex:'Duplexes',park:'Park',street:'Street',connect:'Access road','ramp-east':'East ramp','ramp-west':'West ramp',coop:'Co-op',guarantee:'Grocer bid',cool:'Cooling center','challenge-C':'Challenge'}
+const labels={market:'Vacant Business Space',hall:'Town hall',services:'Services',homes:'3 homes',infill:'Home block',duplex:'Duplexes',park:'Park',street:'Street',connect:'Access road','ramp-east':'East ramp','ramp-west':'West ramp',coop:'Co-op',guarantee:'Grocer bid',cool:'Cooling center','challenge-C':'Challenge'}
 const label=id=>houseType(id)?.name||labels[id]||id
 const groupFor=id=>houseType(id)?'Build':actionGroups[id]
 // Match unit order to the orientation of the 3D block. Each duplex has two units.
@@ -2798,8 +3140,13 @@ function grid(d,projects,market=null,movingPark=false){
    s+=tag(x+w/2,y+h/2,planned?'M'+projects.find(p=>p.id===b.id).due:'Idle')
    continue
   }
+  if(b.id==='market'){
+   const tenant=marketStatus(game).name
+   const extra=planned?'Planned · M'+projects.find(p=>p.id===b.id).due:market
+   s+=businessLabel(x+w/2,y+h/2,tenant,extra)
+   continue
+  }
   s+=tag(x+w/2,y+h/2-(planned||!d.sites.find(a=>a.id===b.id).connected?12:0),label(b.type))
-  if(b.id==='market'&&market)s+=tag(x+w/2,y+h/2+32,market)
   if(planned)s+=tag(x+w/2,y+h/2+18,'M'+projects.find(p=>p.id===b.id).due)
   else if(!d.sites.find(a=>a.id===b.id).connected)s+=tag(x+w/2,y+h/2+18,'Idle')
  }
@@ -2818,7 +3165,7 @@ function towns(){
   const pop=game.opening.households.filter(h=>h.home.seat===s.id).reduce((n,h)=>n+h.size,0)
   const connected=s.neighborhood.ramp||game.opening.challenges?.some(c=>c.target===s.id)
   const txt=(offset,text,size)=>'<text x="'+(x+31)+'" y="'+(y+offset)+'" fill="white" font-size="'+size+'">'+text+'</text>'
-  return rect(x+10,y,270,231,i?'#394e58':'#12534a',11)+txt(46,names[i],27)+txt(93,pop+' residents',22)+txt(129,marketStatus(game,i).status,20)+txt(163,'Wage tax '+t.tax+'%',19)+txt(203,connected?'Highway open':'Local only',20)
+  return rect(x+10,y,270,231,i?'#394e58':'#12534a',11)+txt(46,names[i],27)+txt(93,pop+' residents',22)+txt(129,marketStatus(game,i).building?marketStatus(game,i).name:'No business space',17)+txt(163,'Wage tax '+t.tax+'%',19)+txt(203,connected?'Highway open':'Local only',20)
    +(connected?rect(x+139,i<2?246:300,18,54,'#435868'):'')
  })
  return rect(0,0,600,600,'#cadaC6')+cards.join('')+rect(0,275,600,44,'#3b4b53')+tag(300,297,'Regional highway')
@@ -2834,7 +3181,7 @@ function draw(d,p){
  const projects=[...game.towns[0].work,...sites]
  if(view==='town'){
   const siteIds=projects.filter(w=>w.project.kind==='building').map(w=>w.id)
-  const data={...d.map,regionalAccess:Boolean(game.opening.seats[0].neighborhood.ramp),plan:d.map.buildings.some(b=>b.id==='park')?'park':'',siteIds}
+  const data={...d.map,tenant:game.towns[0].tenant,regionalAccess:Boolean(game.opening.seats[0].neighborhood.ramp),plan:d.map.buildings.some(b=>b.id==='park')?'park':'',siteIds}
   const k=JSON.stringify([data,turn,dusk,zoom])
   if(cache!==k){
    const c=$('scene'),{pixels,W,H}=renderTown(data,zoom?1700:1250,turn,dusk)
@@ -2861,7 +3208,7 @@ function latestEvents(h){
 }
 function openLog(){
  const months=[...game.history].reverse()
- const starting={category:'Construction',text:parkGame(game)?'Elm Heights founded with a 3×3 park at '+footprint(game.opening.seats[0].neighborhood.buildings.find(b=>b.id==='park')).range+' and $9,000.':'Elm Heights opened with 30 residents and $9,000.'}
+ const starting={category:'Construction',text:parkGame(game)?'Elm Heights founded with a 3×3 park at '+footprint(game.opening.seats[0].neighborhood.buildings.find(b=>b.id==='park')).range+' and '+cashText(game.tuning?.town.cash*100||900000)+'.':'Elm Heights opened with 30 residents and $9,000.'}
  const groups=months.map(h=>({title:'Month '+h.month+' · '+h.residents+' residents',events:h.events}))
  groups.push({title:'Founding',events:[starting]})
  const filters=[...new Set(groups.flatMap(g=>g.events.map(e=>e.category)))].sort()
@@ -2892,6 +3239,7 @@ function render(){
  const target=practiceTarget(game,save.extended)
  const ready=p.reserved.access.length>0
  const short=game.shortfall
+ $('settings').textContent=save.returnTo?'Test settings':'Settings'
  $('layoutName').hidden=fresh
  $('movePark').hidden=!fresh||m!==1||end
  const address=market.building?footprint(market.building).range:''
@@ -2908,39 +3256,49 @@ function render(){
   ?ready?'Choose a house or a block. Place any side beside your street.':'Choose a home and a street. Run the street beside both the park and the home.'
   :homes.some(h=>!h.connected)?'Connect any side of the homes to the park by street. Homes without street access stay empty and still cost upkeep.'
   :m===1?'Street connected. Review the month to welcome residents.'
-  :!shop?'Build Market Hall beside a connected street to bid for the grocer next month. Extend through D8 for future highway access.'
-  :shop.connected?'Market Hall is connected. The grocer bid opens next month.':'Connect Market Hall to your street to qualify for the grocer bid.'
+  :!shop?'Build Vacant Business Space beside a street to bid for the grocer next month. Extend through D8 for future highway access.'
+  :shop.connected?'Business space connected. The grocer bid opens next month.':'Connect the business space to your street to qualify for the grocer bid.'
  $('goal').innerHTML=short?'<b>Game over · '+cashText(short)+' short</b><br>Cash could not cover next month’s bills and holds before tax receipts.':
   intro?'<b>'+(m===1?'1 · Welcome your first families':'2 · Grow your neighborhood')+'</b><br>'+introHint+'<br>'+space:
-  goal+'<br>'+space+(market.building?'<br><button id=marketInfo>Market Hall '+address+' · '+marketText()+' ↗</button>':'')
+  goal+'<br>'+space+(market.building?'<br><button id=marketInfo>'+market.name+' · '+address+' ↗</button>':'')
  if($('marketInfo'))$('marketInfo').onclick=inspectMarket
  $('event').innerHTML=end?'':fresh?(intro?'':m===3?'<p>Three actions unlocked. '+(market.available?'Bid for the grocer this month. ':'')+'Beyond 12 residents, add services, duplexes and a highway ramp.</p>':''):
   m===3?'<div class="notice"><b>Heat wave</b> · Families are looking for a cool place. Your service center can help.</div>':m===1?'<p>Choose up to three orders. Families need a highway ramp to move in. A rival could win the grocer.</p>':''
  const jobs=t.work.map(w=>label(w.id)+' · finishes M'+w.due)
- if(t.lease)jobs.push('Co-op opens M'+t.lease)
+ if(t.lease)$('event').innerHTML+='<p>Co-op opens in month '+t.lease+'.</p>'
  for(const b of develop(game.opening.seats[0].neighborhood,[]).sites)if(!b.connected&&!(fresh&&b.id==='park'))jobs.push(label(b.id)+' needs a connected street along any side')
  $('work').innerHTML=jobs.length?'<div class="notice"><b>Projects</b><br>'+jobs.join('<br>')+'</div>':''
  $('latest').innerHTML=latestEvents(h)
  $('planning').hidden=end;$('undo').hidden=end;$('reports').disabled=!h
+ $('budget').disabled=game.finished
+ $('actions').hidden=end
+ $('decisions').innerHTML=''
+ for(const b of $('departments').querySelectorAll('[data-group]'))b.hidden=intro||end
  $('recap').innerHTML=end?'<h2>'+(short?'Unable to fund month '+m:residents>=target&&h.net>0?'Practice goal reached':'Practice goal still open')+'</h2><p>'+(pause()?(fresh?'Continue for two more months to aim for '+practiceTarget(game,true)+' residents and a surplus.':'Keep this town for two optional months or restart with a different plan.'):'Your rehearsal has ended.')+'</p>'+report(h):''
  $('commit').textContent=pause()?'Play months 5–6':game.finished?'New game':'Review month'
  $('status').innerHTML=end?'Month '+h.month:'<b>Plan total '+cashText(p.cost)+'</b><small>'+cashText(p.free)+' free after bills & holds</small>'
  if(!end){
-  $('actions').textContent=(intro?'Build':'Plan')+' · '+(limit-save.orders.length)+' '+(limit-save.orders.length===1?'action':'actions')+' left'
+  $('actions').textContent=(limit-save.orders.length)+' '+(limit-save.orders.length===1?'action':'actions')+' left'
   $('rate').value=String(save.tax)
   $('undo').disabled=!save.orders.length
   $('hint').textContent=view==='activity'?data.trips+' trips · Homes show residents, streets show trips.':view==='rivals'?'Last close · rivals plan at the same time.':''
-  const offered=options(game,0,save.orders).filter(a=>!queued(a.id)&&(group==='All'||groupFor(a.id)===group))
-  for(const b of $('groups').children){
-   const n=save.orders.filter(id=>b.dataset.group===groupFor(orderKey(id))).length
-   b.setAttribute('aria-pressed',String(group===b.dataset.group))
+  const offered=options(game,0,save.orders).filter(a=>!queued(a.id))
+  // A physical project owns map geometry. Civic decisions never enter the rail.
+  renderOrders(p,offered.filter(o=>o.project),m,limit,address)
+  const decisions=p.chosen.filter(o=>!o.project)
+  $('decisions').innerHTML=decisions.map(o=>'<button data-group="'+groupFor(o.id)+'">'+o.name+' · '+cashText(o.price)+' ↗</button>').join('')
+  for(const b of $('departments').querySelectorAll('[data-group]')){
+   const n=decisions.filter(o=>groupFor(o.id)===b.dataset.group).length
    b.textContent=b.dataset.group+(n?' · '+n:'')
   }
-  $('groups').hidden=intro
-  $('policy').hidden=intro||group!=='All'&&group!=='City Hall'
-  const empty=group==='Rivals'?(progress(game,save.orders).last||'Start the challenge by month '+lastChallenge(game)+'.'):group==='Business'?(t.tenant?t.tenant+' occupies your market.':t.lease?'A co-op lease is pending.':'Build and connect Market Hall to attract a tenant.'):'No additional orders in this group this month.'
-  $('groupNote').textContent=group==='All'||save.orders.length===limit?'':offered.length||group==='City Hall'?groupTips[group]:empty
-  renderOrders(p,offered,m,limit,address)
+  if(group!=='All'){
+   $('departmentTitle').textContent=group
+   $('policy').hidden=group!=='City Hall'
+   const choices=offered.filter(o=>!o.project&&groupFor(o.id)===group)
+   const empty=group==='Rivals'?(progress(game,save.orders).last||'Start the challenge by month '+lastChallenge(game)+'.'):group==='Business'?(t.tenant?t.tenant+' occupies the entire site.':t.lease?'Co-op opens in month '+t.lease+'.':market.building?'Connect your Vacant Business Space to a street to attract a tenant.':'Build Vacant Business Space to attract a tenant.'):''
+   $('groupNote').textContent=choices.length||group==='City Hall'||decisions.some(o=>groupFor(o.id)===group)?groupTips[group]:empty
+   renderOrders(p,choices,m,limit,address,group)
+  }
  }
  draw(p.reserved,p)
  storeGame()
@@ -2968,12 +3326,19 @@ function choose(id){
  else if(!chosen&&id==='challenge-C')dialog('Challenge Northgate?','<p>Put $6,000 into escrow to open their ramp for three months. Gain more of their people than they gain of yours. Northgate gets the fee on a tie or loss. A winning fee remains held in this trial. Moves stand either way.</p>','Plan challenge',change,'Cancel')
  else change()
 }
-$('planned').onclick=$('list').onclick=e=>{const button=e.target.closest('button');if(button&&!button.disabled){if(button.dataset.site)inspectFootprint(button.dataset.site);else choose(button.dataset.id)}}
+$('planned').onclick=$('list').onclick=$('otherList').onclick=$('otherPlanned').onclick=e=>{
+ const button=e.target.closest('button')
+ if(!button||button.disabled)return
+ if($('manage').open)$('manage').close()
+ if(button.dataset.site)inspectFootprint(button.dataset.site)
+ else choose(button.dataset.id)
+}
 $('undo').onclick=()=>{if(save.orders.length)choose(save.orders.at(-1))}
 $('rate').onchange=()=>{save.tax=Number($('rate').value);storeGame()}
 $('budget').onclick=()=>dialog('Budget · Month '+game.opening.turn,forecast(draft(game,save.orders))+'<p>Higher wage tax brings in more per job but can cost you households. Vacancies pay nothing. Duplexes offer lower rents and no single-home property tax.</p>','Done')
 $('reports').onclick=()=>dialog('Monthly reports',[...game.history].reverse().map(h=>'<h2>Month '+h.month+'</h2>'+report(h)).join(''),'Done')
-$('help').onclick=()=>parkGame(game)?dialog('From park to neighborhood','<p>Month 1 · Move the park for free until this month ends. Use two actions to place homes and a street in either order. Run a street between the park and homes. Any shared edge works. Each house takes one action. The three-home block builds all three together. Taxes begin the following month.</p><p>Month 2 · Use up to two actions to extend streets, finish housing or build Market Hall. Add D8 for future highway access. Utilities are automatic.</p><p>Month 3 · Three actions and wage tax controls unlock. Bid for the grocer with a connected market. Build services, duplexes and a ramp to grow beyond 12.</p><p>Reach '+practiceTarget(game,false)+' residents and a surplus at month 4. Continue to month 6 to aim for '+practiceTarget(game,true)+'. Keep enough cash for the next month’s bills before new tax receipts.</p>','Play'):dialog('Play the neighborhood','<p>Attract 36 residents and collect more recurring taxes than you spend on services and upkeep. This untimed rehearsal has four months and two optional months.</p><p>Choose up to three orders a month. Select a site on the grid. Rotate with the button or R. Use arrow keys or drag to move. Edit site changes a planned order. Review and end the month to pay once. Competitors act at the same time.</p><p>A one-month street opens at this close. A two-month project begun in month one opens at the end of month two. Buildings pay upkeep from completion, even without a street. Occupied homes start paying next month.</p><p>Build an access road and ramp for migration. Families compare taxes, shops, parks and housing. They can choose to stay. Shops compete for spending and jobs depend on sales.</p><p>One grocer picks a town after month one. The supply bid helps but a tied offer goes to a draw. A co-op is available later. The last two months are optional. Projects scheduled after month four need that extension.</p>','Play')
+$('settings').onclick=openSettings
+$('help').onclick=()=>parkGame(game)?dialog('From park to neighborhood','<p>Month 1 · Move the park for free until this month ends. Use two actions to place homes and a street in either order. Run a street between the park and homes. Any shared edge works. Each house takes one action. The three-home block builds all three together. Taxes begin the following month.</p><p>Month 2 · Use up to two actions to extend streets, finish housing or build Vacant Business Space. Add D8 for future highway access. Utilities are automatic.</p><p>Month 3 · Three actions and wage tax controls unlock. Bid for the grocer with a connected market. Build services, duplexes and a ramp to grow beyond 12.</p><p>Reach '+practiceTarget(game,false)+' residents and a surplus at month 4. Continue to month 6 to aim for '+practiceTarget(game,true)+'. Keep enough cash for the next month’s bills before new tax receipts.</p>','Play'):dialog('Play the neighborhood','<p>Attract 36 residents and collect more recurring taxes than you spend on services and upkeep. This untimed rehearsal has four months and two optional months.</p><p>Choose up to three orders a month. Select a site on the grid. Rotate with the button or R. Use arrow keys or drag to move. Edit site changes a planned order. Review and end the month to pay once. Competitors act at the same time.</p><p>A one-month street opens at this close. A two-month project begun in month one opens at the end of month two. Buildings pay upkeep from completion, even without a street. Occupied homes start paying next month.</p><p>Build an access road and ramp for migration. Families compare taxes, shops, parks and housing. They can choose to stay. Shops compete for spending and jobs depend on sales.</p><p>One grocer picks a town after month one. The supply bid helps but a tied offer goes to a draw. A co-op is available later. The last two months are optional. Projects scheduled after month four need that extension.</p>','Play')
 function resetGame(){pickLayout()}
 $('layoutName').onclick=resetGame
 $('movePark').onclick=()=>placeSite('parkSetup')
@@ -2981,7 +3346,7 @@ $('goals').onclick=showGoals
 $('reset').onclick=resetGame
 $('commit').onclick=()=>{
  if(game.finished)return resetGame()
- if(pause()){save.extended=true;render();window.scrollTo(0,0);return}
+ if(pause()){save.extended=true;view='grid';render();window.scrollTo(0,0);return}
  const p=draft(game,save.orders),m=game.opening.turn
  const details=p.chosen.map(o=>{
   const f=footprint(o.project)
@@ -3002,7 +3367,7 @@ $('commit').onclick=()=>{
   '<p>Ending this month locks all decisions. Rivals resolve together.</p>','End month '+m,()=>{
    try{
     const next=closeMonth(game,save.orders,save.tax)
-    save.plays.push({orders:save.orders,tax:save.tax,frontage:true});save.orders=[];group='All';game=next
+    save.plays.push({orders:save.orders,tax:save.tax,frontage:true,expandedHomes:true});save.orders=[];group='All';game=next;view='grid'
     render();window.scrollTo(0,0)
     if(!game.finished&&!pause())dialog('Month '+m+' settled',report(game.history.at(-1)),'Plan month '+(m+1))
    }catch(e){notice(e.message)}

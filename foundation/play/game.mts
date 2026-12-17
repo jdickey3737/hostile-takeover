@@ -16,6 +16,8 @@ import { setStart,orderKey,placedOrder,houseType,houseTypes,positionProject,appr
 import { originalPark,parkStart,parkGame,preparePark,settleApplicants,actionLimit,bidMonth,lastChallenge,gate } from './founding.mts'
 import { townEvents } from './log.mts'
 import type { TownEvent } from './log.mts'
+import { validateTuning,tuneProject } from './settings.mts'
+import type { Tuning } from './settings.mts'
 import { workPlan } from './construction.mts'
 import type { Order,Work } from './construction.mts'
 
@@ -37,9 +39,9 @@ function roll(seed:number,...keys:unknown[]){
 }
 type Trip={id:string;from:string;to:string}
 type TownState={lease?:number;work:Work[];tenant:string;tax:number;guarantee:boolean;trips:Trip[]}
-export type Game={opening:Opening;towns:TownState[];history:Summary[];finished:boolean;shortfall?:number;lastMove:Record<string,number>}
+export type Game={tuning?:Tuning;legacyCapacity?:boolean;opening:Opening;towns:TownState[];history:Summary[];finished:boolean;shortfall?:number;lastMove:Record<string,number>}
 type Summary={events:TownEvent[];month:number;residents:number;cash:number;net:number;property:number;tax:number;sales:number;operations:number;projects:number;other:number;news:string[];visits:number;orders:string[];delivered:number}
-export function startGame(seed:number,start=0):Game{
+export function startGame(seed:number,start=0,tuning?:Tuning):Game{
   const opening=roadOpening()
   const park=start===parkStart||start===originalPark
   if(!park)setStart(opening.seats[0].neighborhood!,start)
@@ -52,7 +54,27 @@ export function startGame(seed:number,start=0):Game{
     h.size=Number(h.id.slice(-1))<2?3:4
   }
   if(park)preparePark(opening,start)
-  return {opening,towns:ids.map(()=>({work:[],tenant:'',tax:9,guarantee:false,trips:[]})),history:[],finished:false,lastMove:{}}
+  const g:Game={opening,towns:ids.map(()=>({work:[],tenant:'',tax:9,guarantee:false,trips:[]})),history:[],finished:false,lastMove:{}}
+  if(tuning&&park){
+    g.tuning=validateTuning(tuning)
+    opening.balances['town-A']=g.tuning.town.cash*100
+    opening.seats[0].neighborhood!.buildings[0].servicePlaces=g.tuning.town.parkSeats
+  }
+  setHousingLimits(g)
+  return g
+}
+
+// Old saves replay each closed month with its original limits. Change only
+// available space at the rule boundary, never the size of an existing family.
+function housingLimit(g:Game,type:string){
+  return (houseType(type)?.capacity??(type==='duplex'?4:5))-(g.legacyCapacity?1:0)
+}
+export function setHousingLimits(g:Game,legacy=false){
+  g.legacyCapacity=legacy
+  for(const [i,s] of g.opening.seats.entries()){
+    const projects=[...s.neighborhood!.buildings,...s.offers.map(o=>o.project),...g.towns[i].work.map(w=>w.project)]
+    for(const b of projects)if(b?.kind==='building'&&b.homes)b.placesPerHome=(!i&&g.tuning?.[houseType(b.type)?.id??b.id]?.capacity)||housingLimit(g,b.type)
+  }
 }
 // A setup choice, validated against the whole draft and locked at the first close.
 export function movePark(input:Game,cell:number,orders:string[]){
@@ -75,8 +97,15 @@ export function options(g:Game,i=0,orders:string[]=[]):Order[]{
   function add(id:string,name:string,detail:string,cost:number,duration:number,project?:Project){
     const original=seat.offers.find(o=>o.id===id)
     if(t.work.some(w=>w.id===id))return
-    offered.push({id,actions:1,recipient:'contractor',liability:0,...original,price:cost*100,
-      months:duration,name,detail,project:project??original?.project})
+    const row=fresh?g.tuning?.[houseType(id)?.id??(id.startsWith('ramp-')?'ramp':id)]:undefined
+    const site=project??original?.project
+    const built=row?tuneProject(site,row):site
+    if(row&&built?.kind==='building'){
+      detail=(built.homes?built.homes+' units · '+built.placesPerHome+' per home':built.servicePlaces?
+        'Serves '+built.servicePlaces+' residents':'One tenant occupies the entire site')+' · $'+row.upkeep+'/mo'
+    }
+    offered.push({id,actions:1,recipient:'contractor',liability:0,...original,price:(row?.price??cost)*100,
+      months:duration,name,detail,project:built})
   }
   const has=(id:string)=>map.buildings.some(b=>b.id===id)||t.work.some(w=>w.id===id)
   const market=marketStatus(g,i)
@@ -92,24 +121,24 @@ export function options(g:Game,i=0,orders:string[]=[]):Order[]{
       for(const id of [...new Set([...ids,next])]){
         if(has(id)||!new RegExp('^'+t.id+'([2-9]|1[0-6])?$').test(id))continue
         add(id,t.name,'Up to '+t.capacity+' people · $'+t.upkeep+' monthly upkeep',t.price,1,
-          building(id,lots[lots.length-1],{lots,type:t.id,homes:1,placesPerHome:t.capacity,upkeep:t.upkeep*100}))
+          building(id,lots[lots.length-1],{lots,type:t.id,homes:1,placesPerHome:housingLimit(g,t.id),upkeep:t.upkeep*100}))
       }
     }
   }
   if(!has('infill')){
-    add('infill','Three-home block','One of each style. Up to four people each. $85 monthly upkeep.',1300,fresh?1:2,
-      building('infill',layout.infill.entrance,{lots:layout.infill.lots,type:'homes',homes:3,placesPerHome:4,upkeep:8500}))
+    add('infill','Three-home block','One of each style. Up to five people each. $85 monthly upkeep.',1300,fresh?1:2,
+      building('infill',layout.infill.entrance,{lots:layout.infill.lots,type:'homes',homes:3,placesPerHome:housingLimit(g,'homes'),upkeep:8500}))
   }
   if(fresh){
     for(const id of ['market','services']){
       if(has(id))continue
       const site=layout.buildings.find(b=>b.id===id)!
       const shop=id==='market'
-      add(id,shop?'Build Market Hall':'Build a service center',shop?'One storefront. Connect by month 2 to bid for the grocer.':'Adds room to serve 33 more residents. $75 monthly upkeep.',shop?900:800,shop?1:2,
+      add(id,shop?'Vacant Business Space':'Build a service center',shop?'One tenant occupies the entire site.':'Adds room to serve 33 more residents. $75 monthly upkeep.',shop?900:800,shop?1:2,
         building(id,site.entrance,{lots:site.lots,servicePlaces:shop?0:33,upkeep:shop?0:7500}))
     }
   }
-  if(!has('duplex'))add('duplex','Build four duplexes','Eight homes for up to three each. $200 monthly upkeep.',1800,3)
+  if(!has('duplex'))add('duplex','Build four duplexes','8 units · 4 people per unit. $200 monthly upkeep.',1800,3)
   add('street','Extend street','Tap or drag across cells. Plan multiple streets in one action.',fresh?150:700,1)
   if(!has('park'))add('park','Create a park','Attract families and outings. $170 monthly upkeep.',1900,2,
     building('park',layout.park.entrance,{lots:layout.park.lots,upkeep:17000}))
@@ -365,5 +394,6 @@ export function marketStatus(g:Game,i=0){
   const building=d.map.buildings.find(b=>b.id==='market')
   const connected=!!d.sites.find(s=>s.id==='market')?.connected
   return {building,connected,available:connected&&!t.tenant&&!t.lease,
-    status:!building?'No market':!connected?'No access':t.tenant|| (t.lease?'Co-op due M'+t.lease:'Vacant')}
+    name:t.tenant||'Vacant Business Space',
+    status:!building?'No business space':!connected?'No access':t.tenant|| (t.lease?'Co-op due M'+t.lease:'Vacant')}
 }

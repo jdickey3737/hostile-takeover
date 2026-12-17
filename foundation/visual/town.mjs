@@ -172,7 +172,7 @@ export function renderTown(view,size=1280,turn=0,dusk=false) {
   box(x+.18,y+.61,.05,.21,.66,.16,0x59713e)
   for(let i=0;i<3;i++)box(x-.37,y+.84+i*.16,.05,.22,.135,.024,stone)
  }
- function houses(x,y,w,duplex,rot,k){
+ function houses(x,y,w,duplex,rot,k,building){
   // Model each home locally, then orient the block toward its street.
   const first=triangles.length
   box(x,y,.021,w,3,.012,0x8da365)
@@ -183,16 +183,18 @@ export function renderTown(view,size=1280,turn=0,dusk=false) {
    box(x+j+.02,y+2,.04,.045,.83,.14,pale)
   }
   box(x+.02,y+2.8,.046,w-.04,.18,.02,0xe9ddbf)
-  orient(first,x,y,w,3,rot)
+  orient(first,x,y,w,3,rot,x,y,building)
  }
- function orient(first,x,y,w,h,rot,tx=x,ty=y){
-  if(!rot&&tx===x&&ty===y)return
+ function orient(first,x,y,w,h,rot,tx=x,ty=y,building=null){
+  const width=building?Math.max(...building.lots.map(i=>i%12))-tx+1:(rot%2?h:w)
+  const sx=width/(rot%2?h:w),sy=building?building.lots.length/width/(rot%2?w:h):1
+  if(!rot&&tx===x&&ty===y&&sx===1&&sy===1)return
   const points=new Set()
   for(let j=first;j<triangles.length;j++)for(const p of triangles[j].slice(0,3))points.add(p)
   for(const p of points){
    const u=p[0]+6-x,v=p[1]+6-y
-   p[0]=tx-6+(!rot?u:rot===1?h-v:rot===2?w-u:v)
-   p[1]=ty-6+(!rot?v:rot===1?u:rot===2?h-v:w-u)
+   p[0]=tx-6+sx*(!rot?u:rot===1?h-v:rot===2?w-u:v)
+   p[1]=ty-6+sy*(!rot?v:rot===1?u:rot===2?h-v:w-u)
   }
  }
  for(const b of view.buildings){
@@ -226,14 +228,14 @@ export function renderTown(view,size=1280,turn=0,dusk=false) {
      car(x+1.48,y+2.32,brass,true)
     }
    }
-   orient(first,x,y,w,h,b.rotation??0)
+   orient(first,x,y,w,h,b.rotation??0,x,y,b)
    continue
   }
-  if(b.type==='homes'||b.type==='duplex')houses(x,y,b.type==='homes'?3:4,b.type==='duplex',b.rotation??(x===0?3:y===7?2:0),y)
+  if(b.type==='homes'||b.type==='duplex')houses(x,y,b.type==='homes'?3:4,b.type==='duplex',b.rotation??(x===0?3:y===7?2:0),y,b)
  }
  const built=id=>view.buildings.find(b=>b.id===id&&!view.siteIds?.includes(id))
  function relocate(b,first,x,y,w,h){
-  orient(first,x,y,w,h,b.rotation??0,b.lots[0]%12,Math.floor(b.lots[0]/12))
+  orient(first,x,y,w,h,b.rotation??0,b.lots[0]%12,Math.floor(b.lots[0]/12),b)
  }
  const market=built('market'),services=built('services')
  if(market){
@@ -253,6 +255,7 @@ export function renderTown(view,size=1280,turn=0,dusk=false) {
   for(let j=0;j<6;j++)box(x+.68,.22+j*.38,1.1,.11,.026,.32,steel)
   for(const b of [.22,2.27])face(steel,point(x,b,1.11),point(x+.71,b,1.4),point(x+.71,b,1.11))
  }
+ if(view.tenant!==''){
  for(let i=0;i<4;i++){
   box(.29+i*.77,2.57,.075,.61,.29,.2,oak)
   box(.27+i*.77,2.55,.275,.65,.33,.04,stone)
@@ -264,8 +267,9 @@ export function renderTown(view,size=1280,turn=0,dusk=false) {
   box(x-.024,3.43,.25,.048,.048,.36,steel)
   ring(x,3.45,.61,.365,0,.095,pale,8)
  }
- tree(3.65,.56,.32,2);tree(3.62,1.7,.33,0)
  person(2.44,3.27,tile);person(2.78,3.48,ink);person(3.31,2.96,brass)
+ }
+ tree(3.65,.56,.32,2);tree(3.62,1.7,.33,0)
  relocate(market,first,0,0,4,4)
  }
  if(built('hall')){

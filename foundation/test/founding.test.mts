@@ -60,10 +60,10 @@ test('six months allow both milestones and deterministic replay after a park sta
   assert.deepEqual(play(),g)
   assert.equal(g.history[3].residents,9)
   assert.ok(g.history[3].net>0)
-  assert.equal(g.history[5].residents,29) // A three-person household also came from Fairview.
+  assert.equal(g.history[5].residents,30) // A four-person household also came from Millbrook.
   assert.ok(g.history[5].residents>=practiceTarget(g,true))
   assert.ok(g.history[4].events.some(e=>e.text.includes('(1 person) moved in')))
-  assert.ok(g.history[4].events.some(e=>e.text.includes('moved in from Fairview')))
+  assert.ok(g.history[4].events.some(e=>e.text.includes('moved in from Millbrook')))
   assert.ok(g.history[5].net>0)
   assert.ok(g.finished&&!g.shortfall)
 })
@@ -173,7 +173,7 @@ test('individual house orders rotate, house one family each and charge only thei
     assert.equal(p.live.upkeep,(upkeep+50)*100)
     const b=p.live.map.buildings.find(b=>b.id===kind)!
     assert.equal(b.lots.length,area)
-    assert.equal(b.placesPerHome,capacity)
+    assert.equal(b.placesPerHome,capacity+1)
     assert.equal(b.rotation,1)
     const next=closeMonth(g,orders,9)
     if(kind==='cottage')assert.equal(next.history[0].residents,0) // A7–B7 stops one short
