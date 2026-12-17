@@ -1121,6 +1121,70 @@ function challengeResult(c          ,turn       ,households            ) {
   return {sponsor:c.sponsor,target:c.target,start:c.start,end:c.end,fee:c.fee,gained,lost,outcome,defenderAward:outcome==='failed'?c.fee:0}
 }
 
+// A first, unwired slice of the takeover rules. Pure functions only: nothing here
+// changes ownership or reads a live game. It joins two proposals so they can be
+// tested and argued about with numbers.
+//   · The right to bid comes from dependence (docs/architecture/takeover.md).
+//   · The price is a premium over assessed value that rises with local approval
+//     (the Statehood proposal) and falls with each dependence measure held.
+//   · The loser keeps running the town as a borough and can win independence.
+// Every constant is a starting value for playtests.
+
+
+
+const takeoverThresholds={people:.10,spending:.40,work:.35}
+const closesRequired=3,measuresRequired=2
+const basePremium=150,approvalPremium=100,discountPerMeasure=25,floorPremium=110  // percent of assessed value
+const boroughShare=20          // percent of the borough's tax receipts paid to the new owner
+const noticeCloses=1,cancelFee=10,independenceCloses=3
+
+// Measures at or above their threshold. Missing evidence never counts.
+function measuresHeld(f          ){
+  return (['people','spending','work']         ).filter(k=>(f[k]?.share??-1)>=takeoverThresholds[k])
+}
+// The same rival must hold two of three measures at each of the last three closes.
+function mayBid(history            ){
+  const recent=history.slice(-closesRequired)
+  if(recent.length<closesRequired||new Set(recent.map(f=>f.origin+'>'+f.rival)).size!==1)return false
+  return recent.every(f=>measuresHeld(f).length>=measuresRequired)
+}
+// Closes of qualifying pressure so far, for the warning shown to the target.
+function pressureStreak(history            ){
+  let n=0
+  for(const f of [...history].reverse()){if(measuresHeld(f).length<measuresRequired)break;n++}
+  return n
+}
+// Price in cents. Approval is 0 to 100. A contented, independent town costs 2.5 times
+// its assessed value. A neglected town that already depends on the bidder costs far less.
+function takeoverPrice(assessed       ,approval       ,held       ){
+  if(!Number.isSafeInteger(assessed)||assessed<0||!(approval>=0&&approval<=100)||![0,1,2,3].includes(held))
+    throw new Error('Invalid takeover terms')
+  const premium=Math.max(floorPremium,basePremium+Math.round(approvalPremium*approval/100)-discountPerMeasure*held)
+  return Math.round(assessed*premium/100)
+}
+
+// The bid completes one close after it is announced, at the price as it then stands.
+// The defender's only lever in that window is approval, which raises the price.
+function settleBid(bid    ,close       ,approval       ,history            ,bidderCash       ){
+  if(close<bid.announced+noticeCloses)return {outcome:'pending'         }
+  if(!mayBid(history))return {outcome:'lapsed'         ,owed:0}          // the defender broke the dependence
+  const due=takeoverPrice(bid.assessed,approval,measuresHeld(history.at(-1) ).length)
+  if(bidderCash<due)return {outcome:'withdrawn'         ,owed:Math.round(due*cancelFee/100)}
+  return {outcome:'borough'         ,paid:due,terms:{owner:bid.bidder,manager:bid.target,share:boroughShare}}
+}
+// A borough keeps its mayor. The owner sets the wage tax and takes a share of receipts.
+function boroughReceipts(receipts       ){
+  const owner=Math.floor(receipts*boroughShare/100)
+  return {owner,manager:receipts-owner}
+}
+// Independence returns when the owner fails the dependence test for three closes
+// in a row, or when the borough buys itself back at the price that was paid.
+function wonIndependence(sinceTakeover            ,paid       ,buyback=0){
+  if(buyback>=paid)return true
+  const recent=sinceTakeover.slice(-independenceCloses)
+  return recent.length===independenceCloses&&recent.every(f=>measuresHeld(f).length<measuresRequired)
+}
+
 
 
 
@@ -2041,6 +2105,7 @@ function townEvents(before     ,after     ,plan                         ,
 
 
 
+
 const names=['Elm Heights','Millbrook','Northgate','Fairview']
 const ids=['A','B','C','D']
 const months=6
@@ -2064,6 +2129,7 @@ function roll(seed       ,...keys          ){
   n=Math.imul(n^(n>>>16),0x45d9f3b)
   return (n>>>0)/4294967296
 }
+
 
 
 
@@ -2553,6 +2619,34 @@ function closeMonth(input     ,orders         ,tax       )     {
     g.towns[winner].tenant='Grocer'
     news.unshift(names[winner]+' secured the grocer for month '+(bid+1)+'. '+(scores.filter(s=>s===scores[winner]).length>1?'A draw settled equal offers.':'The supply guarantee tipped the bid.'))
   }
+  // Revised rules report the takeover dependence test each month, in both directions.
+  // It is a readout only. No bid can be made and nothing changes hands in this rehearsal.
+  const pressure           =[]
+  if(revised(o))for(let i=1;i<ids.length;i++){
+    const t=g.towns[i]
+    const movedTo=(a       ,b       )=>moves.filter(v=>v.to.seat===ids[b]&&locals[a].some(h=>h.id===v.household))
+      .reduce((n,v)=>n+people.find(h=>h.id===v.household) .size,0)
+    t.gone=[...(t.gone??[]),movedTo(i,0)].slice(-closesRequired)
+    t.took=[...(t.took??[]),movedTo(0,i)].slice(-closesRequired)
+    const measure=(from       ,to       ,left         )=>{
+      const spent=purchases.filter(q=>locals[from].some(h=>h.account===q.buyer))
+      const total=spent.reduce((n,q)=>n+q.price,0),there=spent.filter(q=>q.destination===treasury(to)).reduce((n,q)=>n+q.price,0)
+      const lost=left.reduce((n,v)=>n+v,0),base=population[from]+lost-left.at(-1)
+      const row={origin:ids[from],rival:ids[to],people:{numerator:lost,denominator:base,share:base?lost/base:null},
+        spending:{numerator:there,denominator:total,share:total?there/total:null},work:null}
+      return {row,held:measuresHeld(row).length}
+    }
+    const on=measure(i,0,t.gone),from=measure(0,i,t.took)
+    t.pressed=on.held>=measuresRequired?(t.pressed??0)+1:0
+    t.pressing=from.held>=measuresRequired?(t.pressing??0)+1:0
+    for(const [m2,a,b,closes] of [[on,i,0,t.pressed],[from,0,i,t.pressing]]         ){
+      if(!m2.held)continue
+      pressure.push({origin:names[a],rival:names[b],people:m2.row.people.share,spending:m2.row.spending.share,held:m2.held,closes})
+      const pct=(v            )=>v===null?'no data':Math.round(v*100)+'%'
+      // Tell the player about pressure on their own town early, and about their pull on a rival once it qualifies.
+      if(m2.held>=measuresRequired||!a)news.push(names[b]+' draws '+pct(m2.row.spending.share)+' of shop spending by '+names[a]+' households and '+pct(m2.row.people.share)+' of their residents: '+m2.held+' of 3 takeover measures'+(closes?', '+closes+' of '+closesRequired+' months in a row.':'.')+' Takeovers are not enabled in this rehearsal.')
+    }
+  }
   const blocked          =[]
   const arrivals=parkGame(g)?settleApplicants(o,house(state.plans,people,moves),projects[0],news,active(0),blocked):[]
   state=apply(state,{kind:'settle',activity:{shifts,purchases},transfers,due,moves,arrivals},hash)
@@ -2564,7 +2658,7 @@ function closeMonth(input     ,orders         ,tax       )     {
   const prior=develop(input.opening.seats[0].neighborhood ,[])
   const openingResidents=locals[0].reduce((n,h)=>n+h.size,0)
   const developed=144-plans[0].live.vacantLots
-  g.history.push({supportReserve:supportReserve(input,labor),support:jobSupport(input),blocked,openingResidents,arrivals:[],departures:0,developed,added:prior.vacantLots-plans[0].live.vacantLots,
+  g.history.push({...(revised(o)?{pressure}:{}),supportReserve:supportReserve(input,labor),support:jobSupport(input),blocked,openingResidents,arrivals:[],departures:0,developed,added:prior.vacantLots-plans[0].live.vacantLots,
     completed:plans[0].finished.map(w=>w.id),jobs:labor,...monthlyCosts(plans[0]),events:[],month:m,residents:r.housing .residents,cash:r.closing.cash,net,property,tax:r.taxes.wages,
     sales:r.taxes.sales,operations,projects:r.payments.orders,other,news,visits,delivered,orders:[...orders]})
   g.opening=nextOpening(state,o.seats,hash)
