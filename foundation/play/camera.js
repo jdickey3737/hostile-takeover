@@ -3,6 +3,8 @@
 // Mouse: wheel zooms toward the pointer, drag pans, right-drag or Shift-drag rotates and tilts,
 // double-click resets. Touch: pinch zooms, two fingers move and twist, one finger rotates
 // (or pans once zoomed in).
+// Only Play-revised.html turns these on. Play.html keeps the original Rotate and Zoom buttons.
+const freeCamera=false
 const townSize=1250,tilts=[.38,.635,.9],cameraStart={turn:0,tilt:.635,zoom:1,x:0,y:0}
 const cam={...cameraStart},mapZoom={}
 let townData=null,sharpTimer=0,townFrame=0
@@ -14,9 +16,10 @@ function cameraMoved(){
 function cameraButtons(){
  const zoomed=view==='town'?cam.zoom>1.01:!!mapZoom[view]
  $('zoom').textContent=zoomed?'Zoom out':'Zoom in'
- $('resetView').hidden=!cameraMoved()
+ $('resetView').hidden=!freeCamera||!cameraMoved()
 }
 function cameraHint(){
+ if(!freeCamera)return ''
  return touchScreen()?'Pinch to zoom · swipe to rotate · two fingers to move':'Scroll to zoom · drag to move · right-drag or Shift-drag to rotate and tilt · double-click to reset'
 }
 // Draw a quick low-resolution frame while the camera moves, then a full one once it settles.
@@ -151,8 +154,8 @@ function resetCamera(){
 }
 // Called by ui.js once the page helpers exist.
 function wireCamera(){
- stageGestures($('scene'),true)
- stageGestures($('map'),false)
+ $('tilt').hidden=!freeCamera
+ if(freeCamera){stageGestures($('scene'),true);stageGestures($('map'),false)}
  $('rotate').onclick=()=>{cam.turn=Math.round(cam.turn)+1;moveCamera()}
  $('tilt').onclick=()=>{
   const next=tilts.find(t=>t>cam.tilt+.02)
@@ -160,7 +163,7 @@ function wireCamera(){
  }
  $('zoom').onclick=()=>{
   if(view==='town'){
-   if(cam.zoom>1.01){cam.zoom=1;cam.x=cam.y=0}else cam.zoom=1.8
+   if(cam.zoom>1.01){cam.zoom=1;cam.x=cam.y=0}else cam.zoom=freeCamera?1.8:1.4
    moveCamera()
   }else{
    const b=mapBase()

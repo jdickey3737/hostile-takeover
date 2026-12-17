@@ -28,6 +28,7 @@ writeFileSync(new URL('../../Play.html',import.meta.url),page)
 const swap=(text:string,from:string,to:string)=>{if(!text.includes(from))throw new Error('Missing build marker: '+from);return text.replace(from,to)}
 writeFileSync(new URL('../../Play-revised.html',import.meta.url),[
   ["const storage='elm-play-v1'","const storage='elm-play-revised-v1'"],
+  ['const freeCamera=false','const freeCamera=true'],
   ['const defaultStart=localStart','const defaultStart=townStart'],
   ['<title>Hostile Takeover · Play Elm Heights</title>','<title>Hostile Takeover · Play Elm Heights · Revised rules</title>']
 ].reduce((text,[from,to])=>swap(text,from,to),page))

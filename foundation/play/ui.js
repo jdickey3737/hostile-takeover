@@ -247,7 +247,8 @@ function towns(){
 }
 function draw(d,p){
  $('scene').hidden=view!=='town'
- for(const id of ['rotate','tilt','light'])$(id).hidden=view!=='town'
+ $('tools').hidden=view!=='town'&&!freeCamera
+ for(const id of ['rotate','tilt','light'])$(id).hidden=view!=='town'||id==='tilt'&&!freeCamera
  $('map').toggleAttribute('hidden',view==='town')
  $('stage').classList.toggle('night',dusk&&view==='town')
  $('light').textContent=dusk?'Daylight':'Dusk';cameraButtons()

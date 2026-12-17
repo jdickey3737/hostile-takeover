@@ -84,7 +84,9 @@ test('the revised page is the same build with revised rules as the default and i
   const revised=readFileSync(new URL('../../Play-revised.html',import.meta.url),'utf8')
   assert.ok(page.includes('const defaultStart=localStart')&&page.includes("const storage='elm-play-v1'"))
   assert.ok(revised.includes('const defaultStart=townStart')&&revised.includes("const storage='elm-play-revised-v1'"))
-  const same=(text:string)=>text.replace(/const storage='[^']+'/,'').replace(/const defaultStart=\w+/,'').replace(/<title>[^<]*<\/title>/,'')
+  const same=(text:string)=>text.replace(/const storage='[^']+'/,'').replace(/const defaultStart=\w+/,'').replace(/<title>[^<]*<\/title>/,'').replace(/const freeCamera=\w+/,'')
+  // Only the revised page turns on scroll zoom and the free 3D camera.
+  assert.ok(page.includes('const freeCamera=false')&&revised.includes('const freeCamera=true'))
   assert.equal(same(page),same(revised))
   const script=revised.match(/<script>[\s\S]*?<\/script>/g)!
   assert.equal(script.length,1)
