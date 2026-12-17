@@ -1,0 +1,171 @@
+// Camera controls for the stage. The 3D town redraws through renderTown's camera;
+// Grid, Activity and Region zoom by narrowing the SVG viewBox.
+// Mouse: wheel zooms toward the pointer, drag pans, right-drag or Shift-drag rotates and tilts,
+// double-click resets. Touch: pinch zooms, two fingers move and twist, one finger rotates
+// (or pans once zoomed in).
+const townSize=1250,tilts=[.38,.635,.9],cameraStart={turn:0,tilt:.635,zoom:1,x:0,y:0}
+const cam={...cameraStart},mapZoom={}
+let townData=null,sharpTimer=0,townFrame=0
+const clampTo=(n,a,b)=>Math.min(b,Math.max(a,n))
+const touchScreen=()=>matchMedia('(pointer:coarse)').matches
+function cameraMoved(){
+ return view==='town'?Object.keys(cameraStart).some(k=>Math.abs(cam[k]-cameraStart[k])>.001):!!mapZoom[view]
+}
+function cameraButtons(){
+ const zoomed=view==='town'?cam.zoom>1.01:!!mapZoom[view]
+ $('zoom').textContent=zoomed?'Zoom out':'Zoom in'
+ $('resetView').hidden=!cameraMoved()
+}
+function cameraHint(){
+ return touchScreen()?'Pinch to zoom · swipe to rotate · two fingers to move':'Scroll to zoom · drag to move · right-drag or Shift-drag to rotate and tilt · double-click to reset'
+}
+// Draw a quick low-resolution frame while the camera moves, then a full one once it settles.
+function paintTown(fast){
+ if(!townData)return
+ const k=JSON.stringify([townData,cam,dusk,fast])
+ if(cache===k)return
+ const c=$('scene'),{pixels,W,H}=renderTown(townData,fast?560:townSize,cam.turn,dusk,cam)
+ c.width=W;c.height=H;c.getContext('2d').putImageData(new ImageData(pixels,W,H),0,0)
+ cache=k
+}
+function moveCamera(){
+ cam.turn=((cam.turn%4)+4)%4
+ cam.tilt=clampTo(cam.tilt,.25,.97)
+ cam.zoom=clampTo(cam.zoom,1,4)
+ const reach=6*(1-1/cam.zoom)+1
+ cam.x=clampTo(cam.x,-reach,reach);cam.y=clampTo(cam.y,-reach,reach)
+ if(cam.zoom===1&&Math.hypot(cam.x,cam.y)<.05)cam.x=cam.y=0
+ $('scene').style.touchAction=cam.zoom>1.01?'none':'pan-y'
+ cameraButtons()
+ cancelAnimationFrame(townFrame);townFrame=requestAnimationFrame(()=>paintTown(true))
+ clearTimeout(sharpTimer);sharpTimer=setTimeout(()=>paintTown(false),180)
+}
+// Pointer position in full-size canvas pixels. The canvas is letterboxed by object-fit: contain.
+function canvasPoint(x,y){
+ const r=$('scene').getBoundingClientRect(),H=Math.round(townSize*.79)
+ const k=Math.min(r.width/townSize,r.height/H)
+ return [(x-r.left-(r.width-townSize*k)/2)/k,(y-r.top-(r.height-H*k)/2)/k]
+}
+const groundAt=(x,y)=>townGround(townSize,cam.turn,cam,...canvasPoint(x,y))
+function zoomTown(x,y,factor){
+ const before=groundAt(x,y)
+ cam.zoom=clampTo(cam.zoom*factor,1,4)
+ const after=groundAt(x,y)
+ cam.x+=before[0]-after[0];cam.y+=before[1]-after[1]
+ moveCamera()
+}
+function panTown(x0,y0,x1,y1){
+ const a=groundAt(x0,y0),b=groundAt(x1,y1)
+ cam.x+=a[0]-b[0];cam.y+=a[1]-b[1]
+}
+function orbitTown(dx,dy){
+ const r=$('scene').getBoundingClientRect()
+ cam.turn-=dx/Math.max(200,r.width)*2.5
+ cam.tilt+=dy/Math.max(200,r.height)*1.2
+}
+
+// The 2D views keep their own zoomed viewBox until reset.
+const mapBase=()=>view==='grid'?[-37,-37,640,640]:[0,0,600,600]
+function mapBox(){
+ const b=mapBase(),z=mapZoom[view]
+ return z?[z[0],z[1],b[2]/z[2],b[3]/z[2]]:b
+}
+function setMapBox(x,y,zoom){
+ const b=mapBase()
+ zoom=clampTo(zoom,1,5)
+ const w=b[2]/zoom,h=b[3]/zoom
+ x=clampTo(x,b[0],b[0]+b[2]-w);y=clampTo(y,b[1],b[1]+b[3]-h)
+ mapZoom[view]=zoom>1.01?[x,y,zoom]:null
+ $('map').setAttribute('viewBox',mapBox().join(' '))
+ $('map').style.touchAction=mapZoom[view]?'none':'pan-y'
+ cameraButtons()
+}
+function mapPoint(x,y){
+ const m=$('map').getScreenCTM()
+ return m?new DOMPoint(x,y).matrixTransform(m.inverse()):new DOMPoint(0,0)
+}
+function zoomMap(x,y,factor){
+ const [bx,by,bw]=mapBox(),p=mapPoint(x,y),zoom=(mapZoom[view]?.[2]||1)*factor
+ const k=bw/(mapBase()[2]/clampTo(zoom,1,5))
+ setMapBox(p.x-(p.x-bx)/k,p.y-(p.y-by)/k,zoom)
+}
+function panMap(x0,y0,x1,y1){
+ const z=mapZoom[view]
+ if(!z)return
+ const a=mapPoint(x0,y0),b=mapPoint(x1,y1)
+ setMapBox(z[0]+a.x-b.x,z[1]+a.y-b.y,z[2])
+}
+
+// Shared pointer handling: one pointer drags, two pointers pinch, twist and move.
+function stageGestures(el,town){
+ const points=new Map()
+ let mode=''
+ const pair=()=>{const [a,b]=[...points.values()];return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y),a:Math.atan2(b.y-a.y,b.x-a.x)}}
+ el.addEventListener('wheel',e=>{
+  e.preventDefault()
+  const lines=e.deltaMode===1?33:e.deltaMode===2?400:1
+  const factor=Math.exp(-clampTo(e.deltaY*lines,-120,120)*(e.ctrlKey?.01:.0015))
+  town?zoomTown(e.clientX,e.clientY,factor):zoomMap(e.clientX,e.clientY,factor)
+ },{passive:false})
+ el.addEventListener('contextmenu',e=>e.preventDefault())
+ el.addEventListener('dblclick',e=>{e.preventDefault();resetCamera()})
+ el.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse'&&e.button>2)return
+  points.set(e.pointerId,{x:e.clientX,y:e.clientY})
+  el.setPointerCapture(e.pointerId)
+  if(points.size===1){
+   const orbit=e.button===2||e.button===1||e.shiftKey||e.altKey
+   mode=!town?'pan':e.pointerType==='touch'?(cam.zoom>1.01?'pan':'orbit'):orbit?'orbit':'pan'
+  }else mode='pinch'
+  el.classList.add('dragging')
+  if(e.pointerType==='mouse')e.preventDefault()
+ })
+ el.addEventListener('pointermove',e=>{
+  const last=points.get(e.pointerId)
+  if(!last)return
+  const before=points.size===2?pair():null
+  const x0=last.x,y0=last.y
+  last.x=e.clientX;last.y=e.clientY
+  if(mode==='pinch'&&before){
+   const now=pair()
+   if(town){
+    zoomTown(now.x,now.y,now.d/Math.max(1,before.d))
+    panTown(before.x,before.y,now.x,now.y)
+    cam.turn-=(now.a-before.a)/(Math.PI/2)
+    moveCamera()
+   }else{zoomMap(now.x,now.y,now.d/Math.max(1,before.d));panMap(before.x,before.y,now.x,now.y)}
+  }else if(mode==='orbit'){orbitTown(e.clientX-x0,e.clientY-y0);moveCamera()}
+  else if(mode==='pan'){town?(panTown(x0,y0,e.clientX,e.clientY),moveCamera()):panMap(x0,y0,e.clientX,e.clientY)}
+ })
+ const end=e=>{
+  points.delete(e.pointerId)
+  if(points.size===1){mode=town&&cam.zoom<=1.01?'orbit':'pan'}
+  if(!points.size){mode='';el.classList.remove('dragging')}
+ }
+ el.addEventListener('pointerup',end)
+ el.addEventListener('pointercancel',end)
+}
+function resetCamera(){
+ if(view==='town'){Object.assign(cam,cameraStart);moveCamera()}
+ else setMapBox(0,0,1)
+}
+// Called by ui.js once the page helpers exist.
+function wireCamera(){
+ stageGestures($('scene'),true)
+ stageGestures($('map'),false)
+ $('rotate').onclick=()=>{cam.turn=Math.round(cam.turn)+1;moveCamera()}
+ $('tilt').onclick=()=>{
+  const next=tilts.find(t=>t>cam.tilt+.02)
+  cam.tilt=next??tilts[0];moveCamera()
+ }
+ $('zoom').onclick=()=>{
+  if(view==='town'){
+   if(cam.zoom>1.01){cam.zoom=1;cam.x=cam.y=0}else cam.zoom=1.8
+   moveCamera()
+  }else{
+   const b=mapBase()
+   mapZoom[view]?setMapBox(0,0,1):setMapBox(b[0]+b[2]/4,b[1]+b[3]/4,2)
+  }
+ }
+ $('resetView').onclick=resetCamera
+}

@@ -21,7 +21,7 @@ const map=section('const circle=(x,y,r,c)','const regions=JSON.parse')+
    }else{
 `+section('     const label={services:', ' out+=rect(217,516,365,68')+' return out\n}\n'
 const renderer=read('../visual/town.mjs').replace('export function renderTown','function renderTown')
-const source=[game,renderer,map,read('sites.js'),read('settings.js'),read('pulse.js'),read('guide.js'),read('ui.js')].join('\n').replace(/[ \t]+$/gm,'')
+const source=[game,renderer,map,read('sites.js'),read('settings.js'),read('pulse.js'),read('guide.js'),read('camera.js'),read('ui.js')].join('\n').replace(/[ \t]+$/gm,'')
 const page=read('shell.html').replace('/* GAME */',()=>source)
 writeFileSync(new URL('../../Play.html',import.meta.url),page)
 // The same game with the revised rules (central-park-4) as the default and a separate save slot.

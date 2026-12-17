@@ -7,7 +7,7 @@ const line=(a,b)=>'<div class="row"><span>'+a+'</span><b>'+b+'</b></div>'
 // Play-revised.html swaps in the revised rules and its own save slot, so both can be played side by side.
 const storage='elm-play-v1'
 const defaultStart=localStart
-let save={start:defaultStart,pay:50,seed:42,plays:[],orders:[],tax:9,extended:false},game,turn=0,dusk=false,zoom=false,view='grid',cache='',callback
+let save={start:defaultStart,pay:50,seed:42,plays:[],orders:[],tax:9,extended:false},game,dusk=false,view='grid',cache='',callback
 function recover(){
  delete $('list').dataset.month
  game=startGame(save.seed,save.start,save.tuning,!!save.pay)
@@ -246,25 +246,22 @@ function towns(){
  return rect(0,0,600,600,'#cadaC6')+cards.join('')+rect(0,275,600,44,'#3b4b53')+tag(300,297,'Regional highway')
 }
 function draw(d,p){
- $('scene').hidden=$('tools').hidden=view!=='town'
+ $('scene').hidden=view!=='town'
+ for(const id of ['rotate','tilt','light'])$(id).hidden=view!=='town'
  $('map').toggleAttribute('hidden',view==='town')
- $('art').style.transform=view==='town'&&zoom?'scale(1.4)':''
  $('stage').classList.toggle('night',dusk&&view==='town')
- $('light').textContent=dusk?'Daylight':'Dusk';$('zoom').textContent=zoom?'Zoom out':'Zoom in'
+ $('light').textContent=dusk?'Daylight':'Dusk';cameraButtons()
  for(const button of document.querySelectorAll('[data-view]'))button.setAttribute('aria-pressed',String(button.dataset.view===view))
  const projects=mapProjects(p)
  if(view==='town'){
   const siteIds=projects.filter(w=>w.project.kind==='building').map(w=>w.id)
   const data={...d.map,tenant:game.towns[0].tenant,regionalAccess:Boolean(game.opening.seats[0].neighborhood.ramp),plan:d.map.buildings.some(b=>b.id==='park')?'park':'',siteIds}
-  const k=JSON.stringify([data,turn,dusk,zoom])
-  if(cache!==k){
-   const c=$('scene'),{pixels,W,H}=renderTown(data,zoom?1700:1250,turn,dusk)
-   c.width=W;c.height=H;c.getContext('2d').putImageData(new ImageData(pixels,W,H),0,0)
-   c.setAttribute('aria-label','Elm Heights. '+siteIds.length+' sites under construction.');cache=k
-  }
+  townData=data
+  paintTown(false)
+  $('scene').setAttribute('aria-label','Elm Heights. '+siteIds.length+' sites under construction.')
  }else{
   const live=develop(game.opening.seats[0].neighborhood,[])
-  $('map').setAttribute('viewBox',view==='grid'?'-37 -37 640 640':'0 0 600 600')
+  $('map').setAttribute('viewBox',mapBox().join(' '))
   $('map').innerHTML=view==='grid'?axes()+grid(d,projects,marketText())+arrivalPins(game.history.at(-1),d.map):view==='rivals'?towns():activityMap(live.map,activityNow(game))
   $('map').setAttribute('aria-label',view==='grid'?'Reserved lots and due months. Blue dashed outlines show plans for this round.':view==='rivals'?'Population and access by town':'Occupied homes and trips from last month')
  }
@@ -413,7 +410,7 @@ function render(){
   $('rate').value=String(save.tax)
   $('rateNote').textContent=revised(game.opening)?'Higher rates leave families less to spend in shops and weaken a grocer bid.':'Higher rates can push families away.'
   $('undo').disabled=!save.orders.length
-  $('hint').textContent=view==='activity'?data.trips+' trips · Homes show residents, streets show trips.':view==='rivals'?'Last close · rivals plan at the same time.':''
+  $('hint').textContent=view==='activity'?data.trips+' trips · Homes show residents, streets show trips.':view==='rivals'?'Last close · rivals plan at the same time.':view==='town'?cameraHint():''
   const offered=options(game,0,save.orders).filter(a=>!queued(a.id))
   // A physical project owns map geometry. Civic decisions never enter the rail.
   renderOrders(p,offered.filter(o=>o.project),m,limit,address)
@@ -561,7 +558,6 @@ $('commit').onclick=()=>{
   },'Edit plan')
 }
 for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>{view=b.dataset.view;render()}
-$('rotate').onclick=()=>{turn=(turn+1)%4;render()}
 $('light').onclick=()=>{dusk=!dusk;render()}
-$('zoom').onclick=()=>{zoom=!zoom;render()}
+wireCamera()
 render()

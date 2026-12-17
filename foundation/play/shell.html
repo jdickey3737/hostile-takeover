@@ -24,7 +24,7 @@ footer button{min-height:46px}#commit{flex:1}#undo{font-size:13px}#status{font-s
 dialog{padding:20px;border:0;border-radius:15px;width:min(95vw,435px);max-height:91dvh;color:#203234}dialog::backdrop{background:#12252aca;backdrop-filter:blur(3px)}dialog h2{margin-top:0;font-size:22px}dialog p{font-size:14px}dialog .row,.ledger .row{margin:6px 0}.top{margin-top:16px}
 dialog ul{padding-left:18px;margin:10px 0}li{margin-bottom:5px;font-size:13px}.ledger{padding:10px 12px;border:1px solid #d0dacf;border-radius:10px;margin:12px 0}.ledger>.row:last-child{padding-top:6px;border-top:1px solid #c6d2ca;font-weight:700}
 select{padding:7px}#reports{font-size:13px}details{margin-top:12px}summary{font-weight:650;cursor:pointer}
-[hidden]{display:none!important}.night{background:radial-gradient(ellipse at 40% 15%,#59667a,#192634 78%)}svg text{font-family:system-ui;font-weight:700}
+#scene,#map{cursor:grab;touch-action:pan-y}#scene.dragging,#map.dragging{cursor:grabbing}[hidden]{display:none!important}.night{background:radial-gradient(ellipse at 40% 15%,#59667a,#192634 78%)}svg text{font-family:system-ui;font-weight:700}
 @media(max-width:800px){main{display:block}header{height:42px;padding:0 11px}header strong{font-size:10px}header button{padding:4px 8px;min-height:30px}figure{height:auto;position:relative;padding:48px 0 44px}canvas{max-height:36dvh}#map{width:min(97%,48dvh)}nav{top:5px}.controls{bottom:5px}nav button,.controls button{padding:6px 9px;font-size:12px;min-height:32px}aside{max-width:570px;margin:auto;padding:12px 13px 0}h1{font-size:23px}.metrics{font-size:17px;margin:6px 0;padding:5px 0}.info{margin:7px 0;padding:9px}h2{margin-top:9px}footer{position:fixed;left:0;right:0;max-width:570px;margin:auto;padding:8px 10px max(8px,env(safe-area-inset-bottom))}aside{padding-bottom:82px}footer button{padding:5px 8px}#status{max-width:98px;font-size:11px}}
 #groups{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:10px 0}
 #groups button{font-size:13px;padding:5px 2px;min-height:39px}
@@ -451,7 +451,7 @@ details.rules{margin:8px 0;font-size:13px}details.rules summary{cursor:pointer;c
 <figure id="stage">
 <nav aria-label="View"><button data-view="town">3D town</button><button data-view="grid">Grid</button><button data-view="activity">Activity</button><button data-view="rivals">Region</button></nav>
 <div id="art"><canvas role="img" id="scene"></canvas><svg hidden viewBox="0 0 600 600" id="map" role="img"></svg></div>
-<div class="controls" id="tools"><button id="rotate">↻ Rotate</button><button id="light">Dusk</button><button id="zoom">Zoom in</button></div>
+<div class="controls" id="tools"><button id="rotate">↻ Rotate</button><button id="tilt">Tilt</button><button id="light">Dusk</button><button id="zoom">Zoom in</button><button id="resetView" hidden>Reset view</button></div>
 </figure>
 <button id="pulse" aria-haspopup="dialog" hidden></button>
 <div id="updates">
