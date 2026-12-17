@@ -285,11 +285,12 @@ function render(){
  $('layoutName').textContent=fresh?'Central Park':starts[save.start??0].name+' · New game'
  $('month').textContent=end?(short?'Game over · Month '+h.month:pause()?'Month 4 · checkpoint':'Rehearsal complete'):'Month '+m+' of '+(save.extended?6:4)+' · Planning'
  const net=h??monthlyEstimate(game,p,save.tax)
- $('numbers').innerHTML=[['Cash',cashText(game.opening.balances['town-A'])],['Residents',residents+'/'+target]].map(([k,v])=>'<span>'+v+'<small>'+k+'</small></span>').join('')+
+ const built=develop(game.opening.seats[0].neighborhood,[])
+ $('numbers').innerHTML='<span>'+cashText(game.opening.balances['town-A'])+'<small>Cash</small></span>'+
+  '<span title="Current residents / maximum residents in completed homes with street access">'+residents+'/'+built.housingPlaces+'<small>Residents / Capacity</small></span>'+
   '<button id="monthlyNet" aria-haspopup="dialog" title="View monthly income and expenses">'+cashText(net.net)+'<small>Monthly net · '+(h?'M'+h.month:'est.')+' ↗</small></button>'
  $('monthlyNet').onclick=()=>openBudget(true)
  housingSummary(data)
- const built=develop(game.opening.seats[0].neighborhood,[])
  const vacant=built.homes-data.occupied
  const goal='<b>Reach '+target+' residents and a monthly surplus.</b>'
  const capacity=built.servicePlaces
