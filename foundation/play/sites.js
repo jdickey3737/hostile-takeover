@@ -54,10 +54,10 @@ function placeSite(id){
  let pinned=!!original
  function pin(){
   pinned=true
-  $('siteHint').textContent='Site pinned. Click or tap another cell, or drag to move.'
+  $('siteHint').textContent=matchMedia('(pointer:coarse)').matches?'Placed. Tap another cell or drag to move.':'Site pinned. Click or tap another cell, or drag to move.'
  }
  if(pinned)pin()
- else $('siteHint').textContent='Move the mouse to preview. Click or tap to pin.'
+ else $('siteHint').textContent=matchMedia('(pointer:coarse)').matches?'Tap a cell to place it. Tap another cell or drag to move.':'Move the mouse to preview. Click or tap to pin.'
  function update(x,y,r){
   const width=r%2?h:w,height=r%2?w:h
   const next=Math.max(0,Math.min(12-width,x))+12*Math.max(0,Math.min(12-height,y))
@@ -130,7 +130,7 @@ function placeSite(id){
 
 function pickLayout(){
  dialog('Start at Central Park?','<p>Start with a 3×3 park, $9,000 and no buildings or residents. This replaces your current town and orders.</p>','Start new game',()=>{
-  save={tuning:save.tuning,returnTo:save.returnTo,start:localStart,pay:50,seed:Math.floor(Math.random()*999999),plays:[],orders:[],tax:9,extended:false}
+  save={tuning:save.tuning,returnTo:save.returnTo,start:defaultStart,pay:50,seed:Math.floor(Math.random()*999999),plays:[],orders:[],tax:9,extended:false}
   readError=false;group='All';view='grid';turn=0;dusk=false;zoom=false;recover();render();window.scrollTo(0,0)
  },'Keep town')
 }
@@ -140,19 +140,21 @@ function showGoals(){
  const item=(met,title,value)=>line((met?'✓ ':'○ ')+title,value)
  const deadline=lastChallenge(game),target=practiceTarget(game,save.extended)
  const goal=item(a.residents>=target,'Residents',a.residents+' / '+target)+
-  item(a.qualifying>0,a.net===a.qualifying?'Monthly net above $0':'Net after support reserve',a.qualifying===undefined?'After month 1':cashText(a.qualifying))
+  item(a.qualifying>0,a.net===a.qualifying?'Monthly net above $0':'Net after support reserve',a.qualifying===undefined?'After month 1':cashText(a.qualifying))+
+  (cashGoal(game)&&save.extended?item(reserveCash(game)>=cashGoal(game),'Cash reserve at month 6 · '+cashText(cashGoal(game)),cashText(reserveCash(game))+((game.towns[0].debt??0)?' after '+cashText(game.towns[0].debt)+' owed':'')):'')
  const status=a.attempted?a.last:a.planned?'In your plan. Review the month to commit.':
    m>deadline||game.finished?'Window closed. Start by month '+deadline+'.':a.ready?'Ready. Choose Rivals to issue the challenge.':
-   m<deadline?'Connect the approach and order a ramp by month '+(deadline-1)+'. Keep $6,000 free.':'Last chance this month. The ramp must open by this close.'
+   m<deadline?'Connect the approach and order a ramp by month '+(deadline-1)+'. Keep '+cashText(challengeFee(game)*100)+' free.':'Last chance this month. The ramp must open by this close.'
  const rules=a.attempted||m>deadline||game.finished?'':'<div class="ledger">'+
   item(m<=deadline,'Start by month '+deadline,'Month '+m)+item(a.access,'Access road',a.access?'Built or planned':'Needed')+
   item(a.ramp,'Ramp by this close',a.due?'Opens M'+a.due:a.ramp?'Open':'Needed')+
-  item(a.free>=600000,'$6,000 after bills',cashText(a.free))+
+  item(a.free>=challengeFee(game)*100,cashText(challengeFee(game)*100)+' after bills',cashText(a.free))+
   item(a.actions>0,'One action',a.actions+' available')+'</div>'
  dialog('Goals & requirements','<h2>Neighborhood · Practice goal</h2><p>Meet both at '+(parkGame(game)&&!save.extended?'month 4. Continue to month 6 for a '+practiceTarget(game,true)+'-resident goal.':save.extended?'month 6.':'month 4 or month 6.')+'</p><div class="ledger">'+goal+'</div>'+
   (localRules(game.opening)?'<h2>Growth options</h2><p>Individual homes can fill without highway access. '+routeText()+' Vacant Business Space needs a tenant. Bid in M3 or lease to a co-op from M4.</p><p>Start duplexes by M4 and the service center or ramp by M5. Arrivals pay taxes the following month. Two months above 50% unemployment trigger job support. In M6, subtract any increase in next month’s support from your final surplus.</p>':'')+
+  (revised(game.opening)?'<h2>Final standing</h2><p>Month 6 also ranks the town. Each level needs the cash reserve.</p><div class="ledger">'+standings.slice(1).map((s,i)=>line((i+1)+' · '+s.name,s.residents+' residents · '+(s.net>1?cashText(s.net)+' net':'a surplus')+(i===2?' · no bank debt':''))).join('')+'</div>':'')+
   '<h2>Challenge Northgate</h2><p>'+status+'</p>'+rules+
-  '<p>Over three months, attract more of their residents than they attract of yours. Northgate keeps $6,000 on a loss or tie. A win leaves the fee held in this trial. Moves stand.</p>'+
+  '<p>Over three months, attract more of their residents than they attract of yours. Northgate keeps '+cashText(challengeFee(game)*100)+' on a loss or tie. A win leaves the fee held in this trial. Moves stand.</p>'+
   '<details><summary>Future promotion · Village</summary><p>Proposed targets from the earlier Ward prototype. Promotion is not awarded in this trial. Only finished, connected sites count here.</p>'+
   '<div class="ledger">'+item(a.sites>=7,'Developed sites',a.sites+' / 7')+item(a.residents>=36,'Residents',a.residents+' / 36')+
   item(a.coverage>=85,'Service coverage',a.coverage+'% / 85%')+item(a.cash>=100,'At least $1 cash',cashText(a.cash))+
@@ -323,12 +325,13 @@ function renderOrders(plan,offered,m,limit,address,department=null){
   const upkeep=project?.kind==='building'?project.upkeep:0
   const benefits={
    street:'Street access',connect:'Ramp access',market:'1 tenant',park:'Attracts families',
-   guarantee:'Stronger grocer bid',coop:localRules(game.opening)?'Up to 10 jobs':'Up to 4 jobs',cool:'Heat relief','challenge-C':'Compete for residents'
+   guarantee:'Stronger grocer bid',coop:localRules(game.opening)?'Up to 10 jobs':'Up to 4 jobs',cool:'Heat relief',expand:'Serves 33 more','challenge-C':'Compete for residents'
   }
-  let benefit=benefits[a.id]??'Two-way travel'
+  let benefit=benefits[a.id]??(a.id.startsWith('clear-')?'Frees the land':'Two-way travel')
   if(project?.homes){
    const total=project.homes*project.placesPerHome
-   benefit=total+' people'+(project.homes>1?'<small>'+project.homes+' × '+project.placesPerHome+'</small>':'')
+   benefit=revised(game.opening)?(houseType(a.id)?houseType(a.id).household+' people<small>1 family</small>':a.id==='infill'?'9–10 people<small>3 families</small>':'19–20 people<small>8 families</small>'):
+    total+' people'+(project.homes>1?'<small>'+project.homes+' × '+project.placesPerHome+'</small>':'')
   }else if(project?.servicePlaces)benefit='Serves '+project.servicePlaces
   const price=cashText(a.price)+(street?' / cell':'')
   const ongoing=department?(a.liability?cashText(a.liability)+' held':a.challenge?'Escrow':'One-time'):cashText(upkeep)+'/mo'
@@ -339,7 +342,7 @@ function renderOrders(plan,offered,m,limit,address,department=null){
    (department?'':'<span class="size">'+size+'</span>')+
    '<span>'+benefit+'</span><span class="cost"><b>'+price+'</b><small>'+ongoing+'</small></span>'+
    '<span class="duration">'+time+'</span>'+
-   (why||note?'<small class="rowNote">'+(why||note)+'</small>':'')+'</button>'
+   (why||a.needs||note?'<small class="rowNote">'+(why||(a.needs?'Needs · '+a.needs:note))+'</small>':'')+'</button>'
  }
  if(department){
   list.innerHTML=offered.length?comparison(offered):''

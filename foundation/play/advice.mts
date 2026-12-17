@@ -1,6 +1,8 @@
 import type { Game,draft } from './game.mts'
 import type { Barrier } from './founding.mts'
-import { localRules,settleApplicants,parkGame } from './founding.mts'
+import type { Development } from '../core/neighborhood.mts'
+import { localRules,revised,settleApplicants,parkGame } from './founding.mts'
+import { houseType } from './placement.mts'
 
 // Read the same application queue as settlement. A forecast never decides a rival move,
 // merchant bid or shopping outcome, and never turns empty beds into applications.
@@ -19,6 +21,18 @@ export function housingOutlook(g:Game,p:ReturnType<typeof draft>){
   const waiting=blocked.filter(b=>vacancy(b.building))
   const service=waiting.filter(b=>b.reason==='services').sort((a,b)=>a.size-b.size)[0]
 
+  // Revised rules count a home as full once a family lives there. Spare beds are not openings.
+  const open=d.map.buildings.reduce((n,b)=>n+(b.homes-occupied.filter(h=>h.home.building===b.id).length)*
+    (houseType(b.type)?.household??b.placesPerHome),0)
   return {people,incoming,waiting,service,finish,tenant,room:d.servicePlaces-people-incoming,
-    local:localRules(g.opening),capacity:Math.min(d.housingPlaces,d.servicePlaces)}
+    local:localRules(g.opening),capacity:Math.min(revised(g.opening)?people+incoming+open:d.housingPlaces,d.servicePlaces)}
+}
+
+// People the connected homes hold when each is home to one family.
+export function homePlaces(g:Game,d:Development){
+  const here=g.opening.households!.filter(h=>h.home.seat==='A')
+  return d.map.buildings.filter(b=>b.homes&&d.sites.some(s=>s.id===b.id&&s.connected)).reduce((n,b)=>{
+    const living=here.filter(h=>h.home.building===b.id)
+    return n+living.reduce((sum,h)=>sum+h.size,0)+(b.homes-living.length)*(houseType(b.type)?.household??b.placesPerHome)
+  },0)
 }

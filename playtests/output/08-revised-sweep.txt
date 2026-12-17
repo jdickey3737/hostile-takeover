@@ -1,0 +1,48 @@
+idle tax6 pay50          cp4  0 win  0 +reserve  0 early  0 res 9.5 cash  6199 net  -104 [-107,-100] standing 60/0/0/0 debt 0 
+idle tax6 pay80          cp4  0 win  0 +reserve  0 early  0 res 9.5 cash  6029 net  -132 [-135,-128] standing 60/0/0/0 debt 0 
+idle tax9 pay50          cp4  0 win  0 +reserve  0 early  0 res 9.5 cash  6205 net  -102 [-106,-99] standing 60/0/0/0 debt 0 
+idle tax9 pay80          cp4  0 win  0 +reserve  0 early  0 res 9.5 cash  6039 net  -129 [-133,-126] standing 60/0/0/0 debt 0 
+idle tax12 pay50         cp4  0 win  0 +reserve  0 early  0 res 9.5 cash  6211 net  -101 [-104,-97] standing 60/0/0/0 debt 0 
+idle tax12 pay80         cp4  0 win  0 +reserve  0 early  0 res 9.5 cash  6048 net  -127 [-130,-123] standing 60/0/0/0 debt 0 
+shop tax6 pay50          cp4  0 win 60 +reserve 60 early  0 res 29.2 cash  2254 net   252 [248,255] standing 0/60/0/0 debt 0 
+shop tax6 pay80          cp4  0 win 60 +reserve 60 early  0 res 29.2 cash  2071 net   221 [217,224] standing 0/60/0/0 debt 0 
+shop tax9 pay50          cp4 30 win 60 +reserve 60 early  0 res 29.2 cash  2297 net   258 [256,260] standing 0/60/0/0 debt 0 
+shop tax9 pay80          cp4  0 win 60 +reserve 60 early  0 res 29.2 cash  2120 net   229 [226,230] standing 0/60/0/0 debt 0 
+shop tax12 pay50         cp4 60 win 60 +reserve 60 early  0 res 29.2 cash  2278 net   206 [199,218] standing 0/60/0/0 debt 0 
+shop tax12 pay80         cp4  0 win 60 +reserve 60 early  0 res 29.2 cash  2111 net   178 [172,190] standing 0/60/0/0 debt 0 
+regional tax6 pay50      cp4 60 win 60 +reserve 60 early  0 res 30.6 cash  1318 net   400 [243,567] standing 0/51/9/0 debt 0 
+regional tax6 pay80      cp4 60 win 60 +reserve 60 early  0 res 30.6 cash  1280 net   488 [336,657] standing 0/48/12/0 debt 30 
+regional tax9 pay50      cp4 60 win 60 +reserve 60 early  0 res 30.6 cash  1502 net   500 [345,657] standing 0/48/12/0 debt 0 
+regional tax9 pay80      cp4 60 win 60 +reserve 60 early  0 res 30.6 cash  1442 net   588 [439,747] standing 0/48/12/0 debt 4 
+regional tax12 pay50     cp4 60 win 60 +reserve 60 early  0 res 30.6 cash  1673 net   589 [427,736] standing 0/48/12/0 debt 0 
+regional tax12 pay80     cp4 60 win 60 +reserve 60 early  0 res 30.6 cash  1613 net   678 [521,826] standing 0/48/12/0 debt 0 
+homes tax6 pay50         cp4  0 win  0 +reserve  0 early  0 res 29.5 cash  1781 net   -57 [-59,-54] standing 60/0/0/0 debt 0 
+homes tax6 pay80         cp4  0 win  0 +reserve  0 early  0 res 29.5 cash  1600 net   -88 [-90,-85] standing 60/0/0/0 debt 0 
+homes tax9 pay50         cp4  0 win  0 +reserve  0 early  0 res 29.5 cash  1820 net   -54 [-56,-51] standing 60/0/0/0 debt 0 
+homes tax9 pay80         cp4  0 win  0 +reserve  0 early  0 res 29.5 cash  1644 net   -83 [-86,-81] standing 60/0/0/0 debt 0 
+homes tax12 pay50        cp4  0 win  0 +reserve  0 early  0 res 29.5 cash  1859 net   -51 [-53,-48] standing 60/0/0/0 debt 0 
+homes tax12 pay80        cp4  0 win  0 +reserve  0 early  0 res 29.5 cash  1688 net   -78 [-81,-76] standing 60/0/0/0 debt 0 
+cottages tax6 pay50      cp4 60 win  0 +reserve  0 early  0 res 12.0 cash  5417 net  -236 [-236,-236] standing 60/0/0/0 debt 0 60x M4 cottage8: These sites overlap. ; 60x M4 cottage9: These sites overlap.
+cottages tax6 pay80      cp4 60 win  0 +reserve  0 early  0 res 12.0 cash  5244 net  -264 [-264,-264] standing 60/0/0/0 debt 0 60x M4 cottage8: These sites overlap. ; 60x M4 cottage9: These sites overlap.
+cottages tax9 pay50      cp4 60 win  0 +reserve  0 early  0 res 12.0 cash  5435 net  -235 [-235,-235] standing 60/0/0/0 debt 0 60x M4 cottage8: These sites overlap. ; 60x M4 cottage9: These sites overlap.
+cottages tax9 pay80      cp4 60 win  0 +reserve  0 early  0 res 12.0 cash  5266 net  -262 [-262,-262] standing 60/0/0/0 debt 0 60x M4 cottage8: These sites overlap. ; 60x M4 cottage9: These sites overlap.
+cottages tax12 pay50     cp4 60 win  0 +reserve  0 early  0 res 12.0 cash  5453 net  -233 [-233,-233] standing 60/0/0/0 debt 0 60x M4 cottage8: These sites overlap. ; 60x M4 cottage9: These sites overlap.
+cottages tax12 pay80     cp4 60 win  0 +reserve  0 early  0 res 12.0 cash  5287 net  -259 [-259,-259] standing 60/0/0/0 debt 0 60x M4 cottage8: These sites overlap. ; 60x M4 cottage9: These sites overlap.
+grocer tax6 pay50        cp4 60 win 60 +reserve 60 early  0 res 29.2 cash  5318 net   249 [240,255] standing 0/60/0/0 debt 0 
+grocer tax6 pay80        cp4 60 win 60 +reserve 60 early  0 res 29.2 cash  5132 net   218 [211,224] standing 0/60/0/0 debt 0 
+grocer tax9 pay50        cp4 47 win 30 +reserve 30 early  0 res 19.3 cash  2867 net    15 [-231,260] standing 30/30/0/0 debt 0 
+grocer tax9 pay80        cp4 30 win 30 +reserve 30 early  0 res 19.3 cash  2749 net   -15 [-261,230] standing 30/30/0/0 debt 30 
+grocer tax12 pay50       cp4 60 win  0 +reserve  0 early  0 res 9.5 cash   409 net  -226 [-228,-223] standing 60/0/0/0 debt 0 
+grocer tax12 pay80       cp4  0 win  0 +reserve  0 early  0 res 9.5 cash   327 net  -253 [-256,-251] standing 60/0/0/0 debt 60 
+shop+home tax6 pay50     cp4  0 win 60 +reserve 60 early  0 res 33.2 cash  1736 net   352 [347,355] standing 0/0/60/0 debt 0 
+shop+home tax6 pay80     cp4  0 win 60 +reserve 60 early  0 res 33.2 cash  1553 net   320 [316,323] standing 0/0/60/0 debt 0 
+shop+home tax9 pay50     cp4 30 win 60 +reserve 60 early  0 res 33.2 cash  1766 net   352 [349,354] standing 0/0/60/0 debt 0 
+shop+home tax9 pay80     cp4  0 win 60 +reserve 60 early  0 res 33.2 cash  1587 net   322 [320,324] standing 0/0/60/0 debt 0 
+shop+home tax12 pay50    cp4 60 win 60 +reserve 60 early  0 res 33.2 cash  1746 net   311 [304,323] standing 0/0/60/0 debt 0 
+shop+home tax12 pay80    cp4  0 win 60 +reserve 60 early  0 res 33.2 cash  1572 net   283 [276,295] standing 0/60/0/0 debt 0 
+grocer+grow tax6 pay50   cp4 60 win 60 +reserve 60 early  0 res 33.2 cash  4150 net   300 [293,305] standing 0/20/40/0 debt 0 60x M5 street: Road overlaps a building ; 60x M6 threestory2: Lot unavailable
+grocer+grow tax6 pay80   cp4 60 win 60 +reserve 60 early  0 res 33.2 cash  3968 net   273 [267,278] standing 0/60/0/0 debt 0 60x M5 street: Road overlaps a building ; 60x M6 threestory2: Lot unavailable
+grocer+grow tax9 pay50   cp4 47 win 30 +reserve 30 early  0 res 21.3 cash  2277 net    37 [-231,304] standing 30/6/24/0 debt 0 60x M5 street: Road overlaps a building ; 60x M6 threestory2: Lot unavailable
+grocer+grow tax9 pay80   cp4 30 win 30 +reserve 30 early  0 res 21.3 cash  2160 net    10 [-261,279] standing 30/30/0/0 debt 30 60x M5 street: Road overlaps a building ; 60x M6 threestory2: Lot unavailable
+grocer+grow tax12 pay50  cp4 60 win  0 +reserve  0 early  0 res 9.5 cash   409 net  -226 [-228,-223] standing 60/0/0/0 debt 0 30x M5 expand: Keep enough cash for bills and guarantees. Short by $323.50. ; 30x M5 threestory: Keep enough cash for bi
+grocer+grow tax12 pay80  cp4  0 win  0 +reserve  0 early  0 res 9.5 cash   327 net  -253 [-256,-251] standing 60/0/0/0 debt 60 30x M5 expand: Keep enough cash for bills and guarantees. Short by $470.00. ; 30x M5 threestory: Keep enough cash for bi

@@ -24,7 +24,7 @@ footer button{min-height:46px}#commit{flex:1}#undo{font-size:13px}#status{font-s
 dialog{padding:20px;border:0;border-radius:15px;width:min(95vw,435px);max-height:91dvh;color:#203234}dialog::backdrop{background:#12252aca;backdrop-filter:blur(3px)}dialog h2{margin-top:0;font-size:22px}dialog p{font-size:14px}dialog .row,.ledger .row{margin:6px 0}.top{margin-top:16px}
 dialog ul{padding-left:18px;margin:10px 0}li{margin-bottom:5px;font-size:13px}.ledger{padding:10px 12px;border:1px solid #d0dacf;border-radius:10px;margin:12px 0}.ledger>.row:last-child{padding-top:6px;border-top:1px solid #c6d2ca;font-weight:700}
 select{padding:7px}#reports{font-size:13px}details{margin-top:12px}summary{font-weight:650;cursor:pointer}
-[hidden]{display:none!important}.night{background:radial-gradient(ellipse at 40% 15%,#59667a,#192634 78%)}svg text{font-family:system-ui;font-weight:700}
+#scene,#map{cursor:grab;touch-action:pan-y}#scene.dragging,#map.dragging{cursor:grabbing}[hidden]{display:none!important}.night{background:radial-gradient(ellipse at 40% 15%,#59667a,#192634 78%)}svg text{font-family:system-ui;font-weight:700}
 @media(max-width:800px){main{display:block}header{height:42px;padding:0 11px}header strong{font-size:10px}header button{padding:4px 8px;min-height:30px}figure{height:auto;position:relative;padding:48px 0 44px}canvas{max-height:36dvh}#map{width:min(97%,48dvh)}nav{top:5px}.controls{bottom:5px}nav button,.controls button{padding:6px 9px;font-size:12px;min-height:32px}aside{max-width:570px;margin:auto;padding:12px 13px 0}h1{font-size:23px}.metrics{font-size:17px;margin:6px 0;padding:5px 0}.info{margin:7px 0;padding:9px}h2{margin-top:9px}footer{position:fixed;left:0;right:0;max-width:570px;margin:auto;padding:8px 10px max(8px,env(safe-area-inset-bottom))}aside{padding-bottom:82px}footer button{padding:5px 8px}#status{max-width:98px;font-size:11px}}
 #groups{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:10px 0}
 #groups button{font-size:13px;padding:5px 2px;min-height:39px}
@@ -101,6 +101,9 @@ body{display:flex;height:100dvh;flex-direction:column}
 figure{position:relative;min-height:260px;flex:1;top:auto;height:auto;container-type:size}
 #art{position:absolute;inset:56px 0;align-content:center}
 canvas{max-height:calc(100cqh - 112px)}
+/* The free camera (revised page) lets the 3D town fill the stage behind the view and camera bars. */
+#stage.fill #art{inset:0}#stage.fill canvas{width:100%;height:100%;max-height:none;object-fit:fill;filter:none}#stage.fill #map{width:100%;height:100%;max-height:none;margin:0;border-radius:0;box-shadow:none}
+@media(max-width:800px){#stage.fill{height:clamp(320px,56dvh,560px)}}
 #map{width:min(95%,calc(100cqh - 72px));max-height:calc(100cqh - 72px);margin-top:40px}
 #updates{background:white;padding:8px 18px;max-height:29%;overflow:auto}
 #updates .info,#updates p{margin:0}
@@ -393,7 +396,7 @@ footer{position:relative;margin:0;max-width:none;width:100%;background:#fff;padd
  #numbers small{font-size:10px}
  #monthlyNet{padding-inline:0}
 }
-#tenantOffer{color:#12534a;background:#ebf7ef;min-height:44px;font-size:13px}
+#tenantOffer{color:#12534a;background:#ebf7ef;min-height:44px;font-size:13px}.civicOffer{color:#12534a;background:#ebf7ef;min-height:44px;font-size:13px}
 @media(max-width:800px){
  #map{max-height:calc(100cqh - 64px);width:min(97%,calc(100cqh - 64px));margin-top:54px}
  #pulse .pulse>div{display:flex;flex-direction:column}
@@ -435,6 +438,8 @@ footer{position:relative;margin:0;max-width:none;width:100%;background:#fff;padd
 @media(max-width:440px){
  .placing .top:has(#cancelOrder:not([hidden])) button{flex:1 1 auto;min-height:44px}
 }
+@media(pointer:coarse){header button,#movePark,#departments button,#budget,#reports{min-height:44px}}
+details.rules{margin:8px 0;font-size:13px}details.rules summary{cursor:pointer;color:#12534a;min-height:32px}
 </style>
 <header><strong>HOSTILE TAKEOVER</strong>
 <div id="departments" role="group" aria-label="Town management">
@@ -449,7 +454,7 @@ footer{position:relative;margin:0;max-width:none;width:100%;background:#fff;padd
 <figure id="stage">
 <nav aria-label="View"><button data-view="town">3D town</button><button data-view="grid">Grid</button><button data-view="activity">Activity</button><button data-view="rivals">Region</button></nav>
 <div id="art"><canvas role="img" id="scene"></canvas><svg hidden viewBox="0 0 600 600" id="map" role="img"></svg></div>
-<div class="controls" id="tools"><button id="rotate">↻ Rotate</button><button id="light">Dusk</button><button id="zoom">Zoom in</button></div>
+<div class="controls" id="tools"><button id="rotate">↻ Rotate</button><button id="tilt">Tilt</button><button id="light">Dusk</button><button id="zoom">Zoom in</button><button id="resetView" hidden>Reset view</button></div>
 </figure>
 <button id="pulse" aria-haspopup="dialog" hidden></button>
 <div id="updates">
@@ -471,7 +476,7 @@ footer{position:relative;margin:0;max-width:none;width:100%;background:#fff;padd
 <dialog id="manage" aria-labelledby="departmentTitle">
 <div class="line"><h2 id="departmentTitle"></h2><button id="doneManaging">Done</button></div>
 <p id="groupNote"></p>
-<div id="policy" class="line"><label for="rate"><b>Resident wage tax</b><small>Higher rates can push families away.</small></label><select id="rate"><option value="6">6%</option><option value="9">9%</option><option value="12">12%</option></select></div>
+<div id="policy" class="line"><label for="rate"><b>Resident wage tax</b><small><span id="rateNote">Higher rates can push families away.</span></small></label><select id="rate"><option value="6">6%</option><option value="9">9%</option><option value="12">12%</option></select></div>
 <div id="otherPlanned"></div><div id="otherList"></div></dialog>
 <dialog id="modal" aria-labelledby="title"><h2 id="title"></h2><div id="body"></div><div class="top"><button id="back">Back</button><button id="cancelOrder" hidden>Cancel plan</button><button class="main" id="accept">OK</button></div></dialog>
 <script>

@@ -1,8 +1,48 @@
 // A small orthographic triangle renderer. Two depth passes keep the scene
 // independent of drawing order and let the sun cast shadows across parcels.
-export function renderTown(view,size=1280,turn=0,dusk=false) {
- const W=size,H=Math.round(size*.79),S=W/17.8
- const sunSize=1152
+// The scene and its sun shadows depend only on the town, so a camera move
+// reuses them and only redraws the view. camera: {tilt,zoom,x,y}; turn may be fractional.
+let townScene={key:''}
+export function renderTown(view,size=1280,turn=0,dusk=false,camera={}) {
+ const key=JSON.stringify(view)+dusk
+ if(townScene.key!==key)townScene={key,...townGeometry(view,dusk)}
+ return townView(townScene,size,turn,dusk,camera)
+}
+const townSunSize=1152
+const townSun=p=>[(.8*p[0]+.6*p[1])*61+576,(-.48*p[0]+.64*p[1]-.6*p[2])*61+576,
+  -.36*p[0]+.48*p[1]+.8*p[2]]
+function townFill(a,b,c,Z,w,h,colors,lights,col,light){
+ const x0=Math.max(0,Math.ceil(Math.min(a[0],b[0],c[0]))),x1=Math.min(w-1,Math.max(a[0],b[0],c[0]))
+ const y0=Math.max(0,Math.ceil(Math.min(a[1],b[1],c[1]))),y1=Math.min(h-1,Math.max(a[1],b[1],c[1]))
+ const bx=b[0]-a[0],by=b[1]-a[1],cx=c[0]-a[0],cy=c[1]-a[1],det=bx*cy-by*cx
+ if(Math.abs(det)<1e-6)return
+ for(let y=y0;y<=y1;y++){
+  for(let x=x0,i=y*w+x;x<=x1;x++,i++){
+   const u=((x-a[0])*cy-(y-a[1])*cx)/det,v=((y-a[1])*bx-(x-a[0])*by)/det
+   if(u<-.00001||v<-.00001||u+v>1.00001)continue
+   const z=a[2]+u*(b[2]-a[2])+v*(c[2]-a[2])
+   if(z<=Z[i])continue
+   Z[i]=z
+   if(col){colors[i]=col;lights[i]=light}
+  }
+ }
+}
+// Camera scale and centre shared by the renderer and the pointer controls.
+// camera.aspect (height/width) lets the picture match the space it fills;
+// camera.room is the share of that height left clear of overlaid controls.
+function townCamera(size,turn=0,camera={}){
+ const W=size,H=Math.round(size*(camera.aspect||.79)),angle=.68+turn*Math.PI/2
+ const sv=Math.min(.97,Math.max(.2,camera.tilt??.635)),cv=Math.sqrt(1-sv*sv)
+ const S=Math.min(W,H*(camera.room||1)/.79)/17.8*Math.min(1,13.4/(16.97*sv+2*cv))*(camera.zoom||1)
+ return {W,H,S,ct:Math.cos(angle),st:Math.sin(angle),sv,cv,tx:camera.x||0,ty:camera.y||0}
+}
+// The ground point under a canvas pixel, in the renderer's centred coordinates.
+function townGround(size,turn,camera,x,y){
+ const {W,H,S,ct,st,sv,tx,ty}=townCamera(size,turn,camera)
+ const u=(x-W/2)/S,d=(y-H*.49)/S/sv
+ return [ct*u+st*d+tx,-st*u+ct*d+ty]
+}
+function townGeometry(view,dusk){
  const triangles=[]
  const cos=Math.cos,sin=Math.sin,pi=Math.PI
  let seed=43
@@ -350,45 +390,28 @@ export function renderTown(view,size=1280,turn=0,dusk=false) {
   box(3,11.1,.87,1,.09,.4,0x157464)
   for(const j of [0,1]){box(3.14+j*.4,11.2,.98,.28,.015,.04,pale);box(3.14+j*.4,11.2,1.1,.2,.015,.04,pale)}
  }
- const angle=.68+turn*pi/2
- const ct=cos(angle),st=sin(angle),sv=.635,cv=Math.sqrt(1-sv*sv)
- const screen=p=>[(ct*p[0]-st*p[1])*S+W/2,(sv*(st*p[0]+ct*p[1])-cv*p[2])*S+H*.49,
-  cv*(st*p[0]+ct*p[1])+sv*p[2]]
- const sun=p=>[(.8*p[0]+.6*p[1])*61+576,(-.48*p[0]+.64*p[1]-.6*p[2])*61+576,
-   -.36*p[0]+.48*p[1]+.8*p[2]]
- const shadow=new Float32Array(sunSize*sunSize).fill(-99),depth=new Float32Array(W*H).fill(-99)
- const colors=new Uint32Array(W*H),lights=new Float32Array(W*H)
- function fill(a,b,c,Z,w,h,col,light){
-  const x0=Math.max(0,Math.ceil(Math.min(a[0],b[0],c[0]))),x1=Math.min(w-1,Math.max(a[0],b[0],c[0]))
-  const y0=Math.max(0,Math.ceil(Math.min(a[1],b[1],c[1]))),y1=Math.min(h-1,Math.max(a[1],b[1],c[1]))
-  const bx=b[0]-a[0],by=b[1]-a[1],cx=c[0]-a[0],cy=c[1]-a[1],det=bx*cy-by*cx
-  if(Math.abs(det)<1e-6)return
-  for(let y=y0;y<=y1;y++){
-   for(let x=x0,i=y*w+x;x<=x1;x++,i++){
-    const u=((x-a[0])*cy-(y-a[1])*cx)/det,v=((y-a[1])*bx-(x-a[0])*by)/det
-    if(u<-.00001||v<-.00001||u+v>1.00001)continue
-    const z=a[2]+u*(b[2]-a[2])+v*(c[2]-a[2])
-    if(z<=Z[i])continue
-    Z[i]=z
-    if(col){colors[i]=col;lights[i]=light}
-   }
-  }
- }
- for(const [a,b,c,col] of triangles){
-  const u=b.map((n,i)=>n-a[i]),v=c.map((n,i)=>n-a[i])
+ const shadow=new Float32Array(townSunSize*townSunSize).fill(-99),lit=new Float32Array(triangles.length)
+ triangles.forEach(([a,b,c],n)=>{
+  const u=b.map((v,i)=>v-a[i]),v=c.map((w,i)=>w-a[i])
   const x=u[1]*v[2]-u[2]*v[1],y=u[2]*v[0]-u[0]*v[2],z=u[0]*v[1]-u[1]*v[0]
-  const n=Math.hypot(x,y,z)||1
-  fill(sun(a),sun(b),sun(c),shadow,sunSize,sunSize)
-  const light=Math.max(0,(-.36*x+.48*y+.8*z)/n)
-  fill(screen(a),screen(b),screen(c),depth,W,H,col,light)
- }
+  lit[n]=Math.max(0,(-.36*x+.48*y+.8*z)/(Math.hypot(x,y,z)||1))
+  townFill(townSun(a),townSun(b),townSun(c),shadow,townSunSize,townSunSize)
+ })
+ return {triangles,shadow,lit}
+}
+function townView({triangles,shadow,lit},size,turn,dusk,camera){
+ const {W,H,S,ct,st,sv,cv,tx,ty}=townCamera(size,turn,camera),sunSize=townSunSize,lamp=0xffde9f
+ const screen=p=>{const X=p[0]-tx,Y=p[1]-ty
+  return [(ct*X-st*Y)*S+W/2,(sv*(st*X+ct*Y)-cv*p[2])*S+H*.49,cv*(st*X+ct*Y)+sv*p[2]]}
+ const depth=new Float32Array(W*H).fill(-99),colors=new Uint32Array(W*H),lights=new Float32Array(W*H)
+ triangles.forEach(([a,b,c,col],n)=>townFill(screen(a),screen(b),screen(c),depth,W,H,colors,lights,col,lit[n]))
  const pixels=new Uint8ClampedArray(W*H*4)
  const offsets=[-W,-1,W,1,-W*4,4,W*4,-4,-7*W-6,7*W+6,7*W-6,-7*W+6]
  for(let y=0;y<H;y++)for(let x=0,i=W*y;x<W;x++,i++){
   const color=colors[i]
   if(!color)continue
   const u=(x-W/2)/S,v=(y-H*.49)/S,z=depth[i],q=sv*v+cv*z
-  const [sx,sy,sz]=sun([ct*u+st*q,-st*u+ct*q,sv*z-cv*v])
+  const [sx,sy,sz]=townSun([ct*u+st*q+tx,-st*u+ct*q+ty,sv*z-cv*v])
   let visible=0,ao=0
   for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k++)
    if(shadow[(Math.round(sy)+j)*sunSize+Math.round(sx)+k]<sz+.034)visible++

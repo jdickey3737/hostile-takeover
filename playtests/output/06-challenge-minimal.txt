@@ -1,0 +1,9 @@
+0 homes | won 0 failed 40 unresolved 0 avg end cash 750 []
+1 cottage | won 0 failed 40 unresolved 0 avg end cash 330 []
+1 cottage + 1 threestory M5 | won 0 failed 40 unresolved 0 avg end cash 330 [ 'M5 threestory: Lot unavailable' ]
+ M1 res 0 cash 8280 net -120 goalNet -120 prop 0 wage 0 sales 0 ops 120 proj 600 unemp 0/0 support 0 | cottage finished this month. | street finished this month. | cottage is idle. Run a connected street along any side.
+ M2 res 0 cash 8160 net -120 goalNet -120 prop 0 wage 0 sales 0 ops 120 proj 0 unemp 0/0 support 0 | cottage is idle. Run a connected street along any side.
+ M3 res 0 cash 6690 net -120 goalNet -120 prop 0 wage 0 sales 0 ops 120 proj 1350 unemp 0/0 support 0 | Millbrook secured the grocer for month 4. The supply guarantee tipped the bid. | ramp-west is being built. Due month 4. | connect finished this month. | cottage is idle. Run a connected street along any side.
+ M4 res 0 cash 570 net -120 goalNet -120 prop 0 wage 0 sales 0 ops 120 proj 6000 unemp 0/0 support 0 | ramp-west finished this month. | cottage is idle. Run a connected street along any side. | Northgate · active · 0 gained, 0 lost. Ends month 6.
+ M5 res 0 cash 450 net -120 goalNet -120 prop 0 wage 0 sales 0 ops 120 proj 0 unemp 0/0 support 0 | cottage is idle. Run a connected street along any side. | Northgate · active · 0 gained, 0 lost. Ends month 6.
+ M6 res 0 cash 330 net -120 goalNet -120 prop 0 wage 0 sales 0 ops 120 proj 0 unemp 0/0 support 0 | cottage is idle. Run a connected street along any side. | Northgate · failed · 0 gained, 0 lost. Northgate received $6,000.

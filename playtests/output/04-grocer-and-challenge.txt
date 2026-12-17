@@ -1,0 +1,20 @@
+player bids: false { Millbrook: 60 } when won: game wins 0 avg net -
+player bids: true { 'Elm Heights': 30, Millbrook: 30 } when won: game wins 27 avg net 49
+grocer win seed 1
+ M1 res 10 cash 6465 net -185 goalNet -185 prop 0 wage 0 sales 0 ops 185 proj 2350 unemp 0/0 support 0 | infill finished this month. | street finished this month. | 10 new residents moved into connected homes. Taxes begin next month.
+ M2 res 10 cash 5611.5 net 46.5 goalNet 46.5 prop 270 wage 31.5 sales 0 ops 255 proj 900 unemp 2/6 support 0 | market finished this month. | One family skipped the local markets. | Local roads only. A highway ramp would let families move either way.
+ M3 res 10 cash 2468.5 net 57 goalNet 57 prop 270 wage 42 sales 0 ops 255 proj 3200 unemp 2/6 support 0 | Elm Heights secured the grocer for month 4. A draw settled equal offers. | services is being built. Due month 4. | duplex is being built. Due month 5. | One family skipped the local markets.
+ M4 res 10 cash 4150.5 net 82 goalNet 82 prop 270 wage 90 sales 72 ops 350 proj 0 unemp 0/6 support 0 | duplex is being built. Due month 5. | services finished this month. | One family shopped in Elm Heights near home. | Full shipment. Metro paid $1,600.
+ M5 res 30 cash 5646.5 net -104 goalNet -104 prop 270 wage 84 sales 72 ops 530 proj 0 unemp 0/6 support 0 | duplex finished this month. | One family shopped in Elm Heights near home. | Full shipment. Metro paid $1,600. | Local roads only. A highway ramp would let families move either way.
+ M6 res 30 cash 7314.5 net 68 goalNet 68 prop 270 wage 192 sales 216 ops 610 proj 0 unemp 9/21 support 0 | One family shopped in Elm Heights near home. | Full shipment. Metro paid $1,600. | Local roads only. A highway ramp would let families move either way.
+challenge minimal
+ M1 res 2 cash 7530 net -120 goalNet -120 prop 0 wage 0 sales 0 ops 120 proj 1350 unemp 0/0 support 0 | cottage finished this month. | street finished this month. | 2 new residents moved into connected homes. Taxes begin next month.
+ M2 res 4 cash 7179.5 net -50.5 goalNet -50.5 prop 90 wage 13.5 sales 0 ops 154 proj 300 unemp 0/2 support 0 | cottage2 finished this month. | One family skipped the local markets. | Local roads only. A highway ramp would let families move either way. | 2 new residents moved into connected homes. Taxes begin next month.
+ M3 res 4 cash 5883.5 net 54 goalNet 54 prop 180 wage 42 sales 0 ops 168 proj 1350 unemp 0/4 support 0 | Millbrook secured the grocer for month 4. The supply guarantee tipped the bid. | ramp-west is being built. Due month 4. | connect finished this month. | One family skipped the local markets.
+ M4 res 4 cash 5984.1 net 100.6 goalNet 100.6 prop 180 wage 96.6 sales 0 ops 176 proj 0 unemp 0/4 support 0 | ramp-west finished this month. | One family shopped in Millbrook after comparing reachable markets. | No vacant home was available.
+ M5 res 4 cash 6081.7 net 97.6 goalNet 97.6 prop 180 wage 93.6 sales 0 ops 176 proj 0 unemp 0/4 support 0 | One family shopped in Millbrook after comparing reachable markets. | No vacant home was available.
+ M6 res 4 cash 6179.3 net 97.6 goalNet 97.6 prop 180 wage 93.6 sales 0 ops 176 proj 0 unemp 0/4 support 0 | One family skipped the local markets. | No vacant home was available.
+[
+  'M4 challenge-C: Keep enough cash for bills and guarantees. Short by $292.50.'
+] false
+challenge outcomes over 60 seeds: won 0 failed 0

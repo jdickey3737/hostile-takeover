@@ -1,0 +1,9 @@
+block, market, ramp, challenge M4      won 0 failed 60 not issued 0 | people gained 0 lost 0 
+block, 2 homes, ramp, challenge M4     won 5 failed 55 not issued 0 | people gained 15 lost 0 
+block, ramp, challenge + 2 homes M4    won 5 failed 55 not issued 0 | people gained 15 lost 0 
+block, ramp, challenge + home M4, home M5 won 5 failed 55 not issued 0 | people gained 15 lost 0 
+block, ramp, challenge + cottage M4, cottage M5 won 5 failed 55 not issued 0 | people gained 15 lost 0 
+services M3, challenge + home M4, home M5 won 12 failed 48 not issued 0 | people gained 53 lost 35 
+market, services M3, challenge + home M4, home M5 won 18 failed 42 not issued 0 | people gained 63 lost 0 M5 threestory2: Keep enough cash for bills and guarantees. Short by $N
+services M3, challenge + 2 homes M4    won 14 failed 46 not issued 0 | people gained 63 lost 74 
+block, duplex M3, ramp, challenge M4   won 0 failed 0 not issued 60 | people gained 0 lost 0 M4 challenge-C: Keep enough cash for bills and guarantees. Short by $N

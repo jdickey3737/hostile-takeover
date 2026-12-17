@@ -1,0 +1,7 @@
+shop, home M5                          levels 0/1/2/3: 0/0/30/0 | res 33.2 net 352 cash 1766 
+regional, cottage M5, cottage M6       levels 0/1/2/3: 0/4/26/0 | res 32.6 net 651 cash 1406 M6 no site/cash +cottage2
+regional, threestory M5, cottage M6    levels 0/1/2/3: 0/13/16/1 | res 32.0 net 590 cash 1469 M5 no site/cash +threestory ; M6 no site/cash +cottage
+regional, twostory M5, twostory M6     levels 0/1/2/3: 0/10/20/0 | res 32.1 net 633 cash 1476 M5 no site/cash +twostory ; M6 no site/cash +twostory2
+grocer 6%, 3 homes M5, 1 M6            levels 0/1/2/3: 0/0/0/30 | res 38.2 net 407 cash 4102 M5 no site/cash +threestory2
+grocer 6%, ramp M4, homes M5-6         levels 0/1/2/3: 0/0/30/0 | res 36.2 net 326 cash 4351 M4 connect: Keep enough cash for bills and guarantees. Short by $N ; M4 ramp-west: Plan th
+grocer 6% then 12%, ramp M4, homes     levels 0/1/2/3: 0/20/10/0 | res 36.2 net 293 cash 4345 M4 connect: Keep enough cash for bills and guarantees. Short by $N ; M4 ramp-west: Plan th
