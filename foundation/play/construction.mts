@@ -3,7 +3,7 @@ import type { Neighborhood, Project } from '../core/neighborhood.mts'
 import type { Offer } from '../core/round.mts'
 
 export type Work = { id:string; started:number; price?:number; due:number; project:Project }
-export type Order = Offer & { months:number; name:string; detail:string }
+export type Order = Offer & { months:number; name:string; detail:string; needs?:string }
 export function workPlan(map:Neighborhood, month:number, pending:Work[], orders:Order[]){
   const work=structuredClone(pending)
   for(const o of orders){

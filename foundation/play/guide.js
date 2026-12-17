@@ -44,7 +44,7 @@ function nextStep(p,m,target,forecast){
  if(outlook.incoming)advice.push('Up to '+outlook.incoming+' new residents from current applicants by M'+outlook.finish+'. Taxes start the following month.')
  if(localRules(game.opening)&&game.towns[0].strain&&forecast.jobs?.unemployed*2>forecast.jobs?.workers&&m<6)
   advice.unshift('If more than half stay unemployed, next month’s job support could cost '+cashText(forecast.jobs.unemployed*1000)+'.')
- if(m>=3&&outlook.capacity<target&&p.reserved.housingPlaces<target)advice.push('This layout has room for '+p.reserved.housingPlaces+' residents. Add connected housing to reach '+target+'.')
+ if(m>=3&&outlook.capacity<target&&p.reserved.housingPlaces<target)advice.push('This layout has room for '+(revised(game.opening)?homePlaces(game,p.reserved):p.reserved.housingPlaces)+' residents. Add connected housing to reach '+target+'.')
  if(outlook.people>=target&&goalNet(forecast)<=0)advice.push('Population reached. Check Budget for the operating gap.')
  if(m===4&&!p.reserved.map.buildings.some(b=>b.id==='duplex'))advice.unshift('Last start for duplexes if you continue to M6.')
  if(!advice.length&&outlook.people&&outlook.people<target&&outlook.incoming===0)advice.push('One household per home. Extra beds cannot house another family.')

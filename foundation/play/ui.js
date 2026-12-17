@@ -4,7 +4,7 @@ const streetQuantity=(n,unit)=>n+(n===1?' cell':' cells')+' × '+cashText(unit)
 const orderPrice=o=>cashText(o.price)+(['infill','duplex','street'].includes(o.id)?' total':'')
 const line=(a,b)=>'<div class="row"><span>'+a+'</span><b>'+b+'</b></div>'
 const storage='elm-play-v1'
-let save={start:localStart,pay:50,seed:42,plays:[],orders:[],tax:9,extended:false},game,turn=0,dusk=false,zoom=false,view='grid',cache='',callback
+let save={start:townStart,pay:50,seed:42,plays:[],orders:[],tax:9,extended:false},game,turn=0,dusk=false,zoom=false,view='grid',cache='',callback
 function recover(){
  delete $('list').dataset.month
  game=startGame(save.seed,save.start,save.tuning,!!save.pay)
@@ -44,11 +44,12 @@ $('manage').onclose=()=>{group='All'}
 let readError=false
 try{const saved=localStorage.getItem(storage);if(saved){
   save=JSON.parse(saved)
-  if(!save.plays.length&&!save.orders.length&&[parkStart,originalPark].includes(save.start)){save.start=localStart;save.pay??=50}
+  // An untouched save moves to the current rules. A town in progress keeps the rules it started with.
+  if(!save.plays.length&&!save.orders.length&&[parkStart,originalPark,localStart].includes(save.start)){save.start=townStart;save.pay??=50}
 
  }
  recover()}
-catch{save={start:localStart,pay:50,seed:42,plays:[],orders:[],tax:9,extended:false};game=startGame(42,localStart,undefined,true);readError=true}
+catch{save={start:townStart,pay:50,seed:42,plays:[],orders:[],tax:9,extended:false};game=startGame(42,townStart,undefined,true);readError=true}
 function storeGame(){
  try{if(readError)throw Error();localStorage.setItem(storage,JSON.stringify(save));$('save').textContent='Saved on this device · Game '+save.seed}
  catch{$('save').classList.add('error');$('save').textContent='Local saving unavailable. Keep this tab open.'}
@@ -261,7 +262,7 @@ function draw(d,p){
  }
 }
 function forecast(p){
- return '<div class="ledger">'+line('Cash on hand',cashText(game.opening.balances['town-A']))+line('Held for contracts',cashText(-p.held-p.reserve))+line('Planned orders',cashText(-p.cost))+line('Services incl. utilities',cashText(-p.base+jobSupport(game)))+(jobSupport(game)?line('Job support',cashText(-jobSupport(game))):'')+line('Building upkeep',cashText(p.base-p.bills))+line('Free before receipts',cashText(p.free))+'</div><p>Water, power, sewer and waste collection are automatic. Their cost is included in services.'+(parkGame(game)?' Base services cost $50 plus $9 per resident each month. The budget reserves costs before staffing savings.':'')+'</p><p>Each occupied single home pays $90. Wages are taxed at '+save.tax+'%. Purchases earn 8% sales tax where they happen. New arrivals pay next month. A hold limits spending without reducing cash.</p>'
+ return '<div class="ledger">'+line('Cash on hand',cashText(game.opening.balances['town-A']))+line('Held for contracts',cashText(-p.held-p.reserve))+line('Planned orders',cashText(-p.cost))+line('Services incl. utilities',cashText(-p.base+jobSupport(game)))+(jobSupport(game)?line('Job support',cashText(-jobSupport(game))):'')+line('Building upkeep',cashText(p.base-p.bills))+line('Free before receipts',cashText(p.free))+'</div><details class="rules"><summary>How bills and taxes work</summary><p>Water, power, sewer and waste collection are automatic. Their cost is included in services.'+(parkGame(game)?' Base services cost $50 plus $9 per resident each month. The budget reserves costs before staffing savings.':'')+'</p><p>'+propertyNote(game)+' Wages are taxed at '+save.tax+'%. Purchases earn 8% sales tax where they happen. New arrivals pay next month. A hold limits spending without reducing cash.</p></details>'
 }
 function logEntry(e){
  return '<div class="logentry" data-kind="'+e.category+'"><small>'+e.category+'</small>'+e.text+'</div>'
@@ -322,7 +323,7 @@ function render(){
  const net=h??monthlyEstimate(game,p,save.tax)
  const built=develop(game.opening.seats[0].neighborhood,[])
  $('numbers').innerHTML='<span>'+cashText(game.opening.balances['town-A'])+'<small>Cash</small></span>'+
-  '<span title="Current residents / maximum residents in completed homes with street access">'+residents+'/'+built.housingPlaces+'<small>Residents / Capacity</small></span>'+
+  '<span title="Current residents / maximum residents in completed homes with street access">'+residents+'/'+(revised(game.opening)?homePlaces(game,built):built.housingPlaces)+'<small>Residents / '+(revised(game.opening)?'Homes hold':'Capacity')+'</small></span>'+
   '<button id="monthlyNet" aria-haspopup="dialog" title="View monthly income and expenses">'+cashText(net.net)+'<small>Monthly net · M'+net.month+(h?' actual':' est.')+'</small></button>'
  $('monthlyNet').onclick=()=>openBudget(true)
  housingSummary(data)
@@ -358,7 +359,7 @@ function render(){
   (goal?'<b>'+goal+'</b><br>':'')+space+(market.building?'<br><button id=marketInfo>'+market.name+' · '+address+' ↗</button>':'')
  if($('marketInfo'))$('marketInfo').onclick=inspectMarket
  $('event').innerHTML=end?'':fresh?(intro?'':m===3?'<p>Three actions unlocked. '+(market.available?'Bid for the grocer this month. ':'')+'Expand services before the park fills.</p>':''):
-  m===3?'<div class="notice"><b>Heat wave</b> · Families are looking for a cool place. Your service center can help.</div>':m===1?'<p>Choose up to three orders. Families need a highway ramp to move in. A rival could win the grocer.</p>':''
+  m===heatMonth(game)?'<div class="notice"><b>Heat wave</b> · Families are looking for a cool place. Your service center can help.</div>':m===1?'<p>Choose up to three orders. Families need a highway ramp to move in. A rival could win the grocer.</p>':''
  const jobs=t.work.map(w=>label(w.id)+' · finishes M'+w.due)
  if(!end&&market.available&&m>=bidMonth(game)&&m<months&&!p.chosen.some(o=>o.id==='guarantee'||o.id==='coop')){
   $('event').innerHTML='<button id="tenantOffer">'+(m===bidMonth(game)?'Review grocer bid · this month only':'Review co-op lease · opens M'+(m+1))+' ↗</button>'+$('event').innerHTML
@@ -438,7 +439,7 @@ function choose(id){
   $('list').querySelector('[data-id="'+id+'"]')?.focus({preventScroll:true})
  }
  if(!chosen&&id.startsWith('ramp-'))dialog('Open two-way travel?','<p>The ramp occupies its public interchange when finished in month '+(game.opening.turn+1)+'. Visitors may shop or move here. Your residents can also leave for another town.</p>','Plan ramp',change,'Cancel')
- else if(!chosen&&id==='challenge-C')dialog('Challenge Northgate?','<p>Put $6,000 into escrow to open their ramp for three months. Gain more of their people than they gain of yours. Northgate gets the fee on a tie or loss. A winning fee remains held in this trial. Moves stand either way.</p>','Plan challenge',change,'Cancel')
+ else if(!chosen&&id==='challenge-C')dialog('Challenge Northgate?','<p>Put '+cashText(challengeFee(game)*100)+' into escrow to open their ramp for three months. Gain more of their people than they gain of yours. Northgate gets the fee on a tie or loss. A winning fee remains held in this trial. Moves stand either way.</p>','Plan challenge',change,'Cancel')
  else if(!chosen){
   const offer=options(game,0,save.orders).find(o=>o.id===id)
   if(!offer)return

@@ -65,7 +65,7 @@ Month 5 news: "Month 6 requires 739 dollars for services, upkeep and holds befor
 
 Random "busy" players (use every action) ended early in 51 of 400 games, 49 of them after month 5.
 
-Seed 42 does not trigger it on this plan, and the UI only ever plays seed 42 (issue 5), so it needs the engine script: `07-shortfall-seeds.mts`.
+Seed 42 does not trigger it on this plan, and a first game in the UI is always seed 42 (issue 5), so the engine script is the quickest way to see it: `07-shortfall-seeds.mts`.
 
 **Where.** `game.mts:489–496`. After each close, `draft(g, [])` is run for the next month and `next.free < 0` ends the game. `free` is cash minus bills and holds, before receipts. The check also forces `publicPay: 50`, so the player has no lever left.
 
@@ -134,15 +134,17 @@ In every run where the town was small enough to pay, no Northgate household move
 
 **Suggested fix.** Reprice it against typical month-4 cash ($750–$2,500 on the reference plans), allow it in months 5–6, or hide it until it is reachable.
 
-## 5. Every game plays seed 42
+## 5. The first game on every device is seed 42
 
-**Label:** bug · **Severity:** medium
+**Label:** bug · **Severity:** low
 
-**Where.** `ui.js:7` initializes `save.seed` to 42 and `ui.js:51` resets to 42 on a read error. `settings.js:14` starts test games with `seed: save.seed`. Nothing assigns a different seed. The footer reads "Saved on this device · Game 42" on a fresh load.
+**Correction.** An earlier draft of this report said every game plays seed 42. That was wrong. "New game" and Restart draw a random seed (`sites.js:133`, `seed:Math.floor(Math.random()*999999)`).
 
-**Effect.** "New game" replays the same applicant households, the same grocer draw and the same moves. It also hides seed-dependent problems from UI testers: issue 1 never occurs on seed 42 with the reference regional plan.
+**What is true.** A first visit starts on seed 42 (`ui.js:7`), and a save that fails to load falls back to seed 42 (`ui.js:51`). "Start test game" reuses the current seed (`settings.js:14`), which is intended.
 
-**Suggested fix.** Draw a new seed on "New game" and keep the current one for "Start test game" and Restart.
+**Effect.** Every new tester's first game is identical. That helps comparison, but it hides seed-dependent problems from first sessions: issue 1 never occurs on seed 42 with the reference regional plan.
+
+**Suggested fix.** Keep it if the shared first game is deliberate. If not, draw a seed on first load.
 
 ## 6. The build menu lists actions the engine then refuses
 
@@ -313,7 +315,7 @@ Spread of month-6 net across 60 seeds, 12% tax, $50 pay:
 | Idle | −$29 | −$22 |
 | Regional | +$231 | +$523 |
 
-Once issue 5 is fixed, most games will still play out the same way. Only regional travel adds variation.
+A new seed barely changes a game unless a ramp is open. Only regional travel adds variation.
 
 ---
 
