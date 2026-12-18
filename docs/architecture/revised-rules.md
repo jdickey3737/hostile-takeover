@@ -1,6 +1,6 @@
 # Revised rehearsal rules · `central-park-4`
 
-A proposed rules version that answers the [December scripted playtest](../../playtests/ISSUES.md). It is a separate system to test against the current one. `Play-revised.html` plays the revised rules. `Play.html` still starts every new town on `central-park-3`. The two pages are built from the same source and keep separate saves, so both can be open side by side. `central-park-3` replays exactly as before: the 2,160-game sweep of the earlier rules is unchanged to the cent, and a three-month save reopens with identical cash and history.
+The development baseline follows the [December scripted playtest](../../playtests/ISSUES.md). `Play.html` starts new towns on `central-park-4` and replays existing towns under their saved rules. `Play-original.html` starts the `central-park-3` benchmark. `Play-revised.html` remains available for preview saves. All three pages share one source and have separate save slots. `central-park-3` replays exactly as before: the 2,160-game sweep of the earlier rules is unchanged to the cent, and a three-month save reopens with identical cash and history.
 
 Every number here is a starting value chosen to make one playtest finding go away. None has been played by a person.
 

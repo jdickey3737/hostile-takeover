@@ -3,10 +3,9 @@ const cashText=n=>(n<0?'−':'')+'$'+(Math.abs(n)/100).toLocaleString('en-US',{m
 const streetQuantity=(n,unit)=>n+(n===1?' cell':' cells')+' × '+cashText(unit)
 const orderPrice=o=>cashText(o.price)+(['infill','duplex','street'].includes(o.id)?' total':'')
 const line=(a,b)=>'<div class="row"><span>'+a+'</span><b>'+b+'</b></div>'
-// The build writes two pages from this source. Play.html starts new towns on the rules below.
-// Play-revised.html swaps in the revised rules and its own save slot, so both can be played side by side.
+// Keep the main save key stable. The build gives each comparison page its own slot.
 const storage='elm-play-v1'
-const defaultStart=localStart
+const defaultStart=townStart
 let save={start:defaultStart,pay:50,seed:42,plays:[],orders:[],tax:9,extended:false},game,dusk=false,view='grid',cache='',callback
 function recover(){
  delete $('list').dataset.month
@@ -53,13 +52,13 @@ let readError=false
 try{const saved=localStorage.getItem(storage);if(saved){
   save=JSON.parse(saved)
   // An untouched save moves to the current rules. A town in progress keeps the rules it started with.
-  if(!save.plays.length&&!save.orders.length&&[parkStart,originalPark,localStart,townStart].includes(save.start)){save.start=defaultStart;save.pay??=50}
+  if(!save.plays.length&&!save.orders.length&&save.parkCell===undefined&&!save.tuning&&[parkStart,originalPark,localStart,townStart].includes(save.start)){save.start=defaultStart;save.pay??=50}
 
  }
  recover()}
 catch{save={start:defaultStart,pay:50,seed:42,plays:[],orders:[],tax:9,extended:false};game=startGame(42,defaultStart,undefined,true);readError=true}
 function storeGame(){
- try{if(readError)throw Error();localStorage.setItem(storage,JSON.stringify(save));$('save').textContent='Saved on this device · Game '+save.seed+(game&&revised(game.opening)?' · Revised rules':'')}
+ try{if(readError)throw Error();localStorage.setItem(storage,JSON.stringify(save));$('save').textContent='Saved on this device · Game '+save.seed+(game&&revised(game.opening)?' · Revised rules':' · Original rules')}
  catch{$('save').classList.add('error');$('save').textContent='Local saving unavailable. Keep this tab open.'}
 }
 function dialog(title,html,label,fn,back='Back'){

@@ -23,12 +23,13 @@ const map=section('const circle=(x,y,r,c)','const regions=JSON.parse')+
 const renderer=read('../visual/town.mjs').replace('export function renderTown','function renderTown')
 const source=[game,renderer,map,read('sites.js'),read('settings.js'),read('pulse.js'),read('guide.js'),read('camera.js'),read('ui.js')].join('\n').replace(/[ \t]+$/gm,'')
 const page=read('shell.html').replace('/* GAME */',()=>source)
-writeFileSync(new URL('../../Play.html',import.meta.url),page)
-// The same game with the revised rules (central-park-4) as the default and a separate save slot.
-const swap=(text:string,from:string,to:string)=>{if(!text.includes(from))throw new Error('Missing build marker: '+from);return text.replace(from,to)}
-writeFileSync(new URL('../../Play-revised.html',import.meta.url),[
-  ["const storage='elm-play-v1'","const storage='elm-play-revised-v1'"],
-  ['const freeCamera=false','const freeCamera=true'],
-  ['const defaultStart=localStart','const defaultStart=townStart'],
-  ['<title>Hostile Takeover · Play Elm Heights</title>','<title>Hostile Takeover · Play Elm Heights · Revised rules</title>']
-].reduce((text,[from,to])=>swap(text,from,to),page))
+// Keep the preview URL and its saves intact while making revised rules the main game.
+function build(file:string,slot:string,start:string,title:string){
+  const output=page.replace("const storage='elm-play-v1'",`const storage='${slot}'`)
+    .replace('const defaultStart=townStart',`const defaultStart=${start}`)
+    .replace('Play Elm Heights</title>',`Play Elm Heights · ${title}</title>`)
+  writeFileSync(new URL('../../'+file,import.meta.url),output)
+}
+build('Play.html','elm-play-v1','townStart','Revised rules')
+build('Play-revised.html','elm-play-revised-v1','townStart','Revised rules')
+build('Play-original.html','elm-play-original-v1','localStart','Original rules')

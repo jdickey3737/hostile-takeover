@@ -3,8 +3,8 @@
 // Mouse: wheel zooms toward the pointer, drag pans, right-drag or Shift-drag rotates and tilts,
 // double-click resets. Touch: pinch zooms, two fingers move and twist, one finger rotates
 // (or pans once zoomed in).
-// Only Play-revised.html turns these on. Play.html keeps the original Rotate and Zoom buttons.
-const freeCamera=false
+// Keep the same map controls when comparing rules.
+const freeCamera=true
 const tilts=[.38,.635,.9],cameraStart={turn:0,tilt:.635,zoom:1,x:0,y:0}
 const cam={...cameraStart},mapZoom={}
 let townData=null,sharpTimer=0,townFrame=0

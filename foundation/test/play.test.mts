@@ -79,18 +79,47 @@ test('offline build has one executable script and no required remote resources',
   assert.doesNotThrow(()=>new Function(scripts[0].slice(8,-9)))
 })
 
-test('the revised page is the same build with revised rules as the default and its own save slot',()=>{
-  const page=readFileSync(new URL('../../Play.html',import.meta.url),'utf8')
-  const revised=readFileSync(new URL('../../Play-revised.html',import.meta.url),'utf8')
-  assert.ok(page.includes('const defaultStart=localStart')&&page.includes("const storage='elm-play-v1'"))
-  assert.ok(revised.includes('const defaultStart=townStart')&&revised.includes("const storage='elm-play-revised-v1'"))
-  const same=(text:string)=>text.replace(/const storage='[^']+'/,'').replace(/const defaultStart=\w+/,'').replace(/<title>[^<]*<\/title>/,'').replace(/const freeCamera=\w+/,'')
-  // Only the revised page turns on scroll zoom and the free 3D camera.
-  assert.ok(page.includes('const freeCamera=false')&&revised.includes('const freeCamera=true'))
-  assert.equal(same(page),same(revised))
-  const script=revised.match(/<script>[\s\S]*?<\/script>/g)!
-  assert.equal(script.length,1)
-  assert.doesNotThrow(()=>new Function(script[0].slice(8,-9)))
+// Run the offline page's actual save recovery before rendering the map.
+function loadPage(file:string,saved?:unknown){
+  const page=readFileSync(new URL('../../'+file,import.meta.url),'utf8')
+  const script=page.split('<script>')[1].split('</script>')[0]
+  const end=script.indexOf('function storeGame()')
+  assert.ok(end>0)
+  const run=new Function('document','localStorage',script.slice(0,end)+
+    'return {storage,game,save,readError,freeCamera}')
+  const state=run({getElementById:()=>({dataset:{},addEventListener(){}})},
+    {getItem:()=>JSON.stringify(saved)})
+  assert.equal(state.readError,false)
+  return state
+}
+
+test('new games use revised rules while preview and benchmark saves remain separate',()=>{
+  for(const [file,key,rules] of [
+    ['Play.html','elm-play-v1','central-park-4'],
+    ['Play-revised.html','elm-play-revised-v1','central-park-4'],
+    ['Play-original.html','elm-play-original-v1','central-park-3']
+  ]){
+    const state=loadPage(file)
+    assert.equal(state.storage,key)
+    assert.equal(state.game.opening.rules,rules)
+    assert.equal(state.freeCamera,true)
+  }
+})
+
+test('main upgrades untouched starts but preserves draft and committed original towns',()=>{
+  const initial={start:-3,pay:50,seed:777,plays:[],orders:[],tax:9,extended:false}
+  assert.equal(loadPage('Play.html',initial).save.start,-4)
+  const first=['infill@36:0','street@15,27,39,51,63,75,87']
+  const draftSave={...initial,orders:first}
+  assert.deepEqual(loadPage('Play.html',draftSave).save,draftSave)
+  const plays=[first,['market@88:2'],['duplex@72:3','services@4:3']].map((orders,i)=>
+    ({orders,tax:i===2?12:9,pay:50,frontage:true,expandedHomes:true}))
+  const saved={...initial,plays,tax:12,orders:['coop']}
+  const restored=loadPage('Play.html',saved)
+  assert.deepEqual(restored.save,saved)
+  assert.equal(restored.game.opening.rules,'central-park-3')
+  assert.equal(restored.game.history.length,3)
+  assert.deepEqual(restored.game,loadPage('Play-original.html',saved).game)
 })
 
 test('all openings have equal land, occupied housing, services and highway access options',()=>{
