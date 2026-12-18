@@ -1,8 +1,9 @@
+import { affordabilityRules } from './affordability.mts'
 import type { Opening } from '../core/round.mts'
 import type { Market } from './economy.mts'
 
 export const budgetStart=-7
-export const householdRules=(o:Opening)=>o.rules==='central-park-7'
+export const householdRules=(o:Opening)=>affordabilityRules(o)||o.rules==='central-park-7'
 export const referencePay=410 // whole game dollars for a three-person household
 export const budgetShares={housing:30,food:12,transport:10,utilities:5,health:8,leisure:15,savings:15,other:5}
 export function referenceBudget(income=referencePay){
@@ -16,16 +17,16 @@ export function essentialCost(income=referencePay,market:Market,size:number){
 
 // Prices follow the regional index. Prior earnings inform demand, never the current close's payroll.
 export function planHousehold(income:number,market:Market,size:number,cash:number,monthlyHome:number,
-                              monthsLeft:number,priorNet:number,share:number){
+                              monthsLeft:number,priorNet:number,share:number,credit=0,cutBack=false){
   const ref=referenceBudget(income)
   const scale=market.factor*(.55+.15*size)
   const essentials=essentialCost(income,market,size)
   const food=Math.round(ref.food*scale)
-  const room=Math.max(0,cash-monthlyHome*monthsLeft-15000)
+  const room=Math.max(0,cash+credit-monthlyHome*monthsLeft-15000)
   const bills=Math.min(essentials,room)
   const grocery=Math.min(food,room-bills)
-  const spare=Math.max(0,priorNet-monthlyHome-essentials-food-ref.savings)
-  const leisure=Math.min(Math.round(ref.leisure*scale*share/100),spare)
+  const spare=Math.max(0,priorNet+credit-monthlyHome-essentials-food-ref.savings)
+  const leisure=cutBack?0:Math.min(Math.round(ref.leisure*scale*share/100),spare)
   // Checkout is capped in whole dollars before 8% sales tax. Without a sale,
   // basic groceries come from the same outside suppliers as other necessities.
   const order=100*Math.floor(Math.min(room-bills,grocery+leisure)/108)

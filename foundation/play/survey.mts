@@ -30,7 +30,7 @@ export function pollHouseholds(g:Game,history:Poll[],form:Question):Poll{
   for(const h of families){
     const p=interests(h.id,o.seed),home=h.home.building
     const scores:Record<Topic,number>={
-      saving:town.tax/6+(o.balances[h.account]<50000?2:0),
+      saving:town.tax/6+((g.strain?.[h.id]??0)>=2?2:0)+(o.balances[h.account]<50000?2:0),
       park:h.size/3+Math.min(2,walk(home,'park')/6),
       work:g.workers?.includes(h.id)?1:3,shop:town.tenant?1:2,
       services:population/Math.max(1,d.servicePlaces)*3,

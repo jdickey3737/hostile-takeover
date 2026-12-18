@@ -1,5 +1,6 @@
 import { householdRules } from './household-budget.mts'
 import type { livingStandards } from './household-budget.mts'
+import type { PressureReport } from './affordability.mts'
 import type { Listing } from './home-values.mts'
 import type { Opening } from '../core/round.mts'
 import type { Household } from '../core/housing.mts'
@@ -43,14 +44,14 @@ export function shopStatement(opening:number,sales:number,market:Market,payroll:
   return {opening,sales,rent,supplies,payroll,profit,rebate,aid,change,closing}
 }
 export function householdStatements(families:Household[],before:Opening,after:Opening,shifts:Shift[],purchases:Purchase[],
-  property:(building:string)=>number,payments:Record<string,number>,expenses?:Record<string,{bills:number;unmet:number}>,benefits=new Map<string,number>()){
+  property:(building:string)=>number,payments:Record<string,number>,expenses?:Record<string,{bills:number;unmet:number}>,benefits=new Map<string,number>(),credits:Record<string,number>={}){
   return families.map(h=>{
     const work=shifts.filter(s=>s.worker===h.account)
     const wages=work.reduce((sum,s)=>sum+s.gross,0)
     const withheld=work.reduce((sum,s)=>sum+s.withheld,0)
     const outside=work.filter(s=>s.employer==='employers').reduce((sum,s)=>sum+s.gross,0)
     const opening=before.balances[h.account],closing=after.balances[h.account]
-    const bill=property(h.home.building)
+    const bill=property(h.home.building)-(credits[h.id]??0)
     const purchase=purchases.find(p=>p.buyer===h.account)
     const spending=purchase?purchase.price+purchase.tax:0
     const away=purchase&&purchase.destination!==before.seats[0].account?spending:0
@@ -61,5 +62,5 @@ export function householdStatements(families:Household[],before:Opening,after:Op
     return {...(expenses?{...expenses[h.id],benefit}:{}),household:h,opening,wages,withheld,outside,bill,housing,spending,away,change,closing}
   })
 }
-export type EconomicReport={standards?:ReturnType<typeof livingStandards>;market:Market;listings:Listing[];households:ReturnType<typeof householdStatements>;
+export type EconomicReport={pressure?:PressureReport;standards?:ReturnType<typeof livingStandards>;market:Market;listings:Listing[];households:ReturnType<typeof householdStatements>;
   shop?:ReturnType<typeof shopStatement>;tenant:string;visitingSales:number;shortStock:number}

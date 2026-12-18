@@ -1,6 +1,6 @@
 # Household choices · central-park-5
 
-New towns in [Play.html](../../Play.html) use [central-park-7](economy.md#playable-economy), which extends this version. The [revised rules](revised-rules.md) still apply unless changed below. Existing saves with orders or completed months keep their version. For a fresh test without replacing a saved game, use Settings → Start test game on the main page.
+New towns in [Play.html](../../Play.html) use [central-park-8](economy.md#playable-economy), which extends this version. The [revised rules](revised-rules.md) still apply unless changed below. Existing saves with orders or completed months keep their version. For a fresh test without replacing a saved game, use Settings → Start test game on the main page.
 
 ## Why households move
 

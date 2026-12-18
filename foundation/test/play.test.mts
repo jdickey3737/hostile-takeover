@@ -95,7 +95,7 @@ function loadPage(file:string,saved?:unknown){
 
 test('new games use revised rules while preview and benchmark saves remain separate',()=>{
   for(const [file,key,rules] of [
-    ['Play.html','elm-play-v1','central-park-7'],
+    ['Play.html','elm-play-v1','central-park-8'],
     ['Play-revised.html','elm-play-revised-v1','central-park-4'],
     ['Play-original.html','elm-play-original-v1','central-park-3']
   ]){
@@ -108,7 +108,7 @@ test('new games use revised rules while preview and benchmark saves remain separ
 
 test('main upgrades untouched starts but preserves draft and committed original towns',()=>{
   const initial={start:-3,pay:50,seed:777,plays:[],orders:[],tax:9,extended:false}
-  assert.equal(loadPage('Play.html',initial).save.start,-7)
+  assert.equal(loadPage('Play.html',initial).save.start,-8)
   const first=['infill@36:0','street@15,27,39,51,63,75,87']
   const previous=loadPage('Play.html',{...initial,start:-6,plays:[{orders:first,tax:9,pay:50,frontage:true,expandedHomes:true}]})
   assert.equal(previous.game.opening.rules,'central-park-6')

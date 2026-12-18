@@ -157,9 +157,9 @@ footer{position:relative;margin:0;max-width:none;width:100%;background:#fff;padd
 }
 
 #townbar{gap:22px;justify-content:space-between;padding:11px 22px}
-#monthlyNet{font:inherit;color:#12534a;background:transparent;border:0;padding:2px 4px;text-align:inherit}
-#monthlyNet:hover{background:#dcece4}
-#monthlyNet small{color:inherit;text-decoration:underline;text-underline-offset:3px}
+#residentOverview,#monthlyNet{font:inherit;color:#12534a;background:transparent;border:0;padding:2px 4px;text-align:inherit}
+#residentOverview:hover,#monthlyNet:hover{background:#dcece4}
+#residentOverview small,#monthlyNet small{color:inherit;text-decoration:underline;text-underline-offset:3px}
 .budgetTabs{display:flex;gap:6px;margin-bottom:12px}
 .budgetTabs button{flex:1;padding:6px}
 #netMonth{width:100%;border:1px solid #bdcec5;border-radius:7px;background:white;color:inherit}
@@ -394,7 +394,7 @@ footer{position:relative;margin:0;max-width:none;width:100%;background:#fff;padd
  #progressBar .objective small{font-size:11px}
  #progressBar .objective{font-size:12px}
  #numbers small{font-size:10px}
- #monthlyNet{padding-inline:0}
+ #residentOverview,#monthlyNet{padding-inline:0}
 }
 #tenantOffer{color:#12534a;background:#ebf7ef;min-height:44px;font-size:13px}.civicOffer{color:#12534a;background:#ebf7ef;min-height:44px;font-size:13px}
 @media(max-width:800px){
@@ -457,6 +457,12 @@ details.rules{margin:8px 0;font-size:13px}details.rules summary{cursor:pointer;c
 .referenceBudget,.householdNote{padding:10px 12px;border-radius:10px;background:#eff5f4;color:#164e47;margin:12px 0}
 .referenceBudget summary{cursor:pointer;font-weight:700}
 .referenceBudget .row,.householdNote{font-size:14px;line-height:1.5}
+.financialHealth{border-left:3px solid #48877b;margin:16px 0;padding-left:12px}
+.financialHealth .row{font-size:14px}
+.residentRow{display:grid;gap:4px;grid-template-columns:minmax(0,1fr) auto;padding:12px 0;border-bottom:1px solid #d4e0dc}
+.residentRow span{grid-row:1;grid-column:2;font-size:13px;font-variant-numeric:tabular-nums}
+.residentRow small{grid-column:1/-1;color:#455e60}
+#reviewRelief,#residentBudget{color:#12534a;background:#e3f2ed;min-height:44px;width:100%;margin:10px 0}
 </style>
 <header><strong>HOSTILE TAKEOVER</strong>
 <div id="departments" role="group" aria-label="Town management">

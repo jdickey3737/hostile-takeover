@@ -53,6 +53,8 @@ export function townEvents(before:Game,after:Game,plan:ReturnType<typeof draft>,
     const old=origin.find(a=>a.id===h.id)
     const why=row.motives?.[h.id]?' '+row.motives[h.id]:''
     const family=householdLabel(h,before.opening.seed)
+    if(h.home.seat===local.id&&old?.home.seat===local.id&&old.home.building!==h.home.building)
+      events.push({category:'Residents',move:true,text:family+' moved locally from '+address(old)+' to '+address(h)+'.'+why})
     if(h.home.seat===local.id&&old?.home.seat!==local.id)
       events.push({category:'Residents',move:true,text:family+' moved in'+(old?' from '+townName(old.home.seat):'')+' · '+address(h)+'.'+why})
     if(old?.home.seat===local.id&&h.home.seat!==local.id)
@@ -74,6 +76,7 @@ export function townEvents(before:Game,after:Game,plan:ReturnType<typeof draft>,
     add('Business','The '+town.tenant.toLowerCase()+' opened in your business space.')
   for(const s of row.news){
     if(/^(Grocer tax rebate|Local hiring subsidy|Opening grant|One-year tax rebate|Museum exhibits|Evening concerts)/.test(s))add('Business',s)
+    if(s.startsWith('Property tax relief'))add('Budget',s)
     if(s.startsWith('Northgate ·'))add('Rivals',s)
     if(s.includes('secured the grocer')||s.includes('escrow.')||s.startsWith('Full shipment'))add('Business',s)
     if(s.includes('cooling')||s.includes('relief'))add('Services',s)
@@ -93,7 +96,7 @@ export function townEvents(before:Game,after:Game,plan:ReturnType<typeof draft>,
   const trips=town.trips.length
   if(trips)add('Services',trips+' local '+(trips===1?'journey':'journeys')+' recorded on the Activity map.')
   if(town.tax!==before.towns[0].tax)add('Budget','Wage tax changed from '+before.towns[0].tax+'% to '+town.tax+'%.')
-  for(const o of plan.chosen)if(o.id!=='packing')add('Budget',o.name+' · '+cash(o.price)+(o.challenge?' placed in escrow.':' paid.')+(o.liability?' Another '+cash(o.liability)+' held for the contract.':''))
+  for(const o of plan.chosen)if(o.id!=='packing'&&o.id!=='relief')add('Budget',o.name+' · '+cash(o.price)+(o.challenge?' placed in escrow.':' paid.')+(o.liability?' Another '+cash(o.liability)+' held for the contract.':''))
   if(report.reservations.released)add('Budget',cash(report.reservations.released)+' released from contract holds.')
   add('Budget','Collected '+cash(row.property)+' property tax, '+cash(row.tax)+' wage tax and '+cash(row.sales)+' sales tax.')
   add('Budget','Paid '+cash(plan.base)+' for services and utilities and '+cash(plan.live.upkeep)+' for building upkeep.')

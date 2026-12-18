@@ -1,3 +1,4 @@
+import { affordabilityStart,affordabilityRules } from './affordability.mts'
 import { budgetStart } from './household-budget.mts'
 import { economic,economyStart } from './economy.mts'
 import type { Development,Neighborhood } from '../core/neighborhood.mts'
@@ -16,7 +17,7 @@ export const livingStart=-5
 export const living=(o:Opening)=>economic(o)||o.rules==='central-park-5'
 export const revised=(o:Opening)=>living(o)||o.rules==='central-park-4'
 export const localRules=(o:Opening)=>o.rules==='central-park-3'||revised(o)
-export const anyLocalStart=(start:number)=>start===localStart||start===townStart||start===livingStart||start===economyStart||start===budgetStart
+export const anyLocalStart=(start:number)=>start===localStart||start===townStart||start===livingStart||start===economyStart||start===budgetStart||start===affordabilityStart
 export function practiceTarget(g:Game,extended:boolean){
   if(localRules(g.opening)||g.opening.rules==='central-park-2')return extended?28:9
   return parkGame(g)&&!extended?12:36
@@ -36,7 +37,7 @@ export function actionLimit(g:Game,i=0){return !i&&parkGame(g)&&g.opening.turn<=
 export function bidMonth(g:Game){return parkGame(g)?3:1}
 export function lastChallenge(g:Game){return parkGame(g)?4:2}
 export function preparePark(o:Opening,start:number){
-  o.rules=start===budgetStart?'central-park-7':start===economyStart?'central-park-6':start===livingStart?'central-park-5':start===townStart?'central-park-4':start===localStart?'central-park-3':start===originalPark?'central-park-1':'central-park-2'
+  o.rules=start===affordabilityStart?'central-park-8':start===budgetStart?'central-park-7':start===economyStart?'central-park-6':start===livingStart?'central-park-5':start===townStart?'central-park-4':start===localStart?'central-park-3':start===originalPark?'central-park-1':'central-park-2'
   const map:Neighborhood=o.seats[0].neighborhood!
   map.anchor=gate
   map.allowEmptyRoads=true
@@ -60,13 +61,22 @@ export function settleApplicants(o:Opening,current:Household[],d:Development,new
   const residents=[...current],locals=residents.filter(h=>h.home.seat==='A')
   let room=d.servicePlaces-locals.reduce((n,h)=>n+h.size,0),added=0
   for(const [i,size] of applicantSizes(o).entries()){
-    const id='applicant-'+i,building=i<3?'infill':'duplex'
+    const id='applicant-'+i
     if(residents.some(h=>h.id===id))continue
-    const b=d.map.buildings.find(b=>b.id===building)
-    if(!b)continue
-    const unit=Array.from({length:b.homes},(_,j)=>j).find(j=>!residents.some(h=>
-      h.home.seat==='A'&&h.home.building===building&&h.home.unit===j))
-    if(unit===undefined)continue
+    const preferred=i<3?'infill':'duplex'
+    const sites=[preferred]
+    // Recruits may also rent a block home released by an earlier household.
+    if(i>=3&&affordabilityRules(o)&&d.sites.some(s=>s.id==='duplex'&&s.connected)&&
+       o.households!.some(h=>h.home.seat==='A'&&h.home.building==='infill'))sites.push('infill')
+    const vacancies=sites.flatMap(building=>{
+      const b=d.map.buildings.find(b=>b.id===building)
+      if(!b)return []
+      const unit=Array.from({length:b.homes},(_,j)=>j).find(j=>!residents.some(h=>
+        h.home.seat==='A'&&h.home.building===building&&h.home.unit===j))
+      return unit===undefined?[]:[{b,building,unit}]
+    })
+    if(!vacancies.length)continue
+    const {b,building,unit}=vacancies.find(v=>v.b.placesPerHome>=size)??vacancies[0]
     const reason=!d.sites.some(s=>s.id===building&&s.connected)?'access':
       size>b.placesPerHome?'size':i>=3&&!d.regionalAccess&&!localRecruitment(o,d,tenant)?'recruitment':
       size>room?'services':null

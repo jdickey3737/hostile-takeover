@@ -33,3 +33,7 @@ tokens, for example `street@15,27,39` and `infill@36:0`.
 `START=-4` plays the revised rules (`central-park-4`). Without it the scripts play `central-park-3`, which the issue report was written against.
 
 `output/` holds the results these scripts produced. [OVERNIGHT.md](OVERNIGHT.md) reports the work done on 17 December.
+
+## Housing pressure
+
+Run `node 11-household-budgets.mts --affordability` for the version 8 comparison. Omit the flag to repeat version 7. Run `node 12-retention.mts` to compare crew and relief decisions and vary the final wage and tax settings over identical openings.
