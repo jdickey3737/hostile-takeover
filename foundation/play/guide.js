@@ -121,9 +121,12 @@ function seasonPanel(){
  if(!seasonRules(game.opening))return ''
  const path=seasonProgress(game)
  const track=(title,n)=>line((n>=2?'✓ ':'○ ')+title,n+' qualifying '+(n===1?'month':'months'))
+ const land=commerceRules(game.opening)?landStatus(game):null
+ const growth=land?'<h2>Expand south · City Hall</h2>'+(land.owned?'<p>Rows 13–14 are yours. Striped cells stay public.</p>':'<p>M5–9 · $400 for 14 new cells. Requires 9 residents, 30 developed cells and two months with a surplus.</p><div class="ledger">'+line('Residents',land.people+' / 9')+line('Developed cells',land.used+' / 30')+line('Surplus months',land.surplus+' / 2')+'</div>')+
+  '<p>Build a workshop from M3 through M8. Connect a street and sign one employer in Business as construction finishes. A workshop entirely on the south strip offers more jobs.</p>':''
  return '<h2>Two ways to win · M8–10</h2><p>In at least two of the last three months, meet the same job target while half or more of your households cover essentials without drawing on savings.</p>'+
   '<div class="ledger">'+track('Local · 15 residents working in town',path.local)+track('Regional · 8 residents working outside',path.regional)+
   path.rounds.map(r=>line('M'+r.month+' · '+r.stable+'/'+r.count+' stable',r.local+' local · '+r.outside+' outside'+(r.localMet?' ✓ local':'')+(r.regionalMet?' ✓ regional':''))).join('')+'</div>'+
   '<p>From M7, a trading shop can take regional orders in Business to hire locally. A ramp opens outside jobs and lets families move either way.</p>'+
-  '<p>Finish M10 with at least 28 residents, a surplus and $1,000 after debt. New arrivals enter the household count next month.</p>'
+  '<p>Finish M10 with at least 28 residents, a surplus and $1,000 after debt. New arrivals enter the household count next month.</p>'+growth
 }

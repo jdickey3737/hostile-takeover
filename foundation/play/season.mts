@@ -1,8 +1,9 @@
+import { commerceRules } from './commerce.mts'
 import type { Game } from './game.mts'
 import type { Opening } from '../core/round.mts'
 
 export const seasonStart=-9
-export const seasonRules=(o:Opening)=>o.rules==='central-park-9'
+export const seasonRules=(o:Opening)=>commerceRules(o)||o.rules==='central-park-9'
 export const finalMonth=(g:Game)=>seasonRules(g.opening)?10:6
 
 // Use settled payroll and opening households. New arrivals first count after a full month.

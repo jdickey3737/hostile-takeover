@@ -5,7 +5,7 @@ import type { Project } from '../core/neighborhood.mts'
 export type Tuning=Record<string,Record<string,number>>
 export const settingNames:Record<string,string>={
   household:'Reference household',region:'Regional economy',town:'Starting conditions',...Object.fromEntries(houseTypes.map(t=>[t.id,t.name])),
-  infill:'Three-home block',duplex:'Four duplexes',market:'Vacant Business Space',services:'Service center',
+  workshop:'Vacant workshop',infill:'Three-home block',duplex:'Four duplexes',market:'Vacant Business Space',services:'Service center',
   street:'Street per cell',connect:'Highway approach',ramp:'Highway ramp'
 }
 export const settingFields:Record<string,[string,number,number]>={
@@ -19,6 +19,7 @@ export function defaultTuning():Tuning{
   return {
     household:{income:referencePay},region:{inflation:2,unemployment:5},town:{cash:9000,parkSeats:12},
     ...Object.fromEntries(houseTypes.map(({id,price,upkeep,width,depth,capacity})=>[id,{price,upkeep,width,depth,capacity}])),
+    workshop:{price:750,upkeep:35,width:3,depth:2},
     infill:{price:1300,upkeep:85,width:3,depth:3,capacity:5},
     duplex:{price:1800,upkeep:200,width:4,depth:3,capacity:4},
     market:{price:900,upkeep:0,width:4,depth:4},services:{price:800,upkeep:75,width:3,depth:3,seats:33},
@@ -27,14 +28,14 @@ export function defaultTuning():Tuning{
 }
 export function settingMin(id:string,key:string){
   if(key==='width'||key==='depth'){
-    if(['infill','duplex','market','services'].includes(id))return 2
+    if(['workshop','infill','duplex','market','services'].includes(id))return 2
   }
   return settingFields[key][1]
 }
 export function validateTuning(values:Tuning):Tuning{
   const settings=defaultTuning()
   for(const [id,row] of Object.entries(settings))for(const key of Object.keys(row)){
-    if((id==='region'||id==='household')&&!values[id])continue // Saved tuning from earlier versions.
+    if((id==='workshop'||id==='region'||id==='household')&&!values[id])continue // Saved tuning from earlier versions.
     const value=values[id]?.[key]
     const [name,,max]=settingFields[key],min=settingMin(id,key)
     if(!Number.isSafeInteger(value)||value<min||value>max)

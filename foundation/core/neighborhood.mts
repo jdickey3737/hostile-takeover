@@ -16,6 +16,7 @@ export type Neighborhood = {
   allowEmptyRoads?:boolean
   streetFrontage?:boolean
   roads?:Road[]
+  reserved?:number[] // Public land excluded from construction and vacancy counts.
   gateway?:number
   ramp?:Ramp
 }
@@ -74,6 +75,10 @@ export function develop(base: Neighborhood, projects: Project[]) {
     else throw new Error('Unknown project')
   }
   const occupied = new Map<number,string>()
+  for(const lot of map.reserved??[]){
+    if(!valid(map,lot)||occupied.has(lot))throw Error('Invalid public reservation')
+    occupied.set(lot,'')
+  }
   const ids = new Set<string>()
   map.buildings.sort((a,b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
   for (const b of map.buildings) {
@@ -103,7 +108,7 @@ export function develop(base: Neighborhood, projects: Project[]) {
   }
   const network = map.roads && roadNetwork(map,map.roads,new Set(occupied.keys()),map.anchor)
   if (map.gateway !== undefined && (!network || !valid(map,map.gateway) ||
-      neighbors(map,map.gateway).length === 4)) throw new Error('Regional gateway must be a boundary cell')
+      neighbors(map,map.gateway).every(n=>!map.reserved?.includes(n.to)) && neighbors(map,map.gateway).length === 4)) throw new Error('Regional gateway must be a boundary cell')
   const graph = new Map<number,number[]>()
   for (const edge of map.streets) {
     if (edge.from > edge.to) [edge.from,edge.to] = [edge.to,edge.from]

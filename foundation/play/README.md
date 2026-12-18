@@ -2,6 +2,17 @@
 
 Open [Play.html](../../Play.html) for the [local economy and home values](../../docs/architecture/economy.md#playable-economy) or [Play-original.html](../../Play-original.html) for the original benchmark. Each has a separate save. The earlier preview keeps its own save in [Play-revised.html](../../Play-revised.html). Choose up to three orders, review cash and deadlines, then end the month. Plans and committed inputs are saved locally and replayed on reload. Restart replaces the local save with a new seed. There is no sign-in or shared server. The first seed is 42.
 
+## Industry and expansion
+
+New towns use central-park-10. Play [the workshop trial](../../Play.html?scenario=workshop) through the local preview to jump to M7 with a grocer, 28 residents and a workshop finishing on F13–H14. The trial saves separately. Restart returns it to M7. Earlier towns keep their original rules.
+
+* **City Hall → Buy south strip** costs $400 and one action in M5–9. Qualify with nine residents, 30 developed cells including streets and two surplus months, which can be nonconsecutive. The 12×12 starting grid gains 14 usable cells next month. The other ten cells in rows 13–14 protect the highway, its approach and both possible ramp placements. Buying land leaves travel closed until a ramp opens.
+* **Build → Businesses → Vacant workshop** takes two months, a 3×2 site, $750 before inflation and $35 monthly upkeep. Start in M3–8. Place it anywhere with street access. Its entire footprint must be in rows 13–14 to earn extra positions.
+* **Business** lets you pay one opening grant from the final construction month if the street is already connected. The furniture mill costs $350 and offers six $225 jobs, eight on the strip. The design studio costs $150 and offers four $320 jobs, five on the strip. Only qualified primary workers can take studio jobs. Hiring begins the next month and the lease lasts through M10.
+* **Jobs**, **Activity** and **Town log** show filled shifts, trips and payroll. The firm starts with $15,000 and receives the grant. Payroll comes from that account. Product demand and insolvency for these two employers are future work.
+
+Run `node playtests/14-commerce.mts` for the [fixed-plan comparison](../../playtests/output/14-commerce.txt). The mill on the strip won 60 of 60 games, the studio won two, and an empty workshop won none. These plans hold tax and hiring choices fixed and skip regional orders. Compare the employers within each location. The south plans also pay for land, access and streets. The studio needs further playtesting with complementary employers and training.
+
 ## Planning and settings
 
 Planning opens in Grid each month. Switch views at any point. The status header tracks cash, residents, recurring balance, actions, planned spending and available funds. Build lists only changes to the map. Living Space, Roads, Businesses, Government and Services start collapsed each month. Expand any combination to compare size, benefit, construction price, monthly upkeep and build time. Housing benefit is maximum capacity. The number of residents depends on the households that actually move in. City Hall, Business and Rivals appear after the opening tutorial. On phones, use More for these actions, Reports and Town log. Use Business to find a tenant. One tenant leases the entire Vacant Business Space site. A pending lease shows the opening month. Once open, the business name replaces the vacancy label.
@@ -21,7 +32,7 @@ New games begin with $9,000, a 3×3 park at E5–G7 and no residents or roads. A
 | 5–7 | Develop employment | The heat wave arrives in M5. From M7 a connected trading shop can take one regional order per month in Business. Freight costs $125 even if fewer than six workers take the $225 shifts paid by Metro. |
 | 8–10 | Qualify and finish | In two of these months, at least half of opening households must cover essentials without drawing savings while the same job target is met. Employ 15 residents locally or 8 outside town. Finish M10 with 28 or more residents, a surplus after the support reserve and $1,000 cash after debt. |
 
-These provisional goals apply to new Play.html towns under central-park-9. Earlier committed towns keep their six-month rules. The player starts with $9,000. Each established computer town receives $6,000 extra at setup for its higher operating costs over the four additional months. Northgate challenges may start through M8. Winning a challenge still leaves the fee held and transfers no territory.
+These provisional goals apply to new Play.html towns under central-park-9 and central-park-10. Towns started before central-park-9 keep their six-month rules. The player starts with $9,000. Each established computer town receives $6,000 extra at setup for its higher operating costs over the four additional months. Northgate challenges may start through M8. Winning a challenge still leaves the fee held and transfers no territory.
 
 Run `node playtests/13-season.mts` for three fixed plans across 60 seeds each. Both co-op plans with either local freight or highway access won on every seed. Dropping freight from the local plan produced no wins. These plans show feasibility. The sharp difference makes alternative local employers a priority for balancing.
 

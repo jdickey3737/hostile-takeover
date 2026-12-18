@@ -59,7 +59,7 @@ function moveCamera(){
 // The ground point under the pointer. The canvas fills its box, so measure in a 1000-wide frame.
 function groundAt(x,y){
  const r=$('scene').getBoundingClientRect(),k=1000/Math.max(1,r.width)
- return townGround(1000,cam.turn,{...cam,aspect:r.height/Math.max(1,r.width),room:stageRoom(r)},(x-r.left)*k,(y-r.top)*k)
+ return townGround(1000,cam.turn,{...cam,rows:mapRows(),aspect:r.height/Math.max(1,r.width),room:stageRoom(r)},(x-r.left)*k,(y-r.top)*k)
 }
 function zoomTown(x,y,factor){
  const before=groundAt(x,y)
@@ -79,7 +79,7 @@ function orbitTown(dx,dy){
 }
 
 // The 2D views keep their own zoomed viewBox until reset.
-const mapBase=()=>view==='grid'?[-37,-37,640,640]:[0,0,600,600]
+const mapBase=()=>view==='grid'?[-37,-37,640,40+50*mapRows()]:[0,0,600,view==='rivals'?600:50*mapRows()]
 // With the free camera the SVG fills the stage, so the viewBox takes the stage's shape
 // and frames the zoomed map between the view and camera bars.
 function mapSize(z){

@@ -1,0 +1,7 @@
+Site | Tenant | Completed | Wins | Mean shifts | Mean stable households | Mean M10 cash after debt
+Original | mill | 60 | 52 | 6.00 | 5.87 | 4290.81
+Original | studio | 60 | 0 | 3.40 | 3.63 | 4423.32
+Original | vacant | 60 | 0 | 0.00 | 0.00 | 4189.28
+South | mill | 60 | 60 | 8.00 | 7.87 | 3038.64
+South | studio | 60 | 2 | 3.52 | 3.73 | 3053.70
+South | vacant | 60 | 0 | 0.00 | 0.00 | 2810.52

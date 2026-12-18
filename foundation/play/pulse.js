@@ -16,7 +16,7 @@ function townPulse(h){
  return '<div class="pulse">'+
   panel('Residents',h.residents,change(population,population?count(population)+' this month':'No change'))+
   panel('Tax income',cashText(taxes),change(taxes-priorTax,previous?(taxes===priorTax?'No change':monthlyChange(taxes-priorTax)+' vs M'+previous.month):'First month'))+
-  panel('Built cells',h.developed+' / 144',change(h.added,h.added?count(h.added)+' this month':'No change'))+'</div>'+
+  panel('Built cells',h.developed+' / '+(h.landArea??144),change(h.added,h.added?count(h.added)+' this month':'No change'))+'</div>'+
   '<div class="pulseNote">'+(h.arrivals.length?words(h.arrivals.length,'household')+' moved in':'No arrivals')+
   (h.departures?' · '+h.departures+' moved out':'')+' · '+words(h.completed.length,'project')+' finished</div>'
 }

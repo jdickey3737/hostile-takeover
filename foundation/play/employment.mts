@@ -1,3 +1,4 @@
+import { firms,workshopJobs } from './commerce.mts'
 import type { LaborMarket } from './economy.mts'
 import { interests } from './preferences.mts'
 import type { Household } from '../core/housing.mts'
@@ -8,7 +9,7 @@ import type { Shift } from '../core/households.mts'
 // Pay is in whole game dollars per month. Transfers and totals use cents.
 // The first worker can take a full-time commute. A second works part time.
 export const publicRates=[50,65,80]
-export const jobNames={packing:'Shipment crew',provider:'Local providers',office:'Office contract',park:'Park crew',services:'Service center',construction:'Construction',shop:'Local shop',regional:'Regional employer',commute:'Regional part-time'}
+export const jobNames={mill:'Furniture mill',studio:'Design studio',packing:'Shipment crew',provider:'Local providers',office:'Office contract',park:'Park crew',services:'Service center',construction:'Construction',shop:'Local shop',regional:'Regional employer',commute:'Regional part-time'}
 type Sector=keyof typeof jobNames
 export function publicPremium(d:Development,pay:number){
   if(!publicRates.includes(pay))throw Error('Invalid public pay rate')
@@ -32,6 +33,10 @@ export function employment(families:Household[],d:Development,work:Work[],rate:n
     workers.sort((a,b)=>Number(a.part)-Number(b.part)||a.h.id.localeCompare(b.h.id))
     if(connected('services'))offer('provider',market.provider.account,100,market.provider.jobs)
   }
+  if(market?.firm&&connected('workshop')){
+    const id=market.firm.id
+    offer(id,'industry',firms[id].pay,workshopJobs(d.map,id))
+  }
   if(market?.packing)offer('packing','buyer',market.crewPay??150,6)
   if(connected('park'))offer('park','maintenance',pay,1)
   if(connected('services'))offer('services','maintenance',pay,1)
@@ -54,7 +59,7 @@ export function employment(families:Household[],d:Development,work:Work[],rate:n
     const key=h.id+(part?'/2':'/1')
     const travel=local?[400,1200,1800][h.id.charCodeAt(h.id.length-1)%3]:1200
     slots.sort((a,b)=>score(b,travel)-score(a,travel))
-    const job=slots.find(s=>s.filled<s.count&&(!s.outside||!market||market.outside.has(key))&&(s.sector!=='office'||(!part&&interests(h.id,officeSeed!).office))&&(!part||s.sector!=='regional'))
+    const job=slots.find(s=>s.filled<s.count&&(!s.outside||!market||market.outside.has(key))&&(s.sector!=='studio'||(!part&&interests(h.id,market!.firm!.seed).office))&&(s.sector!=='office'||(!part&&interests(h.id,officeSeed!).office))&&(!part||s.sector!=='regional'))
     if(!job)continue
     if(job.outside)commuters.push(key)
     job.filled++

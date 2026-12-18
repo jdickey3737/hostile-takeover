@@ -35,7 +35,7 @@ export function shopCosts(opening:number,sales:number,market:Market){
   const remaining=opening-rent-supplies
   return {rent,supplies,remaining,jobs:Math.max(0,Math.min(10,Math.floor(sales/25000),Math.floor(remaining/15000)))}
 }
-export type LaborMarket={packing?:boolean;crewPay?:number;provider?:{account:string;jobs:number};account:string;shopJobs:number;outside:Set<string>}
+export type LaborMarket={firm?:{id:import('./commerce.mts').Firm;seed:number};packing?:boolean;crewPay?:number;provider?:{account:string;jobs:number};account:string;shopJobs:number;outside:Set<string>}
 export function shopStatement(opening:number,sales:number,market:Market,payroll:number,rebate:number,aid:number,closing:number){
   const {rent,supplies}=shopCosts(opening,sales,market)
   const profit=sales-rent-supplies-payroll

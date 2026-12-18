@@ -6,7 +6,7 @@ let townScene={key:''}
 export function renderTown(view,size=1280,turn=0,dusk=false,camera={}) {
  const key=JSON.stringify(view)+dusk
  if(townScene.key!==key)townScene={key,...townGeometry(view,dusk)}
- return townView(townScene,size,turn,dusk,camera)
+ return townView(townScene,size,turn,dusk,{...camera,rows:view.height})
 }
 const townSunSize=1152
 const townSun=p=>[(.8*p[0]+.6*p[1])*61+576,(-.48*p[0]+.64*p[1]-.6*p[2])*61+576,
@@ -33,7 +33,7 @@ function townFill(a,b,c,Z,w,h,colors,lights,col,light){
 function townCamera(size,turn=0,camera={}){
  const W=size,H=Math.round(size*(camera.aspect||.79)),angle=.68+turn*Math.PI/2
  const sv=Math.min(.97,Math.max(.2,camera.tilt??.635)),cv=Math.sqrt(1-sv*sv)
- const S=Math.min(W,H*(camera.room||1)/.79)/17.8*Math.min(1,13.4/(16.97*sv+2*cv))*(camera.zoom||1)
+ const S=(camera.rows>12?.90:1)*Math.min(W,H*(camera.room||1)/.79)/17.8*Math.min(1,13.4/(16.97*sv+2*cv))*(camera.zoom||1)
  return {W,H,S,ct:Math.cos(angle),st:Math.sin(angle),sv,cv,tx:camera.x||0,ty:camera.y||0}
 }
 // The ground point under a canvas pixel, in the renderer's centred coordinates.
@@ -43,6 +43,7 @@ function townGround(size,turn,camera,x,y){
  return [ct*u+st*d+tx,-st*u+ct*d+ty]
 }
 function townGeometry(view,dusk){
+ const rows=view.height??12
  const triangles=[]
  const cos=Math.cos,sin=Math.sin,pi=Math.PI
  let seed=43
@@ -101,9 +102,9 @@ function townGeometry(view,dusk){
   box(x-.044,y-.044,.301,.088,.088,.035,0x49322b)
  }
  // Soil, grass edge, individual blades and small meadow flowers.
- box(.075,.075,-.66,11.85,11.85,.19,0x27373a)
- box(0,0,-.48,12,12,.42,0x485755)
- box(0,0,-.12,12,12,.14,0x809563)
+ box(.075,.075,-.66,11.85,rows-.15,.19,0x27373a)
+ box(0,0,-.48,12,rows,.42,0x485755)
+ box(0,0,-.12,12,rows,.14,0x809563)
  const taken=new Set(view.buildings.flatMap(b=>b.lots)), streets=new Set()
  for(const r of view.roads){
   for(let i=r.from;i<=r.to;i+=r.axis==='vertical'?12:1){
@@ -112,7 +113,13 @@ function townGeometry(view,dusk){
    else streets.add(i)
   }
  }
- for(let i=0;i<144;i++){
+ for(const i of view.reserved??[]){
+  const x=i%12,y=Math.floor(i/12)
+  taken.add(i)
+  box(x,y,.021,1,1,.01,0x435766)
+  box(x+.46,y+.14,.034,.08,.72,.012,0xe6d397)
+ }
+ for(let i=0;i<12*rows;i++){
   if(taken.has(i))continue
   const x=i%12,y=Math.floor(i/12)
   box(x,y,.021,1,1,0,[0x96a872,0x91a471,0x99ab77][i%3])
@@ -248,6 +255,25 @@ function townGeometry(view,dusk){
     box(x+a,y+b,.75,.07,.07,.08,pale)
    }
    for(let j=0;j<4;j++)box(x+.48,y+.5+j*.2,.2,.9,.15,.13,brass)
+   continue
+  }
+  if(b.id==='workshop'){
+   const first=triangles.length,studio=view.firm==='studio'
+   box(x,y,.022,3,2,.022,0xa4aa9e)
+   facade(x+.16,y+.14,.045,2.68,1.22,.64,10,studio?steel:oak)
+   terrace(x+.10,y+.08,.69,2.8,1.34)
+   if(studio){
+    facade(x+.54,y+.18,.79,2.16,.93,.51,8)
+    terrace(x+.49,y+.13,1.30,2.26,1.03)
+    panels(x+.62,y+.21,1.41,5,1)
+   }else{
+    panels(x+.25,y+.23,.81,6,2)
+    for(let i=0;i<3;i++)box(x+.32+i*.85,y+1.37,.05,.62,.04,.46,view.firm?brass:steel)
+   }
+   box(x+.15,y+1.39,.53,2.7,.22,.04,ink)
+   tree(x+.22,y+1.75,.19,1)
+   if(view.firm)car(x+2.35,y+1.78,brass,false)
+   orient(first,x,y,3,2,b.rotation??0,x,y,b)
    continue
   }
   if(b.homes===1&&['cottage','twostory','threestory'].includes(b.type)){
@@ -389,6 +415,10 @@ function townGeometry(view,dusk){
   for(let j=0;j<2;j++)box(3.04+j*.88,11.12,.04,.05,.05,.83,ink)
   box(3,11.1,.87,1,.09,.4,0x157464)
   for(const j of [0,1]){box(3.14+j*.4,11.2,.98,.28,.015,.04,pale);box(3.14+j*.4,11.2,1.1,.2,.015,.04,pale)}
+ }
+ if(rows>12){
+  const points=new Set(triangles.flatMap(t=>t.slice(0,3)))
+  for(const p of points)p[1]-=(rows-12)/2
  }
  const shadow=new Float32Array(townSunSize*townSunSize).fill(-99),lit=new Float32Array(triangles.length)
  triangles.forEach(([a,b,c],n)=>{
