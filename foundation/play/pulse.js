@@ -26,6 +26,7 @@ function growthReport(h){
  const milestone=[h.arrivals.length&&!h.openingResidents?'First families welcomed':'',h.residents>=target&&h.openingResidents<target?'Population goal reached':'',firstProfit?'First monthly surplus':'',h.jobs?.workers&&h.jobs.unemployed===0&&!game.history.some(r=>r.month<h.month&&r.jobs?.workers&&!r.jobs.unemployed)?'First full employment':''].filter(Boolean)
  return (milestone.length?'<div class="badges">'+milestone.map(title=>'<strong>✓ '+title+'</strong>').join('')+'</div>':'')+townPulse(h)+goalPair(h.residents,target,h.net,h.month,false,h.supportReserve)+reserveNote(h)+
   workWarning(h.jobs)+
+  livingSummary(h)+
   (h.economy?.shop?'<p><b>'+h.economy.tenant+'</b> · '+monthlyChange(h.economy.shop.profit)+' operating result before incentives · '+cashText(h.economy.visitingSales)+' visitor sales</p>':'')+
   (h.economy?.households.length?'<p><b>Household savings</b> · '+monthlyChange(h.economy.households.reduce((s,r)=>s+r.change,0))+' · See Budget → Economy</p>':'')+
   h.events.filter(e=>e.move).map(logEntry).join('')+
@@ -50,6 +51,7 @@ function arrivalPins(h,map){
 }
 function jobBreakdown(j,estimated=false){
  const count=j.workers-j.unemployed
+ const temporary=j.construction+(j.slots.find(s=>s.sector==='packing')?.filled??0)
  const percent=j.workers?Math.round(j.unemployed*100/j.workers)+'%':'—'
  const source=outside=>j.slots.filter(s=>s.outside===outside).map(s=>
   line(jobNames[s.sector]+'<small>'+s.filled+' of '+s.count+' filled · '+cashText(s.pay*100)+' each</small>',cashText(s.filled*s.pay*100))).join('')
@@ -59,7 +61,7 @@ function jobBreakdown(j,estimated=false){
   (j.turnover?line(estimated?'Assumed shop sales':'Shop sales',cashText(j.turnover)):'')+workWarning(j)+(j.savings?'<p>Locally staffed services '+(estimated?'could save ':'saved ')+cashText(j.savings)+' this month.</p>':'')+
   '<div class="jobList"><h3>Local jobs</h3>'+(source(false)||'<p>No local jobs available.</p>')+
   '<h3>Outside jobs</h3>'+(source(true)||'<p>Connect a highway ramp to reach regional employers.</p>')+'</div>'+
-  (j.workers?line('Ongoing jobs · temporary', (count-j.construction)+' · '+j.construction):'')+
+  (j.workers?line('Ongoing jobs · temporary', (count-temporary)+' · '+temporary):'')+
   '<div class="ledger">'+line('Gross earnings',cashText(j.earned))+line('Wage tax · '+j.rate+'%',cashText(j.withheld))+line('Take-home pay',cashText(j.earned-j.withheld))+'</div>'
 }
 function openJobs(){
@@ -71,7 +73,7 @@ function openJobs(){
  const controls='<div class="row"><label for="publicPay">Public pay per position</label><select id="publicPay">'+publicRates.map(n=>'<option value="'+n+'">$'+n+' / mo</option>').join('')+'</select></div><div id="payCost"></div>'
  dialog('Employment',(planning?controls:'')+'<div id="laborReport"></div>'+
   '<details><summary>How hiring works</summary><p>Each household supplies up to two workers starting the month after arrival. One can work full time. They compare take-home pay with a commute penalty of '+(localRules(game.opening)?'$4–$18':'$12')+'. A worker can hold one job.</p>'+
-  '<p>Connected parks and service centers each fund one part-time position. Pay above upkeep comes from the services budget. '+(localRules(game.opening)?'Each staffed position saves $2 per current resident in service costs. ':'')+'Construction uses up to 40% of each project contract while building. '+(localRules(game.opening)?'Each $250 in local sales funds one $150 shift, up to ten. Two months above 50% unemployment trigger $10 per unemployed worker in job support next month. New support costs at M6 count against your final surplus.':'Four purchases at a local shop fund one job, up to four.')+'</p></details>',
+  '<p>Connected parks and service centers each fund one part-time position. Pay above upkeep comes from the services budget. '+(localRules(game.opening)?'Each staffed position saves $2 per current resident in service costs. ':'')+'Construction uses up to 40% of each project contract while building. '+(localRules(game.opening)?'Each $250 in local sales funds one $150 shift, up to ten. Two months above 50% unemployment trigger '+cashText(supportRate(game))+' per unemployed worker in job support next month. New support costs at M6 count against your final surplus.':'Four purchases at a local shop fund one job, up to four.')+'</p>'+(householdRules(game.opening)?'<p>A connected service center lets local providers hire one $100 worker per $150 of expected demand, funded by prior receipts, up to ten. Households get a first chance at work before second jobs. Job support goes to the previous month’s unemployed workers.</p>':'')+'</details>',
   planning?'Apply pay':'Done',planning?()=>{game.publicPay=save.pay=pay;render()}:null,'Cancel')
  function preview(){
   let html=''

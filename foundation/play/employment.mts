@@ -8,7 +8,7 @@ import type { Shift } from '../core/households.mts'
 // Pay is in whole game dollars per month. Transfers and totals use cents.
 // The first worker can take a full-time commute. A second works part time.
 export const publicRates=[50,65,80]
-export const jobNames={office:'Office contract',park:'Park crew',services:'Service center',construction:'Construction',shop:'Local shop',regional:'Regional employer',commute:'Regional part-time'}
+export const jobNames={packing:'Shipment crew',provider:'Local providers',office:'Office contract',park:'Park crew',services:'Service center',construction:'Construction',shop:'Local shop',regional:'Regional employer',commute:'Regional part-time'}
 type Sector=keyof typeof jobNames
 export function publicPremium(d:Development,pay:number){
   if(!publicRates.includes(pay))throw Error('Invalid public pay rate')
@@ -27,6 +27,12 @@ export function employment(families:Household[],d:Development,work:Work[],rate:n
     if(count)slots.push({sector,employer,pay:wage,count,outside,filled:0})
   }
   const connected=(id:string)=>d.sites.some(s=>s.id===id&&s.connected)
+  if(market?.provider){
+    // Give each household's primary worker a chance before allocating second jobs.
+    workers.sort((a,b)=>Number(a.part)-Number(b.part)||a.h.id.localeCompare(b.h.id))
+    if(connected('services'))offer('provider',market.provider.account,100,market.provider.jobs)
+  }
+  if(market?.packing)offer('packing','buyer',150,6)
   if(connected('park'))offer('park','maintenance',pay,1)
   if(connected('services'))offer('services','maintenance',pay,1)
   // At most 40% of each contract is labor, spread over its entire build.

@@ -1,3 +1,4 @@
+import { householdRules,referencePay,essentialCost,planHousehold,providerAccount,providerJobs,livingStandards } from './household-budget.mts'
 import { homeValues } from './home-values.mts'
 import { economic,conditions,shopAccount,shopCosts,shopStatement,householdStatements,indexed,householdBudget,outsideOffer } from './economy.mts'
 import type { EconomicReport } from './economy.mts'
@@ -55,8 +56,8 @@ function roll(seed:number,...keys:unknown[]){
   return (n>>>0)/4294967296
 }
 type Trip={id:string;from:string;to:string}
-type TownState={deal?:Incentive;music?:boolean;museum?:boolean;office?:boolean;gone?:number[];took?:number[];pressed?:number;pressing?:number;expanded?:boolean;cut?:boolean;debt?:number;jobless?:number;strain?:number;lease?:number;work:Work[];tenant:string;tax:number;guarantee:boolean;trips:Trip[]}
-export type Game={payments?:Record<string,number>;commuters?:string[];workers?:string[];publicPay?:number;tuning?:Tuning;legacyCapacity?:boolean;opening:Opening;towns:TownState[];history:Summary[];finished:boolean;shortfall?:number;lastMove:Record<string,number>}
+type TownState={benefits?:{account:string;amount:number}[];deal?:Incentive;music?:boolean;museum?:boolean;office?:boolean;gone?:number[];took?:number[];pressed?:number;pressing?:number;expanded?:boolean;cut?:boolean;debt?:number;jobless?:number;strain?:number;lease?:number;work:Work[];tenant:string;tax:number;guarantee:boolean;trips:Trip[]}
+export type Game={lastEarnings?:Record<string,number>;payments?:Record<string,number>;commuters?:string[];workers?:string[];publicPay?:number;tuning?:Tuning;legacyCapacity?:boolean;opening:Opening;towns:TownState[];history:Summary[];finished:boolean;shortfall?:number;lastMove:Record<string,number>}
 export type Pressure={origin:string;rival:string;people:number|null;spending:number|null;held:number;closes:number}
 type Summary={economy?:EconomicReport;motives?:Record<string,string>;pressure?:Pressure[];supportReserve:number;support:number;blocked:Barrier[];openingResidents:number;arrivals:{building:string;size:number}[];departures:number
   developed:number;added:number;completed:string[];jobs?:ReturnType<typeof employment>['summary'];services:number;maintenance:{id:string;cost:number}[];events:TownEvent[];month:number;residents:number;cash:number;net:number;property:number;tax:number;sales:number;operations:number;projects:number;other:number;news:string[];visits:number;orders:string[];delivered:number}
@@ -86,6 +87,10 @@ export function startGame(seed:number,start=0,tuning?:Tuning,employmentEnabled=f
     opening.balances.shops=0
     opening.balances.suppliers=0
     opening.balances.housing=0
+    if(householdRules(opening)){
+      for(const id of ids)opening.balances[providerAccount(id)]=0
+        g.lastEarnings={}
+    }
     g.payments={}
     for(const seat of opening.seats){
       const locals=opening.households!.filter(h=>h.home.seat===seat.id)
@@ -132,7 +137,7 @@ export function regionalMarket(g:Game){
   const region=g.tuning?.region
   return conditions(g.opening.turn,region&&{inflation:region.inflation,unemployment:region.unemployment})
 }
-function localMarket(g:Game,i:number,turnover:number,families:{id:string}[],preview=false){
+function localMarket(g:Game,i:number,turnover:number,families:{id:string;size:number}[],preview=false,packing=false){
   const o=g.opening
   if(!economic(o))return
   const market=regionalMarket(g),account=shopAccount(ids[i])
@@ -142,7 +147,9 @@ function localMarket(g:Game,i:number,turnover:number,families:{id:string}[],prev
     // Forecast only known workers. A new offer is revealed at settlement.
     if(preview?employed:outsideOffer(market,employed,roll(o.seed,o.turn,key,'outside')))outside.add(key)
   }
-  return {account,outside,shopJobs:shopCosts(o.balances[account],turnover,market).jobs}
+  const provider=providerAccount(ids[i])
+  const demand=householdRules(o)?families.reduce((n,h)=>n+essentialCost(g.tuning?.household.income,market,h.size),0):0
+  return {account,outside,...(householdRules(o)?{packing,provider:{account:provider,jobs:providerJobs(demand,o.balances[provider])}}:{}),shopJobs:shopCosts(o.balances[account],turnover,market).jobs}
 }
 function serviceCost(g:Game){
   return economic(g.opening)?indexed(servicesPerPerson,regionalMarket(g)):servicesPerPerson
@@ -170,6 +177,8 @@ export function options(g:Game,i=0,orders:string[]=[]):Order[]{
   const has=(id:string)=>map.buildings.some(b=>b.id===id)||t.work.some(w=>w.id===id)
   const market=marketStatus(g,i)
   if(living(g.opening)&&!i){
+    if(t.guarantee&&t.tenant==='Grocer'&&m>bid&&m<=bid+3)
+      add('packing','Hire a shipment crew','This month only. Metro pays up to six local workers $150 each out of the $900 shipment. Your treasury receives only the remainder plus normal wage tax. Skip to keep the full shipment payment.',0,1)
     if(market.available&&m===bid)for(const [id,pkg] of Object.entries(packages)){
       add(id,pkg.name,pkg.detail+' Choose one grocer offer. A losing bid pays nothing.',0,1)
       offered.at(-1)!.liability=pkg.hold
@@ -287,7 +296,13 @@ export function propertyDue(g:Game,building:string){
 }
 // Revised rules: a higher wage tax leaves households less to spend in shops.
 export const spendingShare=(g:Game,tax:number)=>revised(g.opening)?({6:120,9:100,12:75} as Record<number,number>)[tax]??100:100
-function shopping(g:Game,h:{id:string;account:string;size:number;home:{building:string}},tax:number,month:number){
+type Buyer={id:string;account:string;size:number;home:{building:string}}
+function expensesFor(g:Game,h:Buyer,tax:number){
+  return planHousehold(g.tuning?.household.income??referencePay,regionalMarket(g),h.size,g.opening.balances[h.account],
+    propertyDue(g,h.home.building)+g.payments![h.id],months-g.opening.turn+1,g.lastEarnings?.[h.id]??0,spendingShare(g,tax))
+}
+function shopping(g:Game,h:Buyer,tax:number,month:number){
+  if(householdRules(g.opening))return expensesFor(g,h,tax).order
   const due=propertyDue(g,h.home.building)
   if(economic(g.opening))return householdBudget(g.opening.balances[h.account],h.size,(months-month+1)*(due+g.payments![h.id]),spendingShare(g,tax),regionalMarket(g))
   const budget=shoppingBudget(g.opening.balances[h.account],h.size,(months-month+1)*due/propertyPerHome)
@@ -315,7 +330,7 @@ export function buildImpact(g:Game,plan:ReturnType<typeof draft>,tax:number){
     const families=current.filter(h=>h.home.seat==='A').concat(arrivals)
     const jobs=localJobs(families.length,d.sites.some(s=>s.id==='park'&&s.connected))
     const trade=expectedTrade(g,d)
-    const labor=g.publicPay?employment(families,d,[],tax,g.publicPay,trade.purchases,!!d.regionalAccess,'town-A',localRules(opening),0,trade.turnover,g.towns[0].office?opening.seed:undefined,localMarket(g,0,trade.turnover,families,true)).summary:null
+    const labor=g.publicPay?employment(families,d,[],tax,g.publicPay,trade.purchases,!!d.regionalAccess,'town-A',localRules(opening),0,trade.turnover,g.towns[0].office?opening.seed:undefined,localMarket(g,0,trade.turnover,families,true,plan.chosen.some(q=>q.id==='packing'))).summary:null
     return {
       property:families.reduce((n,h)=>n+propertyDue(g,h.home.building),0),
       wages:labor?.withheld??jobs*wagePerPoint*tax,sales:trade.turnover*(rebateActive(g.towns[0].deal,opening.turn-bidMonth(g))?4:8)/100,
@@ -366,7 +381,7 @@ export function previewJobs(g:Game,plan:ReturnType<typeof draft>,rate:number){
   const locals=g.opening.households!.filter(h=>h.home.seat==='A')
   const last=expectedTrade(g,plan.live)
   return employment(locals,plan.live,[...plan.finished,...plan.pending],rate,g.publicPay??50,last.purchases,
-    !!plan.live.regionalAccess,'town-A',localRules(g.opening),g.opening.turn,last.turnover,g.towns[0].office?g.opening.seed:undefined,localMarket(g,0,last.turnover,locals,true)).summary
+    !!plan.live.regionalAccess,'town-A',localRules(g.opening),g.opening.turn,last.turnover,g.towns[0].office?g.opening.seed:undefined,localMarket(g,0,last.turnover,locals,true,plan.chosen.some(q=>q.id==='packing'))).summary
 }
 
 export function draft(g:Game,orders:string[],i=0){
@@ -506,6 +521,17 @@ export function closeMonth(input:Game,orders:string[],tax:number):Game{
   const seller=(i:number)=>regional?shopAccount(ids[i]):'shops'
   const commuters:string[]=[]
   let visitingSales=0,aid=0,shortStock=0
+  const expenses:Record<string,{bills:number;unmet:number}>={}
+  // Last month's residence determines the payer, even after an intervening move.
+  const benefits=new Map<string,number>()
+  if(householdRules(o))for(const [i,t] of input.towns.entries()){
+    const claims=t.benefits??[]
+    if(claims.reduce((n,c)=>n+c.amount,0)!==jobSupport(input,i))throw Error('Unfunded job support')
+    for(const claim of claims){
+      transfers.push({id:'benefit-'+claim.account,from:treasury(i),to:claim.account,amount:claim.amount})
+      benefits.set(claim.account,claim.amount)
+    }
+  }
   const outings={park:0,services:0}
   const choose=(values:number[],id:string)=>values.map((v,i)=>v+roll(o.seed,m,id,i)*4).reduce(
     (best,v,i,a)=>v>a[best]?i:best,0)
@@ -525,6 +551,15 @@ export function closeMonth(input:Game,orders:string[],tax:number):Game{
       if(regional&&k<4&&price&&shopCosts(o.balances[seller(k)],turnover[k]+price,regional).remaining<0){
         if(!k)shortStock++
         price=0
+      }
+      if(householdRules(o)){
+        const budget=expensesFor(g,h,g.towns[i].tax)
+        const checkout=k<4?price*108/100:0
+        const backupFood=Math.max(0,budget.grocery-checkout)
+        const bills=budget.bills+backupFood
+        expenses[h.id]={bills,unmet:Math.max(0,budget.need-bills-checkout)}
+        if(budget.bills)transfers.push({id:'essentials-'+h.id,from:h.account,to:providerAccount(ids[i]),amount:budget.bills})
+        if(backupFood)transfers.push({id:'food-'+h.id,from:h.account,to:'suppliers',amount:backupFood})
       }
       if(k<4&&price){
         const share=rebateActive(g.towns[k].deal,m-bid)?4:0
@@ -559,7 +594,7 @@ export function closeMonth(input:Game,orders:string[],tax:number):Game{
     const t=g.towns[i]
     if(g.publicPay){
       const result=employment(families,projects[i],[...plans[i].finished,...plans[i].pending],
-        t.tax,i?50:g.publicPay,active(i)?sales[i]:0,!!travel[i].development?.regionalAccess,treasury(i),localRules(o),m,turnover[i],input.towns[i].office?o.seed:undefined,localMarket(g,i,turnover[i],families))
+        t.tax,i?50:g.publicPay,active(i)?sales[i]:0,!!travel[i].development?.regionalAccess,treasury(i),localRules(o),m,turnover[i],input.towns[i].office?o.seed:undefined,localMarket(g,i,turnover[i],families,false,plans[i].chosen.some(q=>q.id==='packing')))
       commuters.push(...result.commuters)
       if(regional&&active(i)){
         const {rent,supplies}=shopCosts(o.balances[seller(i)],turnover[i],regional)
@@ -585,6 +620,10 @@ export function closeMonth(input:Game,orders:string[],tax:number):Game{
       if(localRules(o)){
         t.jobless=result.summary.unemployed
         t.strain=t.jobless*2>result.summary.workers?(t.strain??0)+1:0
+        if(householdRules(o))t.benefits=t.strain<2?[]:families.flatMap(h=>{
+          const missed=Math.min(2,h.size)-result.shifts.filter(s=>s.worker===h.account).length
+          return missed?[{account:h.account,amount:missed*supportRate(g)}]:[]
+        })
       }
       if(!i)labor=result.summary
     }else{
@@ -593,14 +632,19 @@ export function closeMonth(input:Game,orders:string[],tax:number):Game{
       for(let j=0;j<jobs;j++)shifts.push({id:i+'-'+j,employer:'employers',worker:families[j%families.length].account,
         home:treasury(i),gross:40000,withheld:wagePerPoint*t.tax})
     }
-    transfers.push({id:'base'+i,from:treasury(i),to:'maintenance',amount:plans[i].base})
+    transfers.push({id:'base'+i,from:treasury(i),to:'maintenance',amount:plans[i].base-(householdRules(o)?jobSupport(input,i):0)})
     if(t.guarantee&&m>bid&&m<=bid+3){
       const hold=o.holds!.find(h=>h.account===treasury(i))!
       const units=t.tenant==='Grocer'?10:0
       due.push({id:hold.id,amount:55000,charge:(10-units)*5500,recipient:'buyer'})
       if(!i)delivered=units
-      if(units)transfers.push({id:'export'+i,from:'buyer',to:treasury(i),amount:units*exportPrice(g)})
-      if(!i)news.push(units?'Full shipment. Metro paid $'+(units*exportPrice(g)/100).toLocaleString('en-US')+'.':'No grocer. A $550 penalty came out of escrow.')
+      const wages=shifts.filter(s=>s.home===treasury(i)&&s.employer==='buyer').reduce((n,s)=>n+s.gross,0)
+      const proceeds=units*exportPrice(g)-wages
+      if(proceeds<0)throw Error('Shipment payroll exceeds contract')
+      if(proceeds)transfers.push({id:'export'+i,from:'buyer',to:treasury(i),amount:proceeds})
+      if(!i)news.push(units?'Full shipment. Metro paid '+dollars(units*exportPrice(g))+'.'+
+        (wages?' Local crew earned '+dollars(wages)+' before tax. The town received '+dollars(proceeds)+' directly.':''):
+        'No grocer. A $550 penalty came out of escrow.')
     }
   }
   // Only opening vacancies can be offered. New vacancies appear next month.
@@ -608,6 +652,9 @@ export function closeMonth(input:Game,orders:string[],tax:number):Game{
   const empty=projects.map((d,i)=>d.map.buildings.flatMap(b=>has(i,b.id)?
     Array.from({length:b.homes},(_,unit)=>({seat:ids[i],building:b.id,unit,places:b.placesPerHome}))
       .filter(a=>!locals[i].some(h=>h.home.building===a.building&&h.home.unit===a.unit)):[]))
+  if(householdRules(o)){
+    g.lastEarnings=Object.fromEntries(people.map(h=>[h.id,shifts.filter(s=>s.worker===h.account).reduce((n,s)=>n+s.gross-s.withheld,0)]))
+  }
   if(regional)g.commuters=commuters
   const trading=active(0)
   const appeal=g.towns.map((t,i)=>(active(i)?2:0)+(has(i,'park')?2:0)+(9-t.tax)*.55+
@@ -622,7 +669,7 @@ export function closeMonth(input:Game,orders:string[],tax:number):Game{
   const prices=regional?projects.map((d,i)=>homeValues(d,locals[i],active(i),regional,id=>propertyDue(g,id))):[]
   const quote=(i:number,id:string)=>prices[i].find(b=>b.building===id)!.payment
   const candidates=living(o)?rankMoves(people,ids,population,projects.map(p=>p.servicePlaces),empty,route,surroundings,o.seed,g.workers!,
-    h=>o.balances[h.account]-propertyDue(g,h.home.building)-(g.payments?.[h.id]??0)
+    h=>o.balances[h.account]+(benefits.get(h.account)??0)-(expenses[h.id]?.bills??0)-propertyDue(g,h.home.building)-(g.payments?.[h.id]??0)
       +(regional?shifts.filter(s=>s.worker===h.account).reduce((n,s)=>n+s.gross-s.withheld,0):0)-purchases.filter(p=>p.buyer===h.account).reduce((n,p)=>n+p.price+p.tax,0),
     b=>propertyDue(g,b),months-m,regional?{current:g.payments!,quote}:undefined):people.map(h=>{
     const i=ids.indexOf(h.home.seat)
@@ -732,7 +779,7 @@ export function closeMonth(input:Game,orders:string[],tax:number):Game{
   }
   const settled=g.history.at(-1)!
   if(regional){
-    const households=householdStatements(locals[0],o,g.opening,shifts,purchases,building=>propertyDue(g,building),g.payments!)
+    const households=householdStatements(locals[0],o,g.opening,shifts,purchases,building=>propertyDue(g,building),g.payments!,householdRules(o)?expenses:undefined,benefits)
     for(const move of moves)g.payments![move.household]=quote(ids.indexOf(move.to.seat),move.to.building)
     for(const h of arrivals)g.payments![h.id]=quote(0,h.home.building)
     for(const h of g.opening.households!)if(motives[h.id])
@@ -742,6 +789,12 @@ export function closeMonth(input:Game,orders:string[],tax:number):Game{
     const rebate=rebateActive(g.towns[0].deal,m-bid)?turnover[0]*4/100:0
     const shop=trading?shopStatement(o.balances[account],turnover[0],regional,payroll,rebate,aid,g.opening.balances[account]):undefined
     settled.economy={market:regional,listings:prices[0],households,shop,visitingSales,shortStock,tenant:trading?g.towns[0].tenant:''}
+    if(householdRules(o)){
+      const stats=livingStandards(households,g.tuning?.household.income)
+      settled.economy.standards=stats
+      if(stats.count)news.push(stats.stable+' of '+stats.count+' households covered their needs without drawing on savings.'+
+        (stats.short?' '+stats.short+' could not cover all essentials.':''))
+    }
     if(shop)news.push(g.towns[0].tenant+' operating '+(shop.profit<0?'loss':'profit')+' of '+dollars(Math.abs(shop.profit))+' before incentives. '+dollars(visitingSales)+' in visitor sales.')
   }
   const here=g.opening.households!.filter(h=>h.home.seat==='A')

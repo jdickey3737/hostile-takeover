@@ -1,0 +1,25 @@
+Plan | Tax | Completed | Municipal goal | Half of households cover costs | Both | Median pay (mean across seeds)
+idle | 6% | 20 | 0 | 0 | 0 | 0.00
+idle | 9% | 20 | 0 | 0 | 0 | 0.00
+idle | 12% | 20 | 0 | 0 | 0 | 0.00
+shop | 6% | 20 | 13 | 0 | 0 | 94.00
+shop | 9% | 20 | 20 | 0 | 0 | 91.00
+shop | 12% | 20 | 20 | 0 | 0 | 88.00
+regional | 6% | 20 | 0 | 15 | 0 | 298.69
+regional | 9% | 20 | 8 | 15 | 8 | 288.01
+regional | 12% | 20 | 19 | 15 | 14 | 275.22
+homes | 6% | 20 | 20 | 0 | 0 | 94.00
+homes | 9% | 20 | 20 | 0 | 0 | 91.00
+homes | 12% | 20 | 20 | 0 | 0 | 88.00
+grant | 6% | 20 | 13 | 0 | 0 | 94.00
+grant | 9% | 20 | 17 | 0 | 0 | 91.00
+grant | 12% | 20 | 5 | 0 | 0 | 88.00
+rebate | 6% | 20 | 0 | 0 | 0 | 94.00
+rebate | 9% | 20 | 12 | 0 | 0 | 91.00
+rebate | 12% | 20 | 0 | 0 | 0 | 88.00
+payroll | 6% | 20 | 13 | 0 | 0 | 94.00
+payroll | 9% | 20 | 20 | 0 | 0 | 91.00
+payroll | 12% | 20 | 12 | 0 | 0 | 88.00
+guarantee | 6% | 20 | 13 | 0 | 0 | 94.00
+guarantee | 9% | 20 | 12 | 0 | 0 | 91.00
+guarantee | 12% | 20 | 0 | 0 | 0 | 88.00

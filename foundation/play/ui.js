@@ -25,7 +25,7 @@ function recover(){
 }
 let group='All'
 const actionGroups={market:'Build',services:'Build',infill:'Build',duplex:'Build',park:'Build',connect:'Transport',street:'Transport',
- 'ramp-east':'Transport','ramp-west':'Transport',cool:'City Hall',expand:'City Hall',music:'City Hall',museum:'City Hall',office:'Business',grant:'Business',rebate:'Business',payroll:'Business',guarantee:'Business',coop:'Business','challenge-C':'Rivals'}
+ 'ramp-east':'Transport','ramp-west':'Transport',cool:'City Hall',expand:'City Hall',music:'City Hall',museum:'City Hall',office:'Business',packing:'Business',grant:'Business',rebate:'Business',payroll:'Business',guarantee:'Business',coop:'Business','challenge-C':'Rivals'}
 const groupTips={
  Build:'Any side of a building can touch a connected street.',
  Transport:'Run streets alongside buildings. An access road and ramp open regional travel.',
@@ -53,13 +53,13 @@ let readError=false
 try{const saved=localStorage.getItem(storage);if(saved){
   save=JSON.parse(saved)
   // An untouched save moves to the current rules. A town in progress keeps the rules it started with.
-  if(!save.plays.length&&!save.orders.length&&save.parkCell===undefined&&!save.tuning&&[parkStart,originalPark,localStart,townStart,livingStart,economyStart].includes(save.start)){save.start=defaultStart;save.pay??=50}
+  if(!save.plays.length&&!save.orders.length&&save.parkCell===undefined&&!save.tuning&&[parkStart,originalPark,localStart,townStart,livingStart,economyStart,budgetStart].includes(save.start)){save.start=defaultStart;save.pay??=50}
 
  }
  recover()}
 catch{save={start:defaultStart,pay:50,seed:42,plays:[],orders:[],tax:9,extended:false};game=startGame(42,defaultStart,undefined,true);readError=true}
 function storeGame(){
- try{if(readError)throw Error();localStorage.setItem(storage,JSON.stringify(save));$('save').textContent='Saved on this device · Game '+save.seed+(game&&economic(game.opening)?' · Local economy':game&&living(game.opening)?' · Household choices':game&&revised(game.opening)?' · Revised rules':' · Original rules')}
+ try{if(readError)throw Error();localStorage.setItem(storage,JSON.stringify(save));$('save').textContent='Saved on this device · Game '+save.seed+(game&&householdRules(game.opening)?' · Household budgets':game&&economic(game.opening)?' · Local economy':game&&living(game.opening)?' · Household choices':game&&revised(game.opening)?' · Revised rules':' · Original rules')}
  catch{$('save').classList.add('error');$('save').textContent='Local saving unavailable. Keep this tab open.'}
 }
 function dialog(title,html,label,fn,back='Back'){
@@ -143,7 +143,7 @@ function footage(b){
  const w=50*(Math.max(...b.lots.map(i=>i%12))+1)-x
  return {x,y,w,h:2500*b.lots.length/w}
 }
-const labels={music:'Evening concerts',museum:'Museum exhibits',office:'Office contract',grant:'Opening grant',payroll:'Hiring subsidy',rebate:'Tax rebate',expand:'Service center expansion',market:'Vacant Business Space',hall:'Town hall',services:'Services',homes:'3 homes',infill:'Home block',duplex:'Duplexes',park:'Park',street:'Street',connect:'Access road','ramp-east':'East ramp','ramp-west':'West ramp',coop:'Co-op',guarantee:'Grocer bid',cool:'Cooling center','challenge-C':'Challenge'}
+const labels={packing:'Shipment crew',music:'Evening concerts',museum:'Museum exhibits',office:'Office contract',grant:'Opening grant',payroll:'Hiring subsidy',rebate:'Tax rebate',expand:'Service center expansion',market:'Vacant Business Space',hall:'Town hall',services:'Services',homes:'3 homes',infill:'Home block',duplex:'Duplexes',park:'Park',street:'Street',connect:'Access road','ramp-east':'East ramp','ramp-west':'West ramp',coop:'Co-op',guarantee:'Grocer bid',cool:'Cooling center','challenge-C':'Challenge'}
 const label=id=>id.startsWith('clear-')?'Clear '+label(id.slice(6)).toLowerCase():houseType(id)?.name||labels[id]||id
 const groupFor=id=>id.startsWith('clear-')?'City Hall':houseType(id)?'Build':actionGroups[id]
 // Match unit order to the orientation of the 3D block. Each duplex has two units.
@@ -388,8 +388,8 @@ function render(){
  }
  // Revised rules: surface civic decisions where a phone player will see them.
  if(!end&&revised(game.opening)){
-  const civic=options(game,0,save.orders).filter(o=>(['expand','cool','challenge-C','music','museum','office'].includes(o.id)||o.id.startsWith('clear-'))&&!p.chosen.some(c=>c.id===o.id))
-  $('event').innerHTML=civic.map(o=>'<button class="civicOffer" data-civic="'+groupFor(o.id)+'">'+o.name+' · '+(o.liability?cashText(o.liability)+' held':cashText(o.price))+' ↗</button>').join('')+$('event').innerHTML
+  const civic=options(game,0,save.orders).filter(o=>(['expand','cool','challenge-C','music','museum','office','packing'].includes(o.id)||o.id.startsWith('clear-'))&&!p.chosen.some(c=>c.id===o.id))
+  $('event').innerHTML=civic.map(o=>'<button class="civicOffer" data-civic="'+groupFor(o.id)+'">'+o.name+' · '+(o.id==='packing'?'From shipment':o.liability?cashText(o.liability)+' held':cashText(o.price))+' ↗</button>').join('')+$('event').innerHTML
   if(m===heatMonth(game)&&civic.some(o=>o.id==='cool'))$('event').innerHTML='<div class="notice"><b>Heat wave</b> · Families are looking for a cool place. Your service center can help.</div>'+$('event').innerHTML
  }
  if(t.deal&&!end)$('event').innerHTML+='<p><b>Grocer · '+packages[t.deal].name+'</b> '+(t.deal==='rebate'?'4% sales tax retained by the grocer through month '+(bidMonth(game)+12)+'.':t.deal==='payroll'?'Up to $150 per month through month 6.':m===4?'$450 due at opening.':'Grant paid.')+'</p>'
@@ -435,7 +435,7 @@ function render(){
   // A physical project owns map geometry. Civic decisions never enter the rail.
   renderOrders(p,offered.filter(o=>o.project),m,limit,address)
   const decisions=p.chosen.filter(o=>!o.project)
-  $('decisions').innerHTML=decisions.map(o=>'<button data-group="'+groupFor(o.id)+'">'+o.name+' · '+(o.liability?cashText(o.liability)+' held':cashText(o.price))+' ↗</button>').join('')
+  $('decisions').innerHTML=decisions.map(o=>'<button data-group="'+groupFor(o.id)+'">'+o.name+' · '+(o.id==='packing'?'Up to $900 from shipment':o.liability?cashText(o.liability)+' held':cashText(o.price))+' ↗</button>').join('')
   for(const b of $('departments').querySelectorAll('[data-group]')){
    const n=decisions.filter(o=>groupFor(o.id)===b.dataset.group).length
    b.textContent=b.dataset.group+(n?' · '+n:'')
@@ -478,9 +478,9 @@ function choose(id,confirmed=false){
  else if(!chosen&&!confirmed){
   const offer=options(game,0,save.orders).find(o=>o.id===id)
   if(!offer)return
-  const cost=line('Paid at month close',cashText(offer.price))+(offer.liability?line('Funds held',cashText(offer.liability)):'')
+  const cost=(id==='packing'?line('Shipment income redirected','Up to $900'):line('Paid at month close',cashText(offer.price)))+(offer.liability?line('Funds held',cashText(offer.liability)):'')
   dialog(offer.name,'<p>'+offer.detail+'</p><div class="ledger">'+cost+line('Actions used if planned','1')+'</div>',
-   'Plan · '+cashText(offer.price),change,'Cancel')
+   id==='packing'?'Plan local crew':'Plan · '+cashText(offer.price),change,'Cancel')
  }else change()
 }
 $('planned').onclick=$('list').onclick=$('otherList').onclick=$('otherPlanned').onclick=e=>{
@@ -553,7 +553,7 @@ $('commit').onclick=()=>{
  const details=p.chosen.map(o=>{
   const f=footprint(o.project)
   const size=o.id==='street'?streetQuantity(f.cells.length,o.price/f.cells.length):f?.size
-  return line(o.name+(o.liability?' · '+cashText(o.liability)+' held':'')+' · M'+(m+o.months-1)+(f?'<small>'+size+' · '+f.range+'</small>':''),cashText(o.price))
+  return line(o.name+(o.liability?' · '+cashText(o.liability)+' held':'')+' · M'+(m+o.months-1)+(f?'<small>'+size+' · '+f.range+'</small>':''),o.id==='packing'?'From shipment':cashText(o.price))
  }).join('')
  const warnings=p.reserved.sites.filter(s=>!s.connected).map(s=>label(s.id)+' needs a connected street along any side. Upkeep still applies.').join(' ')
  const timeline=p.chosen.filter(a=>a.project?.kind==='building').map(a=>{
@@ -563,6 +563,7 @@ $('commit').onclick=()=>{
  dialog('Commit month '+m+'?',(details?'<div class="ledger">'+details+line('Plan total',cashText(p.cost))+'</div>':'<p>Hold your funds. Existing work and recurring bills continue.</p>')+
   '<p>Wage tax '+save.tax+'%'+(game.publicPay?' · Public pay $'+game.publicPay:'')+' · '+save.orders.length+'/'+actionLimit(game)+(actionLimit(game)===1?' action':' actions')+'</p>'+forecast(p)+timeline+
   (m<months&&p.free<p.bills?'<div class="notice"><b>Low cash reserve</b> · '+cashText(p.free)+' left before receipts. This month’s bills are '+cashText(p.bills)+'. If you cannot cover the next month’s bills after settlement, the game ends.</div>':'')+
+  (p.chosen.some(q=>q.id==='packing')?'<p>The crew can use up to $900 of your shipment proceeds. Only remaining proceeds go directly to town cash.</p>':'')+
   line('Estimated monthly net',monthlyChange(monthlyEstimate(game,p,save.tax).net))+
   (parkGame(game)?'<p>'+nextStep(p,m,practiceTarget(game,save.extended),monthlyEstimate(game,p,save.tax))+'</p>':'')+
   reserveNote(monthlyEstimate(game,p,save.tax))+(game.publicPay?workWarning(previewJobs(game,p,save.tax)):'')+

@@ -43,7 +43,7 @@ function nextStep(p,m,target,forecast){
  }
  if(outlook.incoming)advice.push('Up to '+outlook.incoming+' new residents from current applicants by M'+outlook.finish+'. Taxes start the following month.')
  if(localRules(game.opening)&&game.towns[0].strain&&forecast.jobs?.unemployed*2>forecast.jobs?.workers&&m<6)
-  advice.unshift('If more than half stay unemployed, next month’s job support could cost '+cashText(forecast.jobs.unemployed*1000)+'.')
+  advice.unshift('If more than half stay unemployed, next month’s job support could cost '+cashText(forecast.jobs.unemployed*supportRate(game))+'.')
  if(m>=3&&outlook.capacity<target&&p.reserved.housingPlaces<target)advice.push('This layout has room for '+(revised(game.opening)?homePlaces(game,p.reserved):p.reserved.housingPlaces)+' residents. Add connected housing to reach '+target+'.')
  if(outlook.people>=target&&goalNet(forecast)<=0)advice.push('Population reached. Check Budget for the operating gap.')
  if(m===4&&!p.reserved.map.buildings.some(b=>b.id==='duplex'))advice.unshift('Last start for duplexes if you continue to M6.')
@@ -98,6 +98,7 @@ function debrief(h,target,checkpoint){
   (checkpoint?'<p>Continue to M6 for '+practiceTarget(game,true)+' residents'+(cashGoal(game)?', a surplus and '+cashText(cashGoal(game))+' in reserve':' and a surplus')+'. Start two-month projects by M5.</p>':'')+
   (tips.length?'<div class="lessons"><b>'+(checkpoint?'Next moves':'For your next town')+'</b><ul>'+tips.slice(0,3).map(t=>'<li>'+t+'</li>').join('')+'</ul></div>':'')+
   (tips.length>3?'<details><summary>More observations</summary>'+tips.slice(3).map(t=>'<p>'+t+'</p>').join('')+'</details>':'')+
+  livingSummary(h)+
   '<h3 class="historyTitle">Residents and monthly net</h3>'+timeline+
   (top.residents>top.openingResidents?'<p>Biggest growth · M'+top.month+' added '+(top.residents-top.openingResidents)+' residents.</p>':'')+
   (milestone?'<p>First surplus · M'+milestone.month+' earned '+cashText(milestone.net)+' after operating costs.</p>':'')

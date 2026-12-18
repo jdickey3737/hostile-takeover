@@ -93,7 +93,7 @@ export function townEvents(before:Game,after:Game,plan:ReturnType<typeof draft>,
   const trips=town.trips.length
   if(trips)add('Services',trips+' local '+(trips===1?'journey':'journeys')+' recorded on the Activity map.')
   if(town.tax!==before.towns[0].tax)add('Budget','Wage tax changed from '+before.towns[0].tax+'% to '+town.tax+'%.')
-  for(const o of plan.chosen)add('Budget',o.name+' · '+cash(o.price)+(o.challenge?' placed in escrow.':' paid.')+(o.liability?' Another '+cash(o.liability)+' held for deliveries.':''))
+  for(const o of plan.chosen)if(o.id!=='packing')add('Budget',o.name+' · '+cash(o.price)+(o.challenge?' placed in escrow.':' paid.')+(o.liability?' Another '+cash(o.liability)+' held for the contract.':''))
   if(report.reservations.released)add('Budget',cash(report.reservations.released)+' released from contract holds.')
   add('Budget','Collected '+cash(row.property)+' property tax, '+cash(row.tax)+' wage tax and '+cash(row.sales)+' sales tax.')
   add('Budget','Paid '+cash(plan.base)+' for services and utilities and '+cash(plan.live.upkeep)+' for building upkeep.')

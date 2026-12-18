@@ -1,10 +1,12 @@
+import { householdRules } from './household-budget.mts'
+import type { livingStandards } from './household-budget.mts'
 import type { Listing } from './home-values.mts'
 import type { Opening } from '../core/round.mts'
 import type { Household } from '../core/housing.mts'
 import type { Purchase,Shift } from '../core/households.mts'
 
 export const economyStart=-6
-export const economic=(o:Opening)=>o.rules==='central-park-6'
+export const economic=(o:Opening)=>householdRules(o)||o.rules==='central-park-6'
 export const shopAccount=(seat:string)=>'shop-'+seat
 // Playtest assumptions. The opening of month 1 uses the base price.
 export function conditions(month:number,scenario={inflation:2,unemployment:5}){
@@ -32,7 +34,7 @@ export function shopCosts(opening:number,sales:number,market:Market){
   const remaining=opening-rent-supplies
   return {rent,supplies,remaining,jobs:Math.max(0,Math.min(10,Math.floor(sales/25000),Math.floor(remaining/15000)))}
 }
-export type LaborMarket={account:string;shopJobs:number;outside:Set<string>}
+export type LaborMarket={packing?:boolean;provider?:{account:string;jobs:number};account:string;shopJobs:number;outside:Set<string>}
 export function shopStatement(opening:number,sales:number,market:Market,payroll:number,rebate:number,aid:number,closing:number){
   const {rent,supplies}=shopCosts(opening,sales,market)
   const profit=sales-rent-supplies-payroll
@@ -41,7 +43,7 @@ export function shopStatement(opening:number,sales:number,market:Market,payroll:
   return {opening,sales,rent,supplies,payroll,profit,rebate,aid,change,closing}
 }
 export function householdStatements(families:Household[],before:Opening,after:Opening,shifts:Shift[],purchases:Purchase[],
-  property:(building:string)=>number,payments:Record<string,number>){
+  property:(building:string)=>number,payments:Record<string,number>,expenses?:Record<string,{bills:number;unmet:number}>,benefits=new Map<string,number>()){
   return families.map(h=>{
     const work=shifts.filter(s=>s.worker===h.account)
     const wages=work.reduce((sum,s)=>sum+s.gross,0)
@@ -53,10 +55,11 @@ export function householdStatements(families:Household[],before:Opening,after:Op
     const spending=purchase?purchase.price+purchase.tax:0
     const away=purchase&&purchase.destination!==before.seats[0].account?spending:0
     const housing=payments[h.id]
-    const change=wages-withheld-bill-housing-spending
+    const benefit=benefits.get(h.account)??0
+    const change=wages-withheld+benefit-bill-housing-spending-(expenses?.[h.id].bills??0)
     if(opening+change!==closing)throw Error('Household accounts do not balance')
-    return {household:h,opening,wages,withheld,outside,bill,housing,spending,away,change,closing}
+    return {...(expenses?{...expenses[h.id],benefit}:{}),household:h,opening,wages,withheld,outside,bill,housing,spending,away,change,closing}
   })
 }
-export type EconomicReport={market:Market;listings:Listing[];households:ReturnType<typeof householdStatements>;
+export type EconomicReport={standards?:ReturnType<typeof livingStandards>;market:Market;listings:Listing[];households:ReturnType<typeof householdStatements>;
   shop?:ReturnType<typeof shopStatement>;tenant:string;visitingSales:number;shortStock:number}

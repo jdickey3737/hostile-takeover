@@ -95,7 +95,7 @@ function loadPage(file:string,saved?:unknown){
 
 test('new games use revised rules while preview and benchmark saves remain separate',()=>{
   for(const [file,key,rules] of [
-    ['Play.html','elm-play-v1','central-park-6'],
+    ['Play.html','elm-play-v1','central-park-7'],
     ['Play-revised.html','elm-play-revised-v1','central-park-4'],
     ['Play-original.html','elm-play-original-v1','central-park-3']
   ]){
@@ -108,8 +108,11 @@ test('new games use revised rules while preview and benchmark saves remain separ
 
 test('main upgrades untouched starts but preserves draft and committed original towns',()=>{
   const initial={start:-3,pay:50,seed:777,plays:[],orders:[],tax:9,extended:false}
-  assert.equal(loadPage('Play.html',initial).save.start,-6)
+  assert.equal(loadPage('Play.html',initial).save.start,-7)
   const first=['infill@36:0','street@15,27,39,51,63,75,87']
+  const previous=loadPage('Play.html',{...initial,start:-6,plays:[{orders:first,tax:9,pay:50,frontage:true,expandedHomes:true}]})
+  assert.equal(previous.game.opening.rules,'central-park-6')
+  assert.equal(previous.game.history[0].economy.standards,undefined)
   const draftSave={...initial,orders:first}
   assert.deepEqual(loadPage('Play.html',draftSave).save,draftSave)
   const plays=[first,['market@88:2'],['duplex@72:3','services@4:3']].map((orders,i)=>

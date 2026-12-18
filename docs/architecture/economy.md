@@ -6,16 +6,34 @@
 
 ## Playable economy
 
-New towns in [Play.html](../../Play.html) use `central-park-6` and inherit [household choices](household-choices.md). Earlier games replay their recorded rules. Open **Budget → Economy** for settled months. **Settings → Start test game** creates an independent trial with adjustable annual inflation and regional unemployment.
+New towns in [Play.html](../../Play.html) use `central-park-7` and inherit [household choices](household-choices.md). Earlier games replay their recorded rules. Open **Budget → Economy** for settled months. **Settings → Start test game** creates an independent trial with adjustable annual inflation and regional unemployment.
 
 - Opening prices compound monthly from 100. New project quotes, per-person services, retail inputs, rents and the household basket respond to prices. Accepted construction bids and existing household agreements stay fixed. The trial keeps wages nominal. A regional job search has a 40% monthly chance of an offer. Returning commuters face separation risk derived from the regional rate. Local unemployment follows actual hiring.
 - Each storefront has $1,500 of its own opening capital. Supplies start at 30% of sales and monthly rent at $75. Both costs follow inflation. Opening funds after those costs cap payroll. The seller receives any rebate and contract payments separately from operating profit. This short trial has no bankruptcy or business replacement process.
 - Home estimates are per dwelling. Base values in game dollars are $1,800 for a duplex unit, $2,700 for a cottage, $3,300 for a block home, $4,100 for a two-story home and $5,600 for a three-story home. Occupancy before moves, inflation and street access to parks, services and active shops affect quotes. A new household pays 1% of the quoted value monthly starting next month, locked until it moves. The payment goes to a separate housing account. Fixed property taxes still go to the town. No purchase, mortgage, equity or resale is simulated.
 - Regional movers must cover remaining payments and property tax while retaining $150. Founding applicants still start with $1,500 each. The Economy view tracks opening households through the close, including movers. Visitors contribute sales where they shop. Incoming households appear in the following budget period.
 
-### Proposed calibration
+### Reference household and purchasing power
 
-Use a fixed reference household's monthly take-home pay to compare playtest costs across builds. Let actual income and housing markets change independently. Track the share of earnings spent on housing including property tax, households without pay, and changes in savings alongside municipal results. Avoid scaling all prices with rising land values. No reference income or affordability target has been adopted yet.
+A three-person household has a **$410 monthly take-home benchmark** in game dollars. The first occupied block at the normal park distance costs $33 per unit plus $90 property tax. That $123 total is 30% of the benchmark. Change the reference amount in Settings for a new trial. It determines spending targets across all four towns. It never credits residents or updates itself to match local pay.
+
+| Reference item | Share | Game dollars |
+| --- | ---: | ---: |
+| Housing and property tax | 30% | $123.00 |
+| Groceries | 12% | $49.20 |
+| Transport | 10% | $41.00 |
+| Utilities | 5% | $20.50 |
+| Health | 8% | $32.80 |
+| Leisure | 15% | $61.50 |
+| Savings | 15% | $61.50 |
+| Other needs | 5% | $20.50 |
+
+- The four nonfood needs share a provider account per town. They scale with household size and inflation. Grocery spending goes to a chosen shop or a basic supplier if the household cannot complete a purchase. A fallback provision generates no shop revenue. Leisure depends on the prior month's take-home pay after housing, necessities and the savings target. Actual spending cannot use funds reserved for housing through the end of this trial or the $150 cushion.
+- Once the service center connects, providers can hire up to ten workers for $100 each, one per $150 of projected essential demand, capped by their opening funds. Primary workers get a chance before second workers. When unemployment exceeds half the workforce for two consecutive months, the following budget pays the prior eligible households $25 per missing job. Support affects savings and stays separate from wages.
+- After securing the grocer with a supply guarantee, choose **Business → Hire a shipment crew** for any delivery. The order takes one action. The buyer splits its $900 payment between up to six local shifts at $150 gross and the treasury. The treasury gets wage withholding and any unallocated proceeds. The crew expires at each close.
+- Budget → Economy compares actual monthly median pay, including zero wages, with the benchmark. Housing affordability counts households spending at most 30% of actual take-home wages on housing including property tax. Covering costs means meeting essential needs without a decline in savings. These measures are diagnostic. They do not change the existing practice goals.
+
+[Replay the 480-game comparison](../../playtests/11-household-budgets.mts) · [Recorded results](../../playtests/output/11-household-budgets.txt). The eight scripted plans use seeds 1–20 at each of three wage taxes. The co-op plan met the municipal goal in 53 of 60 games. Only the regional plan covered costs for at least half the households in any of these runs. None of these fixed plans orders a shipment crew. Human play and longer-run affordability remain untested.
 
 ## Common regional conditions
 
