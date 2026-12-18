@@ -1,6 +1,6 @@
 # Play Elm Heights
 
-Open [Play.html](../../Play.html) for [household choices, surveys and business offers](../../docs/architecture/household-choices.md) or [Play-original.html](../../Play-original.html) for the original benchmark. Each has a separate save. The earlier preview keeps its own save in [Play-revised.html](../../Play-revised.html). Choose up to three orders, review cash and deadlines, then end the month. Plans and committed inputs are saved locally and replayed on reload. Restart replaces the local save with a new seed. There is no sign-in or shared server. The first seed is 42.
+Open [Play.html](../../Play.html) for the [local economy and home values](../../docs/architecture/economy.md#playable-economy) or [Play-original.html](../../Play-original.html) for the original benchmark. Each has a separate save. The earlier preview keeps its own save in [Play-revised.html](../../Play-revised.html). Choose up to three orders, review cash and deadlines, then end the month. Plans and committed inputs are saved locally and replayed on reload. Restart replaces the local save with a new seed. There is no sign-in or shared server. The first seed is 42.
 
 ## Planning and settings
 
@@ -20,7 +20,7 @@ New games begin with $9,000, a 3×3 park at E5–G7 and no residents or roads. A
 | 4 | First checkpoint | Reach 9 residents with positive recurring income. A co-op can lease an empty storefront. This is the last possible Northgate start, requiring the optional months to finish. |
 | 5–6 | Optional extension | Reach 28 residents, a surplus after any new support reserve and $1,000 cash after debt. Local shops and individual homes offer alternatives to a highway connection. |
 
-Water, power, sewer and waste collection need no map tiles or actions. Budget includes them in base services at $50 plus $9 per resident per month. Building upkeep is listed separately.
+Water, power, sewer and waste collection need no map tiles or actions. Budget includes them in base services at $50 plus an inflation-adjusted $9 per resident per month. Building upkeep is listed separately.
 
 New games have three local applicant households of two to four people and eight outside households of one to three. Their mix and surnames follow the game seed. Each household keeps its name when moving. Older games with completed rounds keep their original roster and goals. These are separate from rival migration. The first households require connected homes. Duplex applicants need a connected site with sufficient services. They can arrive via a ramp or through local recruitment with a trading shop and connected service center. A lease opens the following month. The last start for duplexes is month four. The last start for a co-op, ramp or service center is month five. They pay taxes starting the month after arrival. A connected park provides a provisional service allowance for 12 residents. A service center adds 33 places. Rival towns keep established layouts in this training scenario. These are experimental rules for rehearsing construction and cash flow. See [playtest priorities](../../docs/architecture/playtest-priorities.md).
 
@@ -62,7 +62,7 @@ Run `node foundation/play/build.mts` with Node 26 to recreate all three offline 
 
 Maintenance, construction and retail accounts begin with working capital for one maximum payroll across four towns because settlement requires wages to clear before receipts. These balances never go into the player's treasury. The town collects wage tax where the worker lives. Building estimates exclude temporary construction wages. The current employment model affects wages, taxes and operating costs. Rivals use the same job and support rules. The prototype has no household-specific retirement, remote employment or age model.
 
-Households budget up to $90 per person for shopping each month. They protect $150 in savings and outstanding property taxes. A buyer pays 8% sales tax to the destination. The planning estimate applies the previous shopping participation rate to current household budgets, starting at 75% without trading history. Prior visitor spending is estimated separately on connected routes. The actual destination is decided at settlement.
+The base monthly shopping basket starts at $90 per person and varies with inflation and wage taxes. Households protect $150 in savings plus remaining housing and property tax payments. A buyer pays 8% sales tax to the destination. The planning estimate applies the previous shopping participation rate to current household budgets, starting at 75% without trading history. Prior visitor spending is estimated separately on connected routes. The actual destination is decided at settlement.
 
 **Monthly net** in the header opens the previous close when one exists. **Budget → Monthly net** opens the current estimate. The goal strip uses the estimate while planning and the actual outcome at the checkpoint. The cash budget reserves costs before staffing savings and tax receipts. Construction shifts are temporary and their wage taxes can expire.
 

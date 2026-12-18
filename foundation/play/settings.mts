@@ -3,18 +3,19 @@ import type { Project } from '../core/neighborhood.mts'
 
 export type Tuning=Record<string,Record<string,number>>
 export const settingNames:Record<string,string>={
-  town:'Starting conditions',...Object.fromEntries(houseTypes.map(t=>[t.id,t.name])),
+  region:'Regional economy',town:'Starting conditions',...Object.fromEntries(houseTypes.map(t=>[t.id,t.name])),
   infill:'Three-home block',duplex:'Four duplexes',market:'Vacant Business Space',services:'Service center',
   street:'Street per cell',connect:'Highway approach',ramp:'Highway ramp'
 }
 export const settingFields:Record<string,[string,number,number]>={
+  inflation:['Annual inflation (%)',0,30],unemployment:['Regional unemployment (%)',0,50],
   cash:['Starting cash ($)',1000,1000000],parkSeats:['Basic service places',1,500],
   price:['Price ($)',0,100000],upkeep:['Upkeep ($/mo)',0,10000],
   width:['Width',1,6],depth:['Depth',1,6],capacity:['People per home',1,100],seats:['Service places',1,500]
 }
 export function defaultTuning():Tuning{
   return {
-    town:{cash:9000,parkSeats:12},
+    region:{inflation:2,unemployment:5},town:{cash:9000,parkSeats:12},
     ...Object.fromEntries(houseTypes.map(({id,price,upkeep,width,depth,capacity})=>[id,{price,upkeep,width,depth,capacity}])),
     infill:{price:1300,upkeep:85,width:3,depth:3,capacity:5},
     duplex:{price:1800,upkeep:200,width:4,depth:3,capacity:4},
@@ -31,6 +32,7 @@ export function settingMin(id:string,key:string){
 export function validateTuning(values:Tuning):Tuning{
   const settings=defaultTuning()
   for(const [id,row] of Object.entries(settings))for(const key of Object.keys(row)){
+    if(id==='region'&&!values.region)continue // Saved tuning from earlier versions.
     const value=values[id]?.[key]
     const [name,,max]=settingFields[key],min=settingMin(id,key)
     if(!Number.isSafeInteger(value)||value<min||value>max)

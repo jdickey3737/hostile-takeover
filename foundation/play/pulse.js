@@ -26,6 +26,8 @@ function growthReport(h){
  const milestone=[h.arrivals.length&&!h.openingResidents?'First families welcomed':'',h.residents>=target&&h.openingResidents<target?'Population goal reached':'',firstProfit?'First monthly surplus':'',h.jobs?.workers&&h.jobs.unemployed===0&&!game.history.some(r=>r.month<h.month&&r.jobs?.workers&&!r.jobs.unemployed)?'First full employment':''].filter(Boolean)
  return (milestone.length?'<div class="badges">'+milestone.map(title=>'<strong>✓ '+title+'</strong>').join('')+'</div>':'')+townPulse(h)+goalPair(h.residents,target,h.net,h.month,false,h.supportReserve)+reserveNote(h)+
   workWarning(h.jobs)+
+  (h.economy?.shop?'<p><b>'+h.economy.tenant+'</b> · '+monthlyChange(h.economy.shop.profit)+' operating result before incentives · '+cashText(h.economy.visitingSales)+' visitor sales</p>':'')+
+  (h.economy?.households.length?'<p><b>Household savings</b> · '+monthlyChange(h.economy.households.reduce((s,r)=>s+r.change,0))+' · See Budget → Economy</p>':'')+
   h.events.filter(e=>e.move).map(logEntry).join('')+
   (h.completed.length?'<p><b>Completed</b> · '+h.completed.map(label).join(', ')+'</p>':'')+
   (h.jobs&&!h.jobs.workers&&h.arrivals.length?'<p>New households start working and paying taxes next month.</p>':h.jobs?'<p><b>Work</b> · '+h.jobs.local+' local · '+h.jobs.outside+' outside · '+h.jobs.unemployed+' unemployed</p>':'')+

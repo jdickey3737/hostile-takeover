@@ -4,6 +4,19 @@
 
 **Goal.** Residents have independent reasons to spend, work, save or move. A city needs reliable recurring revenue to sustain services. A city that attracts spending from elsewhere can raise both municipal receipts and local earnings, with different timing and beneficiaries.
 
+## Playable economy
+
+New towns in [Play.html](../../Play.html) use `central-park-6` and inherit [household choices](household-choices.md). Earlier games replay their recorded rules. Open **Budget → Economy** for settled months. **Settings → Start test game** creates an independent trial with adjustable annual inflation and regional unemployment.
+
+- Opening prices compound monthly from 100. New project quotes, per-person services, retail inputs, rents and the household basket respond to prices. Accepted construction bids and existing household agreements stay fixed. The trial keeps wages nominal. A regional job search has a 40% monthly chance of an offer. Returning commuters face separation risk derived from the regional rate. Local unemployment follows actual hiring.
+- Each storefront has $1,500 of its own opening capital. Supplies start at 30% of sales and monthly rent at $75. Both costs follow inflation. Opening funds after those costs cap payroll. The seller receives any rebate and contract payments separately from operating profit. This short trial has no bankruptcy or business replacement process.
+- Home estimates are per dwelling. Base values in game dollars are $1,800 for a duplex unit, $2,700 for a cottage, $3,300 for a block home, $4,100 for a two-story home and $5,600 for a three-story home. Occupancy before moves, inflation and street access to parks, services and active shops affect quotes. A new household pays 1% of the quoted value monthly starting next month, locked until it moves. The payment goes to a separate housing account. Fixed property taxes still go to the town. No purchase, mortgage, equity or resale is simulated.
+- Regional movers must cover remaining payments and property tax while retaining $150. Founding applicants still start with $1,500 each. The Economy view tracks opening households through the close, including movers. Visitors contribute sales where they shop. Incoming households appear in the following budget period.
+
+### Proposed calibration
+
+Use a fixed reference household's monthly take-home pay to compare playtest costs across builds. Let actual income and housing markets change independently. Track the share of earnings spent on housing including property tax, households without pay, and changes in savings alongside municipal results. Avoid scaling all prices with rising land values. No reference income or affordability target has been adopted yet.
+
 ## Common regional conditions
 
 These are **proposed gameplay defaults**, not observed current statistics or inflation and employment targets for every city. Publish them in City Hall before the first order. Store them in the match's versioned scenario. All competitors use the same regional values at each opening.

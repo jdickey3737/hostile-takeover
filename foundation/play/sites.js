@@ -295,15 +295,18 @@ function renderOrders(plan,offered,m,limit,address,department=null){
  const chosen=plan.chosen.filter(o=>department?!o.project&&groupFor(o.id)===department:!!o.project)
  const remaining=limit-plan.chosen.length
  const impact=!department&&chosen.length?buildImpact(game,plan,save.tax):null
+ const quotes=impact&&economic(game.opening)?homeValues(plan.reserved,game.opening.households.filter(h=>h.home.seat==='A'),!!game.towns[0].tenant,regionalMarket(game),id=>propertyDue(game,id)):[]
  const key=impact?'<div class="planKey">Planned this round</div>':''
  pending.innerHTML=key+chosen.map(o=>{
   const f=footprint(o.project)
   const edit=movable(o.id)?'<button data-site="'+o.id+'" aria-label="Edit '+o.name+' '+(f?.range??'')+'">Edit</button>':''
   const details=f?(o.id==='street'?f.cells.length+(f.cells.length===1?' cell':' cells'):f.range)+' · ':''
   const item=impact?.items.find(i=>i.id===o.id)
+  const quote=quotes.find(q=>q.building===o.id)
   if(item)return '<div class="draftRow"><div><div class="row"><b>'+o.name+'</b><span>'+edit+
    '<button data-id="'+o.id+'" aria-label="Remove '+o.name+' '+(f?.range??'')+'">Remove</button></span></div>'+
    '<small>'+details+'Finishes M'+item.due+'</small>'+
+   (quote?'<small>Est. value per home '+cashText(quote.value)+' · '+cashText(quote.payment+quote.property)+'/mo incl. property tax</small>':'')+
    impactDetail(cashText(item.price)+' once',item)+'</div></div>'
   return '<div class="draftRow"><div><b>'+o.name+'</b><small>'+details+cashText(o.price)+(o.liability?' · '+cashText(o.liability)+' held':'')+'</small></div>'+edit+
     '<button data-id="'+o.id+'" aria-label="Remove '+o.name+' '+(f?.range??'')+'">Remove</button></div>'

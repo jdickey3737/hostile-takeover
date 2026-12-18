@@ -1,6 +1,6 @@
 # Revised rehearsal rules · `central-park-4`
 
-The development baseline follows the [December scripted playtest](../../playtests/ISSUES.md). `Play.html` starts new towns on [central-park-5](household-choices.md) and replays existing towns under their saved rules. `Play-original.html` starts the `central-park-3` benchmark. `Play-revised.html` remains available for preview saves. All three pages share one source and have separate save slots. `central-park-3` replays exactly as before: the 2,160-game sweep of the earlier rules is unchanged to the cent, and a three-month save reopens with identical cash and history.
+The development baseline follows the [December scripted playtest](../../playtests/ISSUES.md). `Play.html` starts new towns on [central-park-6](economy.md#playable-economy) and replays existing towns under their saved rules. `Play-original.html` starts the `central-park-3` benchmark. `Play-revised.html` remains available for preview saves. All three pages share one source and have separate save slots. `central-park-3` replays exactly as before: the 2,160-game sweep of the earlier rules is unchanged to the cent, and a three-month save reopens with identical cash and history.
 
 Every number here is a starting value chosen to make one playtest finding go away. None has been played by a person.
 
