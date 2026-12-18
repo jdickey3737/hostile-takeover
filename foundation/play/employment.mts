@@ -1,3 +1,4 @@
+import { interests } from './preferences.mts'
 import type { Household } from '../core/housing.mts'
 import type { Development } from '../core/neighborhood.mts'
 import type { Work } from './construction.mts'
@@ -6,7 +7,7 @@ import type { Shift } from '../core/households.mts'
 // Pay is in whole game dollars per month. Transfers and totals use cents.
 // The first worker can take a full-time commute. A second works part time.
 export const publicRates=[50,65,80]
-export const jobNames={park:'Park crew',services:'Service center',construction:'Construction',shop:'Local shop',regional:'Regional employer',commute:'Regional part-time'}
+export const jobNames={office:'Office contract',park:'Park crew',services:'Service center',construction:'Construction',shop:'Local shop',regional:'Regional employer',commute:'Regional part-time'}
 type Sector=keyof typeof jobNames
 export function publicPremium(d:Development,pay:number){
   if(!publicRates.includes(pay))throw Error('Invalid public pay rate')
@@ -18,7 +19,7 @@ export function crewSize(work:Work[]){
   return Math.min(6,work.reduce((n,w)=>n+Math.floor((w.price??0)/(25000*(w.due-w.started+1))),0))
 }
 export function employment(families:Household[],d:Development,work:Work[],rate:number,pay:number,
-  purchases=0,regional=!!d.regionalAccess,treasury='town-A',local=false,month=0,turnover=0){
+  purchases=0,regional=!!d.regionalAccess,treasury='town-A',local=false,month=0,turnover=0,officeSeed?:number){
   const workers=families.flatMap(h=>Array.from({length:Math.min(h.size,2)},(_,i)=>({h,part:i===1})))
   const slots:{sector:Sector;employer:string;pay:number;count:number;outside:boolean;filled:number}[]=[]
   function offer(sector:Sector,employer:string,wage:number,count:number,outside=false){
@@ -33,6 +34,7 @@ export function employment(families:Household[],d:Development,work:Work[],rate:n
     if(local)offer('shop','shops',150,Math.min(10,Math.floor(turnover/25000)))
     else offer('shop','shops',90,Math.min(4,Math.floor(purchases/4)))
   }
+  if(officeSeed!==undefined&&connected('services'))offer('office','contractor',200,2)
   if(regional){
     offer('regional','employers',local?315:450,local?9:12,true)
     offer('commute','employers',75,8,true)
@@ -43,7 +45,7 @@ export function employment(families:Household[],d:Development,work:Work[],rate:n
   for(const {h,part} of workers){
     const travel=local?[400,1200,1800][h.id.charCodeAt(h.id.length-1)%3]:1200
     slots.sort((a,b)=>score(b,travel)-score(a,travel))
-    const job=slots.find(s=>s.filled<s.count&&(!part||s.sector!=='regional'))
+    const job=slots.find(s=>s.filled<s.count&&(s.sector!=='office'||(!part&&interests(h.id,officeSeed!).office))&&(!part||s.sector!=='regional'))
     if(!job)continue
     job.filled++
     shifts.push({id:treasury+'-job-'+shifts.length,employer:job.employer,worker:h.account,home:treasury,

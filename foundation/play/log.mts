@@ -51,11 +51,12 @@ export function townEvents(before:Game,after:Game,plan:ReturnType<typeof draft>,
   if(after.shortfall)add('Budget','Game over. Next month’s obligations exceed available cash by '+cash(after.shortfall)+'.')
   for(const h of now){
     const old=origin.find(a=>a.id===h.id)
+    const why=row.motives?.[h.id]?' '+row.motives[h.id]:''
     const family=householdLabel(h,before.opening.seed)
     if(h.home.seat===local.id&&old?.home.seat!==local.id)
-      events.push({category:'Residents',move:true,text:family+' moved in'+(old?' from '+townName(old.home.seat):'')+' · '+address(h)+'.'})
+      events.push({category:'Residents',move:true,text:family+' moved in'+(old?' from '+townName(old.home.seat):'')+' · '+address(h)+'.'+why})
     if(old?.home.seat===local.id&&h.home.seat!==local.id)
-      events.push({category:'Residents',move:true,text:family+' moved from '+address(old)+' to '+townName(h.home.seat)+'.'})
+      events.push({category:'Residents',move:true,text:family+' moved from '+address(old)+' to '+townName(h.home.seat)+'.'+why})
   }
   if(!events.some(e=>e.category==='Residents')&&row.residents)
     add('Residents','No moves this month. '+row.residents+' residents stayed.')
@@ -72,6 +73,7 @@ export function townEvents(before:Game,after:Game,plan:ReturnType<typeof draft>,
   if(town.tenant&&(town.tenant==='Co-op'?before.towns[0].lease===m:before.towns[0].tenant==='Grocer'&&before.history.at(-1)?.news.some(s=>s.includes('secured the grocer'))))
     add('Business','The '+town.tenant.toLowerCase()+' opened in your business space.')
   for(const s of row.news){
+    if(/^(Grocer tax rebate|Local hiring subsidy|Opening grant|One-year tax rebate|Museum exhibits|Evening concerts)/.test(s))add('Business',s)
     if(s.startsWith('Northgate ·'))add('Rivals',s)
     if(s.includes('secured the grocer')||s.includes('escrow.')||s.startsWith('Full shipment'))add('Business',s)
     if(s.includes('cooling')||s.includes('relief'))add('Services',s)

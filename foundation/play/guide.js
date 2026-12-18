@@ -59,6 +59,7 @@ function debrief(h,target,checkpoint){
  const milestone=history.find(r=>r.net>0)
  const top=history.reduce((a,b)=>b.residents-b.openingResidents>a.residents-a.openingResidents?b:a)
  const tips=[]
+ if(game.towns[0].deal==='rebate'&&h.month>bidMonth(game))tips.push('Grocer rebate · '+(12+bidMonth(game)-h.month)+' months remain at half the normal sales tax revenue.')
  if(game.shortfall)tips.push('You needed '+cashText(game.shortfall)+' more before the next tax receipts. Leave a cash reserve for completed buildings and new residents.')
  if(missing){
   if(h.blocked.some(b=>b.reason==='access'))tips.push('A completed home lacked street access. Check the road connection before adding another building.')

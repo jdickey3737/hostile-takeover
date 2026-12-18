@@ -225,6 +225,30 @@ Every residential block receives 15 scores from 0 to 100. Measure access along s
 
 Families double the weight of housing availability, schools and public safety. Workers double job access, earnings and mobility. Older residents double health, mobility and basic services. Sum weighted scores and divide by 18. Cap the result at 50 if basic services fall below 25. Satisfaction describes living conditions. Approval combines 80% resident-weighted satisfaction with 20% trust in the administration. Reputation records conduct across borders. Influence earned through public service and partnerships lets leaders sponsor petitions and proposals.
 
+### How reasons to move change as towns grow
+
+[Current prototype and its limits](architecture/household-choices.md)
+
+**Design target for the citizen simulation.** A household compares specific homes with staying where it lives. Its priorities evolve when its circumstances change. The town's growth changes the choices available. A promotion alone never changes anyone's preferences.
+
+| As the region develops | What might prompt a search | What could keep the household where it is |
+| --- | --- | --- |
+| Founding neighborhood | A home that fits, lower taxes, a short walk to the park | A cheaper home leaves less spending money after commuting |
+| Growing neighborhood | A steady job, a nearby grocer, a child starting school | The closer school has no seats |
+| Connected towns | A second earner takes a job across town, or congestion lengthens a commute | A new bus makes both jobs reachable from home |
+| City center | Frequent nights out, museum programs, a suitable office job | Late trains make visits easy, or a noisy street makes sleeping difficult |
+| Metropolitan region | A choice of employers in a specialty, access to specialist care, or more space near family | Relocation costs, established ties and a partner's commute outweigh the gain |
+
+These examples describe opportunities as they appear. A small town with a successful music district can attract regular visitors early. A metropolitan household facing a layoff can put affordability first again.
+
+**Use the same 15 factors.** Measure park access from the front door along usable routes. Count nightlife and museums under culture and belonging according to interests, opening hours and realistic repeat use. Measure late travel under mobility and noise near homes under environment. A white-collar job affects job access only for qualified workers with a reachable opportunity. Count an actual pay change under earnings. Never award every household a bonus for an office tower or a museum.
+
+**Separate visiting, commuting and moving.** Compare the best routine available from the current home with the routine from each affordable vacancy. A household already visiting a museum from home gains only the improvement in access from moving. A worker who can commute to an office can take the job without moving. Apply the existing household moving threshold and availability checks to the difference. Count each expense once. A household can move within town without changing regional population or takeover pressure.
+
+**Show why.** Record the trigger, strongest advantage, strongest drawback and any blocking constraint. Use them in the town log and summarize recurring reasons in the housing report. Show the player what happened without promising how many people a proposed building will attract.
+
+**First playtest.** Offer two equally affordable homes with different walking distances to the park and work. Check that households with different priorities can choose differently. Then add a late route to a rival's entertainment district. Verify that visits can rise while moves stay flat, that a household can choose to stay, and that a less affordable home can lose even when it is closer to everything. Repeat after a job loss.
+
 ### How citizen AI makes decisions
 
 Every resident is autonomous. Players control services, policies and offers. Citizens control their own trips, purchases and housing decisions. Link people into households that share housing, childcare duties and a ledger. Keep stable preferences alongside changing needs, work shifts, income, accessibility, routines and memory. People in the same demographic group can disagree.

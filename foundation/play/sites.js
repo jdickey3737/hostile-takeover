@@ -170,7 +170,7 @@ function businessLabel(x,y,name,extra){
  return lines.map((s,i)=>tag(x,y+(i-(lines.length-1)/2)*31,s)).join('')
 }
 function marketText(){
- return queued('coop')?'Co-op planned':queued('guarantee')?'Bid planned':marketStatus(game).status
+ return queued('coop')?'Co-op planned':(queued('guarantee')||save.orders.some(incentive))?'Bid planned':marketStatus(game).status
 }
 function inspectMarket(){
  const a=marketStatus(game)
@@ -305,7 +305,7 @@ function renderOrders(plan,offered,m,limit,address,department=null){
    '<button data-id="'+o.id+'" aria-label="Remove '+o.name+' '+(f?.range??'')+'">Remove</button></span></div>'+
    '<small>'+details+'Finishes M'+item.due+'</small>'+
    impactDetail(cashText(item.price)+' once',item)+'</div></div>'
-  return '<div class="draftRow"><div><b>'+o.name+'</b><small>'+details+cashText(o.price)+'</small></div>'+edit+
+  return '<div class="draftRow"><div><b>'+o.name+'</b><small>'+details+cashText(o.price)+(o.liability?' · '+cashText(o.liability)+' held':'')+'</small></div>'+edit+
     '<button data-id="'+o.id+'" aria-label="Remove '+o.name+' '+(f?.range??'')+'">Remove</button></div>'
  }).join('')+(impact?impactDetail('Build total · '+cashText(impact.spend),impact.total,true)+
   '<small class="impactNote">Estimated monthly change. '+(chosen.length>1?'Each row compares removing that item. The total counts shared benefits once. ':'')+'Expand for details.</small>':'')
@@ -321,11 +321,11 @@ function renderOrders(plan,offered,m,limit,address,department=null){
   else if(plan.free<a.price)why='Insufficient funds after bills'
   else if(!movable(a.id))try{draft(game,[...save.orders,a.id])}catch(e){why=e.message}
   const name=street?'Street':a.name.replace(/^Build |^Create a |^Open /,'').replace(/^./,c=>c.toUpperCase())
-  const size=street?'1 wide':fit?.size??'Off-grid'
+  const size=street?'1 wide':project?.kind==='ramp'?'2 × 1 public':fit?.size??'Off-grid'
   const upkeep=project?.kind==='building'?project.upkeep:0
   const benefits={
    street:'Street access',connect:'Ramp access',market:'1 tenant',park:'Attracts families',
-   guarantee:'Stronger grocer bid',coop:localRules(game.opening)?'Up to 10 jobs':'Up to 4 jobs',cool:'Heat relief',expand:'Serves 33 more','challenge-C':'Compete for residents'
+   music:'Live music',museum:'Culture',office:'2 skilled jobs',grant:'Grocer bid',payroll:'Grocer bid',rebate:'Grocer bid',guarantee:'Supply contract',coop:localRules(game.opening)?'Up to 10 jobs':'Up to 4 jobs',cool:'Heat relief',expand:'Serves 33 more','challenge-C':'Compete for residents'
   }
   let benefit=benefits[a.id]??(a.id.startsWith('clear-')?'Frees the land':'Two-way travel')
   if(project?.homes){
@@ -333,10 +333,10 @@ function renderOrders(plan,offered,m,limit,address,department=null){
    benefit=revised(game.opening)?(houseType(a.id)?houseType(a.id).household+' people<small>1 family</small>':a.id==='infill'?'9–10 people<small>3 families</small>':'19–20 people<small>8 families</small>'):
     total+' people'+(project.homes>1?'<small>'+project.homes+' × '+project.placesPerHome+'</small>':'')
   }else if(project?.servicePlaces)benefit='Serves '+project.servicePlaces
-  const price=cashText(a.price)+(street?' / cell':'')
-  const ongoing=department?(a.liability?cashText(a.liability)+' held':a.challenge?'Escrow':'One-time'):cashText(upkeep)+'/mo'
-  const time=a.id==='guarantee'?'Bid now':a.id==='challenge-C'?'3 months':a.months+' '+(a.months===1?'month':'months')
-  const note=a.id==='duplex'&&parkGame(game)?routeText():department?a.detail+(['guarantee','coop'].includes(a.id)?' Site '+address+'.':''):street?'Drag across multiple cells for one action.':''
+  const price=a.id==='rebate'?'4% of sales':cashText(a.price)+(street?' / cell':'')
+  const ongoing=department?(a.id==='rebate'?'Half tax · 12 mo':a.liability?cashText(a.liability)+' held':a.challenge?'Escrow':'One-time'):cashText(upkeep)+'/mo'
+  const time=incentive(a.id)||a.id==='guarantee'?'Bid now':a.id==='challenge-C'?'3 months':a.months+' '+(a.months===1?'month':'months')
+  const note=a.id==='duplex'&&parkGame(game)?routeText():department?a.detail+(incentive(a.id)||['guarantee','coop'].includes(a.id)?' Site '+address+'.':''):street?'Drag across multiple cells for one action.':''
   return '<button class="catalog" '+(fit?'data-site':'data-id')+'="'+a.id+'" '+(why?'disabled':'')+'>'+
    '<span class="itemName"><span class="model" aria-hidden="true">'+buildingIcon(a.id)+'</span><strong>'+name+'</strong></span>'+
    (department?'':'<span class="size">'+size+'</span>')+
@@ -376,7 +376,8 @@ function renderOrders(plan,offered,m,limit,address,department=null){
 function buildingIcon(id){
  const style=houseType(id)
  const svg=content=>'<svg viewBox="0 0 48 48" width="42" height="42">'+content+'</svg>'
- if(id==='street'||id==='connect'||id.startsWith('ramp-'))
+ if(id.startsWith('ramp-'))return svg(lanePair(3,0,id==='ramp-west'))
+ if(id==='street'||id==='connect')
   return svg('<path d="M7 40L41 8" stroke="#f8f5dc" stroke-width="19"/><path d="M7 40L41 8" stroke="#425761" stroke-width="15"/><path d="M7 40L41 8" stroke="#ffdd99" stroke-width="2" stroke-dasharray="5 3"/>')
  if(!style&&!['market','services','duplex','infill'].includes(id))return svg('<path d="M14 24h20M24 14v20" stroke="#276252" stroke-width="3" stroke-linecap="round"/>')
  function building(x,y,n,roof){
