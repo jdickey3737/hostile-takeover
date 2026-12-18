@@ -141,7 +141,7 @@ function showGoals(){
  const deadline=lastChallenge(game),target=practiceTarget(game,save.extended)
  const goal=item(a.residents>=target,'Residents',a.residents+' / '+target)+
   item(a.qualifying>0,a.net===a.qualifying?'Monthly net above $0':'Net after support reserve',a.qualifying===undefined?'After month 1':cashText(a.qualifying))+
-  (cashGoal(game)&&save.extended?item(reserveCash(game)>=cashGoal(game),'Cash reserve at month 6 · '+cashText(cashGoal(game)),cashText(reserveCash(game))+((game.towns[0].debt??0)?' after '+cashText(game.towns[0].debt)+' owed':'')):'')
+  (cashGoal(game)&&save.extended?item(reserveCash(game)>=cashGoal(game),'Cash reserve at month '+finalMonth(game)+' · '+cashText(cashGoal(game)),cashText(reserveCash(game))+((game.towns[0].debt??0)?' after '+cashText(game.towns[0].debt)+' owed':'')):'')
  const status=a.attempted?a.last:a.planned?'In your plan. Review the month to commit.':
    m>deadline||game.finished?'Window closed. Start by month '+deadline+'.':a.ready?'Ready. Choose Rivals to issue the challenge.':
    m<deadline?'Connect the approach and order a ramp by month '+(deadline-1)+'. Keep '+cashText(challengeFee(game)*100)+' free.':'Last chance this month. The ramp must open by this close.'
@@ -150,9 +150,9 @@ function showGoals(){
   item(a.ramp,'Ramp by this close',a.due?'Opens M'+a.due:a.ramp?'Open':'Needed')+
   item(a.free>=challengeFee(game)*100,cashText(challengeFee(game)*100)+' after bills',cashText(a.free))+
   item(a.actions>0,'One action',a.actions+' available')+'</div>'
- dialog('Goals & requirements','<h2>Neighborhood · Practice goal</h2><p>Meet both at '+(parkGame(game)&&!save.extended?'month 4. Continue to month 6 for a '+practiceTarget(game,true)+'-resident goal.':save.extended?'month 6.':'month 4 or month 6.')+'</p><div class="ledger">'+goal+'</div>'+
-  (localRules(game.opening)?'<h2>Growth options</h2><p>Individual homes can fill without highway access. '+routeText()+' Vacant Business Space needs a tenant. Bid in M3 or lease to a co-op from M4.</p><p>Start duplexes by M4 and the service center or ramp by M5. Arrivals pay taxes the following month. Two months above 50% unemployment trigger job support. In M6, subtract any increase in next month’s support from your final surplus.</p>':'')+
-  (revised(game.opening)?'<h2>Final standing</h2><p>Month 6 also ranks the town. Each level needs the cash reserve.</p><div class="ledger">'+standings.slice(1).map((s,i)=>line((i+1)+' · '+s.name,s.residents+' residents · '+(s.net>1?cashText(s.net)+' net':'a surplus')+(i===2?' · no bank debt':''))).join('')+'</div>':'')+
+ dialog('Goals & requirements','<h2>Neighborhood · Practice goal</h2><p>Check progress at '+(parkGame(game)&&!save.extended?'month 4. Continue to month '+finalMonth(game)+' for a '+practiceTarget(game,true)+'-resident goal.':save.extended?'month '+finalMonth(game)+'.':'month 4 or month 6.')+'</p><div class="ledger">'+goal+'</div>'+seasonPanel()+
+  (localRules(game.opening)?'<h2>Growth options</h2><p>Individual homes can fill without highway access. '+routeText()+' Vacant Business Space needs a tenant. Bid in M3 or lease to a co-op from M4.</p><p>Start duplexes and ramps by M'+(finalMonth(game)-2)+' and the service center by M'+(finalMonth(game)-1)+'. Arrivals pay taxes the following month. Two months above 50% unemployment trigger job support. In M'+finalMonth(game)+', subtract any increase in next month’s support from your final surplus.</p>':'')+
+  (revised(game.opening)?'<h2>Final standing</h2><p>Month '+finalMonth(game)+' also ranks the town. Each level needs the cash reserve'+(seasonRules(game.opening)?' and a qualifying job path':'')+'.</p><div class="ledger">'+standings.slice(1).map((s,i)=>line((i+1)+' · '+s.name,s.residents+' residents · '+(s.net>1?cashText(s.net)+' net':'a surplus')+(i===2?' · no bank debt':''))).join('')+'</div>':'')+
   '<h2>Challenge Northgate</h2><p>'+status+'</p>'+rules+
   '<p>Over three months, attract more of their residents than they attract of yours. Northgate keeps '+cashText(challengeFee(game)*100)+' on a loss or tie. A win leaves the fee held in this trial. Moves stand.</p>'+
   '<details><summary>Future promotion · Village</summary><p>Proposed targets from the earlier Ward prototype. Promotion is not awarded in this trial. Only finished, connected sites count here.</p>'+
@@ -320,7 +320,7 @@ function renderOrders(plan,offered,m,limit,address,department=null){
   const project=a.project,fit=footprint(project),street=a.id==='street'
   let why=''
   if(!remaining)why='No actions left'
-  else if(m+a.months-1>months)why='Finishes after month six'
+  else if(m+a.months-1>finalMonth(game))why='Finishes after month '+finalMonth(game)
   else if(plan.free<a.price)why='Insufficient funds after bills'
   else if(!movable(a.id))try{draft(game,[...save.orders,a.id])}catch(e){why=e.message}
   const name=street?'Street':a.name.replace(/^Build |^Create a |^Open /,'').replace(/^./,c=>c.toUpperCase())
@@ -328,7 +328,7 @@ function renderOrders(plan,offered,m,limit,address,department=null){
   const upkeep=project?.kind==='building'?project.upkeep:0
   const benefits={
    street:'Street access',connect:'Ramp access',market:'1 tenant',park:'Attracts families',
-   relief:'Half tax',packing:'Up to 6 jobs',music:'Live music',museum:'Culture',office:'2 skilled jobs',grant:'Grocer bid',payroll:'Grocer bid',rebate:'Grocer bid',guarantee:'Supply contract',coop:localRules(game.opening)?'Up to 10 jobs':'Up to 4 jobs',cool:'Heat relief',expand:'Serves 33 more','challenge-C':'Compete for residents'
+   relief:'Half tax',packing:'Up to 6 jobs',music:'Live music',museum:'Culture',dispatch:'Up to 6 jobs',office:'2 skilled jobs',grant:'Grocer bid',payroll:'Grocer bid',rebate:'Grocer bid',guarantee:'Supply contract',coop:localRules(game.opening)?'Up to 10 jobs':'Up to 4 jobs',cool:'Heat relief',expand:'Serves 33 more','challenge-C':'Compete for residents'
   }
   let benefit=benefits[a.id]??(a.id.startsWith('clear-')?'Frees the land':'Two-way travel')
   if(project?.homes){

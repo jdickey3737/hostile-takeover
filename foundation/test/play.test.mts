@@ -95,7 +95,7 @@ function loadPage(file:string,saved?:unknown){
 
 test('new games use revised rules while preview and benchmark saves remain separate',()=>{
   for(const [file,key,rules] of [
-    ['Play.html','elm-play-v1','central-park-8'],
+    ['Play.html','elm-play-v1','central-park-9'],
     ['Play-revised.html','elm-play-revised-v1','central-park-4'],
     ['Play-original.html','elm-play-original-v1','central-park-3']
   ]){
@@ -108,7 +108,7 @@ test('new games use revised rules while preview and benchmark saves remain separ
 
 test('main upgrades untouched starts but preserves draft and committed original towns',()=>{
   const initial={start:-3,pay:50,seed:777,plays:[],orders:[],tax:9,extended:false}
-  assert.equal(loadPage('Play.html',initial).save.start,-8)
+  assert.equal(loadPage('Play.html',initial).save.start,-9)
   const first=['infill@36:0','street@15,27,39,51,63,75,87']
   const previous=loadPage('Play.html',{...initial,start:-6,plays:[{orders:first,tax:9,pay:50,frontage:true,expandedHomes:true}]})
   assert.equal(previous.game.opening.rules,'central-park-6')
@@ -214,4 +214,14 @@ test('street plans bill once per cell, allow bends and separate branches in one 
   assert.equal(draft(start,['street@80:0']).cost,70000)
   for(const bad of ['80,80','80,99','81,144','80,','80,81,82,83,84','0,1','80,81,','80,81,82,83,94,95,106,107,118,119,130,131'])
     assert.throws(()=>draft(start,['street@'+bad]))
+})
+
+test('the main page replays a completed ten-month game with local work',()=>{
+  const opening=[['infill@36:0','street@15,27,39,51,63,75,87'],['market@88:2'],['duplex@72:3','services@4:3'],['coop'],[],[]]
+  const plays=[...opening,...Array(4).fill(['dispatch'])].map((orders,i)=>({orders,tax:i<2?9:6,pay:80,frontage:true,expandedHomes:true}))
+  const saved={start:-9,pay:80,seed:42,plays,orders:[],tax:6,extended:true}
+  const {game}=loadPage('Play.html',saved)
+  assert.equal(game.finished,true)
+  assert.equal(game.history.length,10)
+  assert.equal(game.history[9].delivered,6)
 })

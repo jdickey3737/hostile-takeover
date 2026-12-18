@@ -32,7 +32,7 @@ export function employment(families:Household[],d:Development,work:Work[],rate:n
     workers.sort((a,b)=>Number(a.part)-Number(b.part)||a.h.id.localeCompare(b.h.id))
     if(connected('services'))offer('provider',market.provider.account,100,market.provider.jobs)
   }
-  if(market?.packing)offer('packing','buyer',150,6)
+  if(market?.packing)offer('packing','buyer',market.crewPay??150,6)
   if(connected('park'))offer('park','maintenance',pay,1)
   if(connected('services'))offer('services','maintenance',pay,1)
   // At most 40% of each contract is labor, spread over its entire build.

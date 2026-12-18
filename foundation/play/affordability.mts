@@ -1,8 +1,9 @@
+import { seasonRules } from './season.mts'
 import type { Opening } from '../core/round.mts'
 import type { Household } from '../core/housing.mts'
 
 export const affordabilityStart=-8
-export const affordabilityRules=(o:Opening)=>o.rules==='central-park-8'
+export const affordabilityRules=(o:Opening)=>seasonRules(o)||o.rules==='central-park-8'
 export const stressed=(months=0)=>months>=2
 export function nextStrain(previous:number,change:number,unmet:number){
   return unmet>0?Math.max(2,previous+1):change<0?previous+1:0

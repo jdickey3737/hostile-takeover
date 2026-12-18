@@ -1,3 +1,4 @@
+import { seasonStart,finalMonth } from './season.mts'
 import { affordabilityStart,affordabilityRules } from './affordability.mts'
 import { budgetStart } from './household-budget.mts'
 import { economic,economyStart } from './economy.mts'
@@ -17,7 +18,7 @@ export const livingStart=-5
 export const living=(o:Opening)=>economic(o)||o.rules==='central-park-5'
 export const revised=(o:Opening)=>living(o)||o.rules==='central-park-4'
 export const localRules=(o:Opening)=>o.rules==='central-park-3'||revised(o)
-export const anyLocalStart=(start:number)=>start===localStart||start===townStart||start===livingStart||start===economyStart||start===budgetStart||start===affordabilityStart
+export const anyLocalStart=(start:number)=>start===localStart||start===townStart||start===livingStart||start===economyStart||start===budgetStart||start===affordabilityStart||start===seasonStart
 export function practiceTarget(g:Game,extended:boolean){
   if(localRules(g.opening)||g.opening.rules==='central-park-2')return extended?28:9
   return parkGame(g)&&!extended?12:36
@@ -35,9 +36,9 @@ export const gate=75 // D7 beside the southwest corner of E5–G7
 export function parkGame(g:Game){return localRules(g.opening)||['central-park-1','central-park-2'].includes(g.opening.rules)}
 export function actionLimit(g:Game,i=0){return !i&&parkGame(g)&&g.opening.turn<=2?2:3}
 export function bidMonth(g:Game){return parkGame(g)?3:1}
-export function lastChallenge(g:Game){return parkGame(g)?4:2}
+export function lastChallenge(g:Game){return parkGame(g)?finalMonth(g)-2:2}
 export function preparePark(o:Opening,start:number){
-  o.rules=start===affordabilityStart?'central-park-8':start===budgetStart?'central-park-7':start===economyStart?'central-park-6':start===livingStart?'central-park-5':start===townStart?'central-park-4':start===localStart?'central-park-3':start===originalPark?'central-park-1':'central-park-2'
+  o.rules=start===seasonStart?'central-park-9':start===affordabilityStart?'central-park-8':start===budgetStart?'central-park-7':start===economyStart?'central-park-6':start===livingStart?'central-park-5':start===townStart?'central-park-4':start===localStart?'central-park-3':start===originalPark?'central-park-1':'central-park-2'
   const map:Neighborhood=o.seats[0].neighborhood!
   map.anchor=gate
   map.allowEmptyRoads=true

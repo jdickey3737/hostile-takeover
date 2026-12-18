@@ -33,20 +33,25 @@ function nextStep(p,m,target,forecast){
  const outlook=housingOutlook(game,p)
  const missing=housingAdvice(outlook)
  const center=p.reserved.sites.find(s=>s.id==='services')
- const serviceHint=center&&!center.connected?'Connect the service center.':!center?m<3?'Service centers unlock in M3.':m<=5?'Start a service center by M5.':'A new service center cannot finish by M6.':''
+ const serviceHint=center&&!center.connected?'Connect the service center.':!center?m<3?'Service centers unlock in M3.':m<finalMonth(game)?'Start a service center by M'+(finalMonth(game)-1)+'.':'A new service center cannot finish in time.':''
  const advice=[]
+ if(seasonRules(game.opening)&&m>=5){
+  const path=seasonProgress(game)
+  advice.push(path.qualified?'Job path secured. Keep $1,000 after debt and finish with a surplus.':
+   'M8–10 · Local jobs '+path.local+'/2 · Regional jobs '+path.regional+'/2. Open Goals for household and job targets.')
+ }
  if(missing)advice.push(missing+(outlook.service&&outlook.room>0?' '+serviceHint:''))
  if(outlook.people&&!outlook.service&&outlook.room===1&&outlook.capacity<target&&serviceHint)advice.push(serviceHint)
  if(m>=5&&outlook.people+outlook.incoming<target){
   const gap=target-outlook.people-outlook.incoming
-  advice.push('Current applicants leave a gap of '+gap+' to goal. '+(m===6?'Only one-month builds can still open.':'Start any two-month projects now.'))
+  advice.push('Current applicants leave a gap of '+gap+' to goal. '+(m===finalMonth(game)?'Only one-month builds can still open.':'Start any two-month projects now.'))
  }
  if(outlook.incoming)advice.push('Up to '+outlook.incoming+' new residents from current applicants by M'+outlook.finish+'. Taxes start the following month.')
- if(localRules(game.opening)&&game.towns[0].strain&&forecast.jobs?.unemployed*2>forecast.jobs?.workers&&m<6)
+ if(localRules(game.opening)&&game.towns[0].strain&&forecast.jobs?.unemployed*2>forecast.jobs?.workers&&m<finalMonth(game))
   advice.unshift('If more than half stay unemployed, next month’s job support could cost '+cashText(forecast.jobs.unemployed*supportRate(game))+'.')
  if(m>=3&&outlook.capacity<target&&p.reserved.housingPlaces<target)advice.push('This layout has room for '+(revised(game.opening)?homePlaces(game,p.reserved):p.reserved.housingPlaces)+' residents. Add connected housing to reach '+target+'.')
  if(outlook.people>=target&&goalNet(forecast)<=0)advice.push('Population reached. Check Budget for the operating gap.')
- if(m===4&&!p.reserved.map.buildings.some(b=>b.id==='duplex'))advice.unshift('Last start for duplexes if you continue to M6.')
+ if(m===finalMonth(game)-2&&!p.reserved.map.buildings.some(b=>b.id==='duplex'))advice.unshift('Last start for duplexes to finish by M'+finalMonth(game)+'.')
  if(!advice.length&&outlook.people&&outlook.people<target&&outlook.incoming===0)advice.push('One household per home. Extra beds cannot house another family.')
  return advice.filter(Boolean).slice(0,3).join(' ')
 }
@@ -86,9 +91,11 @@ function debrief(h,target,checkpoint){
  const owed=game.towns[0].debt??0
  if(!reserve)tips.push('The town ended with '+cashText(reserveCash(game))+' after debts. Keep '+cashText(cashGoal(game))+' in reserve by spending less in the last two months.')
  if(owed)tips.push('The bank is still owed '+cashText(owed)+'. An advance costs 10%, so keep a month of bills in cash.')
- const success=!game.shortfall&&!missing&&goalNet(h)>0&&reserve
+ const paths=seasonRules(game.opening)&&!checkpoint?seasonProgress(game):null
+ if(paths&&!paths.qualified)tips.unshift('In M8–10, pair household stability with the same job target twice. Try regional orders through a trading shop or connect a ramp earlier for outside work.')
+ const success=(!paths||paths.qualified)&&!game.shortfall&&!missing&&goalNet(h)>0&&reserve
  const level=standing(game),above=standings[level+1]
- if(!checkpoint&&success&&above)tips.unshift('Next level · '+above.name+' needs '+above.residents+' residents and '+cashText(above.net)+' monthly net'+(level===2?' with no bank debt':'')+'. Use months 5 and 6 to add homes.')
+ if(!checkpoint&&success&&above)tips.unshift('Next level · '+above.name+' needs '+above.residents+' residents and '+cashText(above.net)+' monthly net'+(level===2?' with no bank debt':'')+'. Add connected homes before the final month.')
  const result=game.shortfall?'Cash shortfall':checkpoint?(success?'Neighborhood established':'Checkpoint missed'):success?(revised(game.opening)?standings[standing(game)].name:'Neighborhood thriving'):'Goal missed'
  const headline=missing?missing+' residents short':'Population goal reached'
  const balance=(goalNet(h)>0?cashText(goalNet(h))+' surplus':cashText(1-goalNet(h))+' needed for a surplus')+(checkpoint||!cashGoal(game)?'':' · '+cashText(reserveCash(game))+' of '+cashText(cashGoal(game))+' reserve')
@@ -96,8 +103,8 @@ function debrief(h,target,checkpoint){
  const timeline='<div class="monthHistory" aria-label="Population and monthly net by month">'+history.map(r=>
   '<div><small>M'+r.month+'</small><span><i style="width:'+r.residents/peak*100+'%"></i></span><b>'+r.residents+'</b><em class="'+(r.net>0?'positive':'')+'">'+monthlyChange(r.net)+'</em></div>').join('')+'</div>'
  return '<div class="outcome '+(success?'won':'')+'"><b>'+result+'</b><span>'+headline+' · '+balance+'</span></div>'+
-  reserveNote(h)+
-  (checkpoint?'<p>Continue to M6 for '+practiceTarget(game,true)+' residents'+(cashGoal(game)?', a surplus and '+cashText(cashGoal(game))+' in reserve':' and a surplus')+'. Start two-month projects by M5.</p>':'')+
+  reserveNote(h)+seasonPanel()+
+  (checkpoint?'<p>Continue to M'+finalMonth(game)+' for '+practiceTarget(game,true)+' residents'+(cashGoal(game)?', a surplus and '+cashText(cashGoal(game))+' in reserve':' and a surplus')+'. Start two-month projects by M'+(finalMonth(game)-1)+'.</p>':'')+
   (tips.length?'<div class="lessons"><b>'+(checkpoint?'Next moves':'For your next town')+'</b><ul>'+tips.slice(0,3).map(t=>'<li>'+t+'</li>').join('')+'</ul></div>':'')+
   (tips.length>3?'<details><summary>More observations</summary>'+tips.slice(3).map(t=>'<p>'+t+'</p>').join('')+'</details>':'')+
   livingSummary(h)+
@@ -108,4 +115,15 @@ function debrief(h,target,checkpoint){
 function reviewMonth(h,target,checkpoint){
  return goalPair(h.residents,target,h.net,h.month,false,h.supportReserve)+debrief(h,target,checkpoint)+
   '<details><summary>Month '+h.month+' results</summary>'+growthReport(h)+'</details>'
+}
+
+function seasonPanel(){
+ if(!seasonRules(game.opening))return ''
+ const path=seasonProgress(game)
+ const track=(title,n)=>line((n>=2?'✓ ':'○ ')+title,n+' qualifying '+(n===1?'month':'months'))
+ return '<h2>Two ways to win · M8–10</h2><p>In at least two of the last three months, meet the same job target while half or more of your households cover essentials without drawing on savings.</p>'+
+  '<div class="ledger">'+track('Local · 15 residents working in town',path.local)+track('Regional · 8 residents working outside',path.regional)+
+  path.rounds.map(r=>line('M'+r.month+' · '+r.stable+'/'+r.count+' stable',r.local+' local · '+r.outside+' outside'+(r.localMet?' ✓ local':'')+(r.regionalMet?' ✓ regional':''))).join('')+'</div>'+
+  '<p>From M7, a trading shop can take regional orders in Business to hire locally. A ramp opens outside jobs and lets families move either way.</p>'+
+  '<p>Finish M10 with at least 28 residents, a surplus and $1,000 after debt. New arrivals enter the household count next month.</p>'
 }

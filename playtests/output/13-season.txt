@@ -1,0 +1,4 @@
+Plan | Finishes | Job path | Wins | Mean M10 residents | Mean cash after debt
+Local co-op | 60 | 60 | 60 | 29.2 | 1497.82
+Regional co-op | 60 | 60 | 60 | 30.4 | 1844.31
+Local without orders | 60 | 0 | 0 | 29.2 | 1481.76

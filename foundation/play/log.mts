@@ -78,7 +78,7 @@ export function townEvents(before:Game,after:Game,plan:ReturnType<typeof draft>,
     if(/^(Grocer tax rebate|Local hiring subsidy|Opening grant|One-year tax rebate|Museum exhibits|Evening concerts)/.test(s))add('Business',s)
     if(s.startsWith('Property tax relief'))add('Budget',s)
     if(s.startsWith('Northgate ·'))add('Rivals',s)
-    if(s.includes('secured the grocer')||s.includes('escrow.')||s.startsWith('Full shipment'))add('Business',s)
+    if(s.includes('secured the grocer')||s.includes('escrow.')||s.startsWith('Regional order')||s.startsWith('Full shipment'))add('Business',s)
     if(s.includes('cooling')||s.includes('relief'))add('Services',s)
   }
   const residents=origin.filter(h=>h.home.seat===local.id)

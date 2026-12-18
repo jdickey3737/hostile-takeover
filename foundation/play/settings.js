@@ -1,8 +1,8 @@
 // Test games carry their own configuration and one untouched return save.
 function openSettings(){
  const initial={...defaultTuning(),...game.tuning}
- if(![budgetStart,affordabilityStart].includes(defaultStart))delete initial.household
- if(![budgetStart,economyStart,affordabilityStart].includes(defaultStart))delete initial.region
+ if(![budgetStart,affordabilityStart,seasonStart].includes(defaultStart))delete initial.household
+ if(![budgetStart,economyStart,affordabilityStart,seasonStart].includes(defaultStart))delete initial.region
  const rows=Object.entries(initial).map(([id,row])=>{
   const fields=Object.entries(row).map(([key,value])=>{
    const [label,,max]=settingFields[key]
@@ -12,7 +12,7 @@ function openSettings(){
  }).join('')
  const note=save.returnTo?'Starting another test replaces this test. Your original town stays saved.':'Try a new town with the same seed. Your current town and draft stay saved.'
  dialog('Game settings','<p>'+note+'</p><div id="tuneTools">'+(save.returnTo?'<button id="returnTown">Return to my town</button>':'')+'<button id="defaults">Restore defaults</button></div>'+
-  '<p>'+([budgetStart,affordabilityStart].includes(defaultStart)?'The take-home benchmark sets spending targets across all towns. Wages still depend on jobs. Regional settings apply to every town. ':'')+'Building settings apply to your town. Size is in grid cells. Capacity is per dwelling. Smaller homes or service limits may prevent arrivals.</p><div id="tuning">'+rows+'</div><p id="settingsError" role="alert"></p>',
+  '<p>'+([budgetStart,affordabilityStart,seasonStart].includes(defaultStart)?'The take-home benchmark sets spending targets across all towns. Wages still depend on jobs. Regional settings apply to every town. ':'')+'Building settings apply to your town. Size is in grid cells. Capacity is per dwelling. Smaller homes or service limits may prevent arrivals.</p><div id="tuning">'+rows+'</div><p id="settingsError" role="alert"></p>',
   'Start test game',()=>startSession({start:defaultStart,pay:50,seed:save.seed,plays:[],orders:[],tax:9,extended:false,tuning:readSettings(),returnTo:save.returnTo??save}),'Cancel')
  function startSession(next){
   save=next;group='All';view='grid';turn=0;dusk=false;zoom=false;cache=''

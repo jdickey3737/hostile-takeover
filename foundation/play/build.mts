@@ -4,7 +4,7 @@ import { stripTypeScriptTypes } from 'node:module'
 const read=(path:string)=>readFileSync(new URL(path,import.meta.url),'utf8')
 const modules=['../core/ledger','../core/roads','../core/scale','../core/neighborhood',
   '../core/region','../core/activity','../core/housing','../core/households','../core/challenge','../core/takeover',
-  '../core/round','../core/report','../test/opening','../test/neighborhood','construction','affordability','household-budget','economy','preferences','home-values','offers','survey','employment','placement','settings','founding','log','game','advice']
+  '../core/round','../core/report','../test/opening','../test/neighborhood','construction','season','affordability','household-budget','economy','preferences','home-values','offers','survey','employment','placement','settings','founding','log','game','advice']
 const game=modules.map(file=>stripTypeScriptTypes(read(file+'.mts'),{mode:'strip'})
   .replace(/^import .*$/gm,'').replace(/^export /gm,'').replace(/ +$/gm,'')).join('\n')
 const study=read('../../Roads.html')
@@ -30,6 +30,6 @@ function build(file:string,slot:string,start:string,title:string){
     .replace('Play Elm Heights</title>',`Play Elm Heights · ${title}</title>`)
   writeFileSync(new URL('../../'+file,import.meta.url),output)
 }
-build('Play.html','elm-play-v1','affordabilityStart','Housing and household finances')
+build('Play.html','elm-play-v1','seasonStart','Ten-month neighborhood challenge')
 build('Play-revised.html','elm-play-revised-v1','townStart','Revised rules')
 build('Play-original.html','elm-play-original-v1','localStart','Original rules')

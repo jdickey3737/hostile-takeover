@@ -1,3 +1,4 @@
+import { finalMonth } from './season.mts'
 import type { Game,draft } from './game.mts'
 import type { Barrier } from './founding.mts'
 import type { Development } from '../core/neighborhood.mts'
@@ -9,7 +10,7 @@ import { houseType } from './placement.mts'
 export function housingOutlook(g:Game,p:ReturnType<typeof draft>){
   const d=p.reserved,t=g.towns[0],month=g.opening.turn
   const opening=t.tenant?month:t.lease??(p.co?month+1:0)
-  const finish=Math.min(6,Math.max(opening,...[...p.finished,...p.pending].map(w=>w.due),month))
+  const finish=Math.min(finalMonth(g),Math.max(opening,...[...p.finished,...p.pending].map(w=>w.due),month))
   const tenant=opening>0&&opening<=finish
   const blocked:Barrier[]=[]
   const arrivals=parkGame(g)?settleApplicants(g.opening,g.opening.households!,d,[],tenant,blocked):[]
