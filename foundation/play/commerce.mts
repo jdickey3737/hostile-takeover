@@ -1,3 +1,4 @@
+import { eventRules } from './events.mts'
 import type { Game } from './game.mts'
 import type { Opening } from '../core/round.mts'
 import type { Neighborhood } from '../core/neighborhood.mts'
@@ -6,7 +7,7 @@ import { roadCells } from '../core/roads.mts'
 import { rampSite } from '../core/region.mts'
 
 export const commerceStart=-10
-export const commerceRules=(o:Opening)=>o.rules==='central-park-10'
+export const commerceRules=(o:Opening)=>eventRules(o)||o.rules==='central-park-10'
 export const firms={
   mill:{name:'Furniture mill',pay:225,jobs:6,fee:350,detail:'Open to all workers. Gains two extra shifts on the southern strip.'},
   studio:{name:'Design studio',pay:320,jobs:4,fee:150,detail:'Only qualified primary workers can take these jobs. Gains one extra position on the southern strip.'}
@@ -33,7 +34,7 @@ export function landStatus(g:Game){
   const people=h?.residents??0,used=d.map.width*d.map.height-(d.map.reserved?.length??0)-d.vacantLots
   const surplus=g.history.filter(row=>row.net>row.supportReserve).length
   const owned=d.map.height>12
-  return {owned,people,used,surplus,ready:!owned&&g.opening.turn>=5&&g.opening.turn<10&&people>=9&&used>=30&&surplus>=2}
+  return {owned,people,used,surplus,ready:!owned&&g.opening.turn>=5&&g.opening.turn<(eventRules(g.opening)?16:10)&&people>=9&&used>=30&&surplus>=2}
 }
 
 // A reproducible jump-in point for comparing employers without overwriting a regular town.

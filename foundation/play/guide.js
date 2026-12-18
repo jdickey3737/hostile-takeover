@@ -38,7 +38,7 @@ function nextStep(p,m,target,forecast){
  if(seasonRules(game.opening)&&m>=5){
   const path=seasonProgress(game)
   advice.push(path.qualified?'Job path secured. Keep $1,000 after debt and finish with a surplus.':
-   'M8–10 · Local jobs '+path.local+'/2 · Regional jobs '+path.regional+'/2. Open Goals for household and job targets.')
+   'M'+(finalMonth(game)-2)+'–'+finalMonth(game)+' · Local jobs '+path.local+'/2 · Regional jobs '+path.regional+'/2. Open Goals for household and job targets.')
  }
  if(missing)advice.push(missing+(outlook.service&&outlook.room>0?' '+serviceHint:''))
  if(outlook.people&&!outlook.service&&outlook.room===1&&outlook.capacity<target&&serviceHint)advice.push(serviceHint)
@@ -92,12 +92,17 @@ function debrief(h,target,checkpoint){
  if(!reserve)tips.push('The town ended with '+cashText(reserveCash(game))+' after debts. Keep '+cashText(cashGoal(game))+' in reserve by spending less in the last two months.')
  if(owed)tips.push('The bank is still owed '+cashText(owed)+'. An advance costs 10%, so keep a month of bills in cash.')
  const paths=seasonRules(game.opening)&&!checkpoint?seasonProgress(game):null
- if(paths&&!paths.qualified)tips.unshift('In M8–10, pair household stability with the same job target twice. Try regional orders through a trading shop or connect a ramp earlier for outside work.')
+ if(paths&&!paths.qualified)tips.unshift('In M'+(finalMonth(game)-2)+'–'+finalMonth(game)+', pair household stability with the same job target twice. Try regional orders through a trading shop or connect a ramp earlier for outside work.')
  const success=(!paths||paths.qualified)&&!game.shortfall&&!missing&&goalNet(h)>0&&reserve
  const level=standing(game),above=standings[level+1]
  if(!checkpoint&&success&&above)tips.unshift('Next level · '+above.name+' needs '+above.residents+' residents and '+cashText(above.net)+' monthly net'+(level===2?' with no bank debt':'')+'. Add connected homes before the final month.')
  const result=game.shortfall?'Cash shortfall':checkpoint?(success?'Neighborhood established':'Checkpoint missed'):success?(revised(game.opening)?standings[standing(game)].name:'Neighborhood thriving'):'Goal missed'
- const headline=missing?missing+' residents short':'Population goal reached'
+ const missed=[]
+ if(missing)missed.push(missing+' residents short')
+ if(!reserve)missed.push(cashText(cashGoal(game)-reserveCash(game))+' below reserve')
+ if(goalNet(h)<=0)missed.push('No operating surplus')
+ if(paths&&!paths.qualified)missed.push('Needed two qualifying months on one job path. Local '+paths.local+', regional '+paths.regional)
+ const headline=game.shortfall?'Insufficient cash for the next month':missed.length?missed.join(' · '):'All targets met'
  const balance=(goalNet(h)>0?cashText(goalNet(h))+' surplus':cashText(1-goalNet(h))+' needed for a surplus')+(checkpoint||!cashGoal(game)?'':' · '+cashText(reserveCash(game))+' of '+cashText(cashGoal(game))+' reserve')
  const peak=Math.max(1,...history.map(row=>row.residents))
  const timeline='<div class="monthHistory" aria-label="Population and monthly net by month">'+history.map(r=>
@@ -122,11 +127,53 @@ function seasonPanel(){
  const path=seasonProgress(game)
  const track=(title,n)=>line((n>=2?'✓ ':'○ ')+title,n+' qualifying '+(n===1?'month':'months'))
  const land=commerceRules(game.opening)?landStatus(game):null
- const growth=land?'<h2>Expand south · City Hall</h2>'+(land.owned?'<p>Rows 13–14 are yours. Striped cells stay public.</p>':'<p>M5–9 · $400 for 14 new cells. Requires 9 residents, 30 developed cells and two months with a surplus.</p><div class="ledger">'+line('Residents',land.people+' / 9')+line('Developed cells',land.used+' / 30')+line('Surplus months',land.surplus+' / 2')+'</div>')+
-  '<p>Build a workshop from M3 through M8. Connect a street and sign one employer in Business as construction finishes. A workshop entirely on the south strip offers more jobs.</p>':''
- return '<h2>Two ways to win · M8–10</h2><p>In at least two of the last three months, meet the same job target while half or more of your households cover essentials without drawing on savings.</p>'+
+ const growth=land?'<h2>Expand south · City Hall</h2>'+(land.owned?'<p>Rows 13–14 are yours. Striped cells stay public.</p>':'<p>M5–'+(finalMonth(game)-1)+' · $400 for 14 new cells. Requires 9 residents, 30 developed cells and two months with a surplus.</p><div class="ledger">'+line('Residents',land.people+' / 9')+line('Developed cells',land.used+' / 30')+line('Surplus months',land.surplus+' / 2')+'</div>')+
+  '<p>Build a workshop from M3 through M'+(finalMonth(game)-2)+'. Connect a street and sign one employer in Business as construction finishes. A workshop entirely on the south strip offers more jobs.</p>':''
+ return '<h2>Two ways to win · M'+(finalMonth(game)-2)+'–'+finalMonth(game)+'</h2><p>In at least two of the last three months, meet the same job target while half or more of your households cover essentials without drawing on savings.</p>'+
   '<div class="ledger">'+track('Local · 15 residents working in town',path.local)+track('Regional · 8 residents working outside',path.regional)+
   path.rounds.map(r=>line('M'+r.month+' · '+r.stable+'/'+r.count+' stable',r.local+' local · '+r.outside+' outside'+(r.localMet?' ✓ local':'')+(r.regionalMet?' ✓ regional':''))).join('')+'</div>'+
+  (eventRules(game.opening)?'<p>Regional events begin in M7, M10, M13 and M15. Use the alert to respond in the first month. Rivals shows their previous decisions.</p>':'')+
   '<p>From M7, a trading shop can take regional orders in Business to hire locally. A ramp opens outside jobs and lets families move either way.</p>'+
-  '<p>Finish M10 with at least 28 residents, a surplus and $1,000 after debt. New arrivals enter the household count next month.</p>'+growth
+  '<p>Finish M'+finalMonth(game)+' with at least 28 residents, a surplus and $1,000 after debt. New arrivals enter the household count next month.</p>'+growth
+}
+
+function showIncident(){
+ const e=incident(game.opening),current=save.orders.find(responseOrder)
+ const active=game.opening.turn===e.start
+ const available=responseMenu(game,0)
+ const choices=e.choices.map(id=>{
+  const r=responses[id]
+  let issue=''
+  if(!available.includes(id))issue=({placement:'Open a ramp first.',retrain:'Connect a service center first.',fair:'Needs a trading shop.',shuttle:'Needs a trading shop.'})[id]||'Needs a trading shop or workshop tenant.'
+  else try{draft(game,[...save.orders.filter(o=>!responseOrder(o)),id])}catch(err){issue=err.message}
+  return '<button data-response="'+id+'" '+(issue?'disabled':'')+'><b>'+(current===id?'Remove · ':current?'Switch to · ':'')+r.name+' · '+cashText(r.price*100)+'</b><small>'+r.detail+'</small>'+(issue?'<small>'+issue+'</small>':'')+'</button>'
+ }).join('')
+ const result=game.history.find(h=>h.month===e.start)?.news.find(s=>s.startsWith('Region ·'))
+ dialog(e.title+' · M'+e.start+'–'+e.end,'<p>'+e.story+'</p>'+(active?
+  '<p>Choose one response this month for one action. Pay once or keep your cash. Rivals decide at the same time. Job and budget estimates exclude uncertain outcomes.</p><div class="eventChoices" id="responseOptions">'+choices+'</div>':
+  '<p>'+(result??'Responses have closed.')+'</p>'),'Done')
+ if(active)$('responseOptions').onclick=ev=>{
+  const button=ev.target.closest('button')
+  if(!button||button.disabled)return
+  const id=button.dataset.response
+  const orders=save.orders.filter(o=>!responseOrder(o))
+  if(id!==current)orders.push(id)
+  draft(game,orders)
+  save.orders=orders
+  $('modal').close()
+  render()
+ }
+}
+
+function rivalBrief(){
+ const latest=game.history.at(-1)
+ const e=incident(game.opening)
+ const summary=game.towns.slice(1).map((town,n)=>{
+  const i=n+1
+  const residents=game.opening.households.filter(h=>h.home.seat===game.opening.seats[i].id).reduce((total,h)=>total+h.size,0)
+  const p=town.policy
+  const response=p?'<small>M'+(p.until-1)+' · '+(p.choice?responses[p.choice].name:'Held funds')+(p.contract?' · Won contract':'')+'</small>':''
+  return line(names[i]+response,residents+' residents · '+town.tax+'% wage tax')
+ }).join('')
+ return '<div class="ledger">'+summary+'</div><p>Last settled month · M'+latest.month+'. '+(e&&game.opening.turn===e.start?'New responses stay hidden until you submit plans.':'')+'</p>'
 }

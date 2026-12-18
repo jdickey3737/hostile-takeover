@@ -128,12 +128,13 @@ function panMap(x0,y0,x1,y1){
 // Shared pointer handling: one pointer drags, two pointers pinch, twist and move.
 function stageGestures(el,town){
  const points=new Map()
- let mode=''
+ let mode='',workshopTap=null
  const pair=()=>{const [a,b]=[...points.values()];return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y),a:Math.atan2(b.y-a.y,b.x-a.x)}}
  el.addEventListener('contextmenu',e=>e.preventDefault())
  el.addEventListener('dblclick',e=>{e.preventDefault();resetCamera()})
  el.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'&&e.button>2)return
+  workshopTap=!town&&!points.size&&e.button===0&&e.target.hasAttribute('data-workshop')?{x:e.clientX,y:e.clientY}:null
   points.set(e.pointerId,{x:e.clientX,y:e.clientY})
   el.setPointerCapture(e.pointerId)
   if(points.size===1){
@@ -161,6 +162,9 @@ function stageGestures(el,town){
   else if(mode==='pan'){town?(panTown(x0,y0,e.clientX,e.clientY),moveCamera()):panMap(x0,y0,e.clientX,e.clientY)}
  })
  const end=e=>{
+  if(workshopTap&&e.type==='pointerup'&&Math.hypot(e.clientX-workshopTap.x,e.clientY-workshopTap.y)<6)
+    document.querySelector('#departments [data-group="Business"]').click()
+  workshopTap=null
   points.delete(e.pointerId)
   if(points.size===1){mode=town&&cam.zoom<=1.01?'orbit':'pan'}
   if(!points.size){mode='';el.classList.remove('dragging')}

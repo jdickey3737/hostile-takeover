@@ -256,10 +256,18 @@ footer{position:relative;margin:0;max-width:none;width:100%;background:#fff;padd
 .catalog .size{font-weight:650;color:#3b625a}
 #list button.catalog small,#otherList button.catalog small{font-size:12px;margin:2px 0 0;color:#526967}
 .catalog .cost b{font-size:14px;white-space:normal}
+#list [data-section="Living Space"] :is(.compareHead,button.catalog){grid-template-columns:minmax(0,1.55fr) .55fr 1fr .74fr 1fr .68fr}
+#list .catalog .taxIncome{color:#155b44;font-weight:700;white-space:nowrap}
+#modal .taxIncome{grid-column:1/-1;text-align:left;background:#e8f5ee;color:#155b44;padding:5px 8px;border-radius:5px;font-size:12px;font-weight:650}
 .catalog .rowNote{grid-column:1/-1;padding-top:5px;border-top:1px solid #e3e9e7}
 #list button.catalog:disabled .rowNote,#otherList button.catalog:disabled .rowNote{color:#885128}
 #otherList .compareHead,#otherList button.catalog{grid-template-columns:1.4fr 1fr 1fr .75fr}
 #manage{width:min(94vw,540px)}
+@container (max-width:530px){
+ #list [data-section="Living Space"] .model{display:none}
+ #list [data-section="Living Space"] :is(.compareHead,button.catalog){padding-inline:4px;column-gap:3px}
+ #list [data-section="Living Space"] .itemName strong{font-size:12px}
+}
 @container (max-width:460px){
  .catalog .itemName .model{display:none}
 }
@@ -463,6 +471,49 @@ details.rules{margin:8px 0;font-size:13px}details.rules summary{cursor:pointer;c
 .residentRow span{grid-row:1;grid-column:2;font-size:13px;font-variant-numeric:tabular-nums}
 .residentRow small{grid-column:1/-1;color:#455e60}
 #reviewRelief,#residentBudget{color:#12534a;background:#e3f2ed;min-height:44px;width:100%;margin:10px 0}
+.eventAlert{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#173f43;color:white;text-align:left;padding:12px;margin:5px 0 9px;border-radius:10px}.eventAlert span{color:#ffe5a1}.eventChoices button{display:block;width:100%;text-align:left;background:#e7f4ee;color:#164940;margin:10px 0;padding:14px}.eventChoices small{display:block;line-height:1.45;margin-top:5px;font-weight:400;font-size:13px}.eventChoices button:disabled{opacity:.7}
+#townbar #month{display:inline-flex;align-items:center;gap:7px;font-size:12px;letter-spacing:0;text-transform:none;color:#47635e;margin-top:4px}
+#month b{background:#12534a;color:white;border-radius:5px;padding:4px 8px;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#monthProgress{min-width:150px;color:#124d44;font-weight:750;font-size:15px;font-variant-numeric:tabular-nums}
+#monthProgress div{display:flex;gap:3px;margin-top:5px}
+#monthProgress i{flex:1;height:5px;border-radius:2px;background:#dce6e3}
+#monthProgress .past{background:#408476}
+#monthProgress .current{background:#da8024}
+@media(max-width:800px){
+ #monthProgress{min-width:0;width:105px;font-size:13px;margin-right:auto}
+ #monthProgress div{gap:2px}
+ #month b{font-size:13px;padding:3px 6px}
+}
+@media(max-width:390px){#monthProgress{width:88px;font-size:12px}#townbar #month span{display:none}}
+#manage:has(#workshopPanel:not(:empty)){width:min(96vw,580px)}
+#workshopPanel:not(:empty){margin:14px 0;border-bottom:1px solid #cadbd5;padding-bottom:10px}
+#workshopPanel h3{font-size:17px;margin:0;color:#12534a}
+#workshopPanel summary{font-size:13px;font-weight:650;color:#12534a;cursor:pointer}
+.leaseTable{width:100%;table-layout:fixed;border-collapse:collapse;margin:12px 0;font-size:13px;line-height:1.3}
+.leaseTable th,.leaseTable td{padding:8px 5px;text-align:center;border-bottom:1px solid #dae5df;overflow-wrap:anywhere}
+.leaseTable th:first-child{text-align:left;width:37%;font-weight:550}
+.leaseTable thead th{background:#164940;color:white;font-size:14px}
+.leaseTable small{display:block;color:inherit;font-size:11px}
+.leaseTable .leaseEstimate{background:#e5f4ec;color:#12534a;font-weight:700}
+.leaseTable button{background:#12534a;color:white;width:100%;min-height:42px;padding:5px;font-size:13px}
+.leaseTable button.selectedLease{background:#ebf0ec;color:#164940}
+@media(max-width:460px){#manage:has(#workshopPanel:not(:empty)){padding:12px}.leaseTable th,.leaseTable td,.leaseTable thead th{font-size:12px;padding:7px 3px}}
+#modal:has(.streetLayout){width:min(96vw,850px)}
+.streetLayout{display:grid;grid-template-columns:1.35fr 1fr;gap:18px}
+.streetTerms{font-size:14px;min-width:0}
+.streetTerms label,.phaseRow{border:1px solid #d3e0da;border-radius:8px;padding:8px;margin:5px 0}
+.streetTerms label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.streetTerms label b,.streetTerms select{margin-left:auto}
+.streetTerms label:has(:checked){background:#e2f4eb;border-color:#187460}
+.streetTerms h3{font-size:15px;margin:14px 0 4px}
+.streetTerms small{display:block;color:#576861}
+.streetTerms .row{margin:0}
+@media(max-width:660px){.streetLayout{grid-template-columns:1fr;gap:4px}.streetLayout #fit{min-height:0}.placing:has(.streetLayout) #plot{max-height:39dvh}}
+#modal:has(#parkChoices){width:min(96vw,560px)}
+#parkChoices button{border:0;background:#12534a;color:white;border-radius:8px;padding:9px;width:100%;min-height:42px}
+#parkChoices button:disabled{opacity:.5}
+#parkOffer button{width:100%;text-align:left}
+#parkOffer small{display:block;padding:5px}
 </style>
 <header><strong>HOSTILE TAKEOVER</strong>
 <div id="departments" role="group" aria-label="Town management">
@@ -495,10 +546,10 @@ details.rules{margin:8px 0;font-size:13px}details.rules summary{cursor:pointer;c
 <div id="work"></div><div id="planned"></div><div id="list"></div>
 </aside>
 </main>
-<footer><p id="save"></p><button id="undo">Undo</button><button class="main" id="commit">Submit Plans</button></footer>
+<footer><p id="save"></p><div id="monthProgress"></div><button id="undo">Undo</button><button class="main" id="commit">Submit Plans</button></footer>
 <dialog id="manage" aria-labelledby="departmentTitle">
 <div class="line"><h2 id="departmentTitle"></h2><button id="doneManaging">Done</button></div>
-<p id="groupNote"></p>
+<div id="parkOffer"></div><section id="workshopPanel" aria-live="polite"></section><p id="groupNote"></p><div id="rivalBrief"></div>
 <div id="policy" class="line"><label for="rate"><b>Resident wage tax</b><small><span id="rateNote">Higher rates can push families away.</span></small></label><select id="rate"><option value="6">6%</option><option value="9">9%</option><option value="12">12%</option></select></div>
 <button id="survey" hidden></button><div id="otherPlanned"></div><div id="otherList"></div></dialog>
 <dialog id="modal" aria-labelledby="title"><h2 id="title"></h2><div id="body"></div><div class="top"><button id="back">Back</button><button id="cancelOrder" hidden>Cancel plan</button><button class="main" id="accept">OK</button></div></dialog>

@@ -25,6 +25,7 @@ function growthReport(h){
  const firstProfit=h.net>0&&!game.history.some(row=>row.month<h.month&&row.net>0)
  const milestone=[h.arrivals.length&&!h.openingResidents?'First families welcomed':'',h.residents>=target&&h.openingResidents<target?'Population goal reached':'',firstProfit?'First monthly surplus':'',h.jobs?.workers&&h.jobs.unemployed===0&&!game.history.some(r=>r.month<h.month&&r.jobs?.workers&&!r.jobs.unemployed)?'First full employment':''].filter(Boolean)
  return (milestone.length?'<div class="badges">'+milestone.map(title=>'<strong>✓ '+title+'</strong>').join('')+'</div>':'')+townPulse(h)+goalPair(h.residents,target,h.net,h.month,false,h.supportReserve)+reserveNote(h)+
+  h.news.filter(s=>s.startsWith('Park fundraiser ·')||s.startsWith('Region ·')||s.startsWith('Street project ·')).map(s=>'<p class="info">'+s.replace(/^Region · /,'')+'</p>').join('')+
   workWarning(h.jobs)+
   livingSummary(h)+
   (h.economy?.shop?'<p><b>'+h.economy.tenant+'</b> · '+monthlyChange(h.economy.shop.profit)+' operating result before incentives · '+cashText(h.economy.visitingSales)+' visitor sales</p>':'')+

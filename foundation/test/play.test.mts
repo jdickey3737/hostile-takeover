@@ -86,16 +86,27 @@ function loadPage(file:string,saved?:unknown){
   const end=script.indexOf('function storeGame()')
   assert.ok(end>0)
   const run=new Function('document','localStorage',script.slice(0,end)+
-    'return {storage,game,save,readError,freeCamera}')
+    'return {storage,game,save,readError,freeCamera,housingIncome}')
   const state=run({getElementById:()=>({dataset:{},addEventListener(){}})},
     {getItem:()=>JSON.stringify(saved)})
   assert.equal(state.readError,false)
   return state
 }
 
+test('housing choices show occupied property tax per month under the active save rules',()=>{
+  const {housingIncome}=loadPage('Play.html')
+  for(const [id,homes,amount] of [['cottage2',1,60],['twostory',1,90],['threestory',1,120],['infill',3,270],['duplex',8,240]] as const){
+    const text=housingIncome({id,homes})
+    assert.ok(text.includes('$'+amount+'/mo'))
+    if(homes>1)assert.ok(text.includes('$'+amount/homes+' per occupied home'))
+  }
+  assert.equal(housingIncome({id:'services',homes:0}),'')
+  assert.equal(loadPage('Play-original.html').housingIncome({id:'duplex',homes:8}),'No property tax')
+})
+
 test('new games use revised rules while preview and benchmark saves remain separate',()=>{
   for(const [file,key,rules] of [
-    ['Play.html','elm-play-v1','central-park-10'],
+    ['Play.html','elm-play-v1','central-park-11'],
     ['Play-revised.html','elm-play-revised-v1','central-park-4'],
     ['Play-original.html','elm-play-original-v1','central-park-3']
   ]){
@@ -108,7 +119,7 @@ test('new games use revised rules while preview and benchmark saves remain separ
 
 test('main upgrades untouched starts but preserves draft and committed original towns',()=>{
   const initial={start:-3,pay:50,seed:777,plays:[],orders:[],tax:9,extended:false}
-  assert.equal(loadPage('Play.html',initial).save.start,-10)
+  assert.equal(loadPage('Play.html',initial).save.start,-11)
   const first=['infill@36:0','street@15,27,39,51,63,75,87']
   const previous=loadPage('Play.html',{...initial,start:-6,plays:[{orders:first,tax:9,pay:50,frontage:true,expandedHomes:true}]})
   assert.equal(previous.game.opening.rules,'central-park-6')
@@ -224,4 +235,41 @@ test('the main page replays a completed ten-month game with local work',()=>{
   assert.equal(game.finished,true)
   assert.equal(game.history.length,10)
   assert.equal(game.history[9].delivered,6)
+})
+
+test('main page recovers a 16-month town with event actions and retains the earlier workshop rules',async()=>{
+  const {workshopTrial}=await import('../play/commerce.mts')
+  const saved=workshopTrial()
+  assert.equal(loadPage('Play.html',saved).game.opening.rules,'central-park-10')
+  const plays=[...saved.plays,...[['retrain','studio'],[],[],['fair'],[],[],['freight'],[],['retain'],[]].map(orders=>({orders,tax:9,pay:50,frontage:true,expandedHomes:true}))]
+  const {game}=loadPage('Play.html',{...saved,start:-11,plays})
+  assert.equal(game.finished,true)
+  assert.equal(game.history.length,16)
+  assert.ok(game.history[6].events.some((e:{text:string})=>e.text.includes('Factory closure')))
+  assert.ok(game.history[15].jobs.slots.some((s:{sector:string})=>s.sector==='contract'))
+})
+
+test('workshop comparison switches and removes drafts without charging extra actions',()=>{
+  const page=readFileSync(new URL('../../Play.html',import.meta.url),'utf8')
+  const source=page.split('<script>')[1].split('</script>')[0]
+  const panel={querySelector(){return null}}
+  const node={dataset:{},addEventListener(){}}
+  const run=new Function('document','localStorage',source.slice(0,source.indexOf('function storeGame()'))+
+    source.slice(source.indexOf('function footprint('),source.indexOf('const mapRows='))+
+    source.slice(source.indexOf('// Compare both offers against'))+`
+    function render(){return workshopPanel(draft(game,save.orders))}
+    save=eventTrial();recover()
+    const compare=()=>({orders:[...save.orders],html:render(),cost:draft(game,save.orders).cost})
+    const pick=id=>{$('workshopPanel').onclick({target:{closest:()=>({dataset:{firm:id}})}});return compare()}
+    return [compare(),pick('mill'),pick('studio'),pick('studio')]
+  `)
+  const [blank,mill,studio,removed]=run({getElementById:(id:string)=>id==='workshopPanel'?panel:node},{getItem:()=>null})
+  assert.match(blank.html,/Furniture mill/)
+  assert.match(blank.html,/Design studio/)
+  assert.match(blank.html,/4 of 5/)
+  assert.deepEqual(mill.orders,['mill'])
+  assert.equal(mill.cost,35000)
+  assert.deepEqual(studio.orders,['studio'])
+  assert.equal(studio.cost,15000)
+  assert.deepEqual(removed,blank)
 })

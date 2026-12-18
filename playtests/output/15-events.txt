@@ -1,0 +1,7 @@
+Strategy | Responses | Finishes | Wins | Mean final cash | Stable households | Contract wins / bids | Moves between towns
+mill | pass | 32 | 25 | 3968.37 | 6.47 | 0/0 | 0
+mill | first available (studio trains) | 32 | 32 | 3102.52 | 7.91 | 9/32 | 0
+studio | pass | 32 | 2 | 3657.10 | 3.41 | 0/0 | 0
+studio | first available (studio trains) | 32 | 8 | 3126.94 | 5.75 | 0/0 | 0
+regional | pass | 32 | 28 | 3117.85 | 8.16 | 0/0 | 48
+regional | first available (studio trains) | 32 | 25 | 2418.10 | 8.25 | 0/30 | 63

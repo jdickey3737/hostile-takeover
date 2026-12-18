@@ -9,7 +9,7 @@ import type { Shift } from '../core/households.mts'
 // Pay is in whole game dollars per month. Transfers and totals use cents.
 // The first worker can take a full-time commute. A second works part time.
 export const publicRates=[50,65,80]
-export const jobNames={mill:'Furniture mill',studio:'Design studio',packing:'Shipment crew',provider:'Local providers',office:'Office contract',park:'Park crew',services:'Service center',construction:'Construction',shop:'Local shop',regional:'Regional employer',commute:'Regional part-time'}
+export const jobNames={contract:'Regional contract',mill:'Furniture mill',studio:'Design studio',packing:'Shipment crew',provider:'Local providers',office:'Office contract',park:'Park crew',services:'Service center',construction:'Construction',shop:'Local shop',regional:'Regional employer',commute:'Regional part-time'}
 type Sector=keyof typeof jobNames
 export function publicPremium(d:Development,pay:number){
   if(!publicRates.includes(pay))throw Error('Invalid public pay rate')
@@ -18,7 +18,7 @@ export function publicPremium(d:Development,pay:number){
       Math.max(0,pay*100-b.upkeep):0),0)
 }
 export function crewSize(work:Work[]){
-  return Math.min(6,work.reduce((n,w)=>n+Math.floor((w.price??0)/(25000*(w.due-w.started+1))),0))
+  return Math.min(6,work.reduce((n,w)=>n+Math.floor((w.price??0)/(25000*(w.phase?1:w.due-w.started+1))),0))
 }
 export function employment(families:Household[],d:Development,work:Work[],rate:number,pay:number,
   purchases=0,regional=!!d.regionalAccess,treasury='town-A',local=false,month=0,turnover=0,officeSeed?:number,market?:LaborMarket){
@@ -33,22 +33,23 @@ export function employment(families:Household[],d:Development,work:Work[],rate:n
     workers.sort((a,b)=>Number(a.part)-Number(b.part)||a.h.id.localeCompare(b.h.id))
     if(connected('services'))offer('provider',market.provider.account,100,market.provider.jobs)
   }
+  if(market?.contract)offer('contract','employers',245,market.contract)
   if(market?.firm&&connected('workshop')){
     const id=market.firm.id
-    offer(id,'industry',firms[id].pay,workshopJobs(d.map,id))
+    offer(id,'industry',firms[id].pay,Math.max(0,workshopJobs(d.map,id)-(market.lost??0)))
   }
-  if(market?.packing)offer('packing','buyer',market.crewPay??150,6)
+  if(market?.packing)offer('packing','buyer',market.crewPay??150,Math.max(0,6-(market.lost??0)))
   if(connected('park'))offer('park','maintenance',pay,1)
   if(connected('services'))offer('services','maintenance',pay,1)
   // At most 40% of each contract is labor, spread over its entire build.
-  offer('construction','contractor',100,crewSize(work))
+  offer('construction','contractor',100,crewSize(work.filter(w=>!w.phase||w.due===month)))
   if(connected('market')&&purchases){
     if(local)offer('shop',market?.account??'shops',150,market?.shopJobs??Math.min(10,Math.floor(turnover/25000)))
     else offer('shop','shops',90,Math.min(4,Math.floor(purchases/4)))
   }
   if(officeSeed!==undefined&&connected('services'))offer('office','contractor',200,2)
   if(regional){
-    offer('regional','employers',local?315:450,local?9:12,true)
+    offer('regional','employers',market?.boom?360:local?315:450,local?9:12,true)
     offer('commute','employers',75,8,true)
   }
   // Compare take-home pay with a household-specific commuting penalty. A worker has one job.
@@ -59,7 +60,7 @@ export function employment(families:Household[],d:Development,work:Work[],rate:n
     const key=h.id+(part?'/2':'/1')
     const travel=local?[400,1200,1800][h.id.charCodeAt(h.id.length-1)%3]:1200
     slots.sort((a,b)=>score(b,travel)-score(a,travel))
-    const job=slots.find(s=>s.filled<s.count&&(!s.outside||!market||market.outside.has(key))&&(s.sector!=='studio'||(!part&&interests(h.id,market!.firm!.seed).office))&&(s.sector!=='office'||(!part&&interests(h.id,officeSeed!).office))&&(!part||s.sector!=='regional'))
+    const job=slots.find(s=>s.filled<s.count&&(!s.outside||!market||market.outside.has(key))&&(s.sector!=='studio'||(!part&&(market?.trained?.includes(h.id)||interests(h.id,market!.firm!.seed).office)))&&(s.sector!=='office'||(!part&&(market?.trained?.includes(h.id)||interests(h.id,officeSeed!).office)))&&(!part||s.sector!=='regional'))
     if(!job)continue
     if(job.outside)commuters.push(key)
     job.filled++
@@ -73,7 +74,7 @@ export function employment(families:Household[],d:Development,work:Work[],rate:n
   const staffed=slots.filter(s=>s.sector==='park'||s.sector==='services').reduce((n,s)=>n+s.filled,0)
   const savings=local?families.reduce((n,h)=>n+h.size,0)*staffed*200:0
   const construction=slots.find(s=>s.sector==='construction')?.filled??0
-  const ending=Math.max(0,construction-crewSize(work.filter(w=>w.due>month)))
+  const ending=Math.max(0,construction-crewSize(work.filter(w=>w.due>month&&(!w.phase||w.due===month+1))))
   return {shifts,commuters,summary:{slots,turnover,staffed,savings,construction,ending,local:localCount,outside,workers:workers.length,unemployed:workers.length-shifts.length,
     earned,withheld,rate,pay,regional,purchases}}
 }
