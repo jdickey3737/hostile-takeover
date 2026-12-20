@@ -37,3 +37,7 @@ tokens, for example `street@15,27,39` and `infill@36:0`.
 ## Housing pressure
 
 Run `node 11-household-budgets.mts --affordability` for the version 8 comparison. Omit the flag to repeat version 7. Run `node 12-retention.mts` to compare crew and relief decisions and vary the final wage and tax settings over identical openings.
+
+## Recovery after mistakes
+
+Run `node playtests/16-recovery.mts` from the project root. See the [three simulated players and recommendations](recovery-review.md) and [recorded results](output/16-recovery.txt). The bank and shared-tax experiments are confined to this test.

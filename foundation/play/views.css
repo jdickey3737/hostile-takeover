@@ -1,0 +1,94 @@
+#workspaceNav{display:flex;align-items:center;gap:4px}
+#workspaceNav button{border:0;border-radius:7px;padding:8px 12px;font-size:14px;color:#ebf7f2}
+#workspaceNav button:hover{background:#ffffff19}
+#workspaceNav button[aria-pressed=true]{background:#e3f6eb;color:#123b36}
+#workspaceNav button.flag{background:#a22b32;color:white}
+#workspaceNav button.flag[aria-pressed=true]{background:#ffdad7;color:#7e1b21;box-shadow:inset 0 -3px #e86a60}
+.matchLayout header{flex-wrap:nowrap;min-height:56px;padding:8px 16px}
+.matchLayout #departments{width:auto;display:flex;order:initial}
+.matchLayout header .line,.matchLayout #departments :is(#reports,#logButton,#goals,#budget,[data-group="Business"]),.matchLayout #latest,.matchLayout #housing,.matchLayout #work>p{display:none}
+.matchLayout #departments #moreMenu{display:block}
+.matchLayout #departments #jobs small{display:none}
+.matchLayout #matchGoals .goalStep{padding:14px;font-size:13px}
+.matchLayout #matchGoals .goalStep small{letter-spacing:0;text-transform:none;font-weight:500;font-size:12px;margin-top:6px}
+.matchLayout #matchGoals summary{font-size:12px;margin-top:10px}
+.matchLayout #matchGoals h3{font-size:14px}
+.matchLayout #updates:has(#recap:empty){max-height:135px}
+.matchLayout #updates:has(#recap:empty) #hint,.matchLayout #pulse .trend,.matchLayout #pulse .pulseNote{display:none}
+.matchLayout #updates:has(#recap:empty):has(#goal:empty):has(#event:empty):has(#decisions:empty){display:none}
+.matchLayout #pulse{padding:7px 12px}
+.matchLayout #pulse .pulseTitle{display:none}
+.matchLayout #pulse .pulse span,.matchLayout #pulse .pulse b{display:inline;margin-right:4px}
+.matchLayout #pulse .pulse small{font-size:11px}
+#moreLinks{display:grid;gap:7px}
+.reviewMode #townView,.reviewMode #planning{display:none!important}
+#workspace{grid-column:1/-1;min-width:0;min-height:0;overflow:auto;padding:18px clamp(12px,2.4vw,34px) 35px;background:#eff3f1;color:#1e3836}
+@media(min-width:1040px){.matchLayout #workspace{grid-column:2/-1}}
+.sheetHeading,.sheetGrid{max-width:1240px;margin:auto}
+.sheetHeading{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.sheetHeading h2{margin:0;font-size:24px;letter-spacing:-.6px}
+.sheetHeading span{color:#4a655e;font-weight:600;font-size:13px}
+.sheetGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.sheetGrid>div{min-width:0}
+.sheet{border-radius:12px;background:white;border:1px solid #cedbd7;overflow:hidden;margin-bottom:16px;box-shadow:0 3px 8px #183d3410}
+.sheet>h3{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:0;background:#deebe6;padding:12px 16px;font-size:15px;color:#174d42}
+.sheet.attention>h3{color:white;background:#a22b32}
+.sheet.attention>h3 span{font-size:12px;white-space:nowrap}
+.sheet>div{padding:10px 16px 14px}
+.sheet h4{margin:14px 0 5px;font-size:14px}
+.sheet .row{font-size:13px;padding:6px 0;border-bottom:1px solid #edf1ef;gap:8px}
+.sheet .row b{text-align:right}
+.sheet button{background:#edf7f2;color:#115548;border-color:#bdd7cc;margin:8px 6px 0 0;min-height:37px;font-size:13px}
+.sheet button:hover{background:#d9efe4}
+.sheet summary{padding:7px 0;color:#14594c;font-size:13px;font-weight:650;cursor:pointer}
+.sheet small{margin:5px 0;line-height:1.45}
+.paymentTable{overflow:auto}
+.sheet table{width:100%;border-collapse:collapse}
+.sheet td,.sheet th{text-align:right;padding:7px 3px;font-size:12px;border-bottom:1px solid #dae3de;white-space:nowrap}
+.sheet th:first-child{text-align:left}
+.sheet tr td:last-child{font-weight:700}
+.sheet .signal{margin-bottom:12px}
+.signal .row{border:0}
+.signal strong{font-size:12px;color:#12684e}
+.signal.Low strong{color:#982a26}
+.signal.Low .goalMeter i{background:#bc3a38}
+.signal.Watch strong{color:#885704}
+.signal.Watch .goalMeter i{background:#c98816}
+.signal.Waiting strong{color:#576b65}
+@media(max-width:1100px){
+ .matchLayout header strong{display:none}
+ .matchLayout header{gap:6px}
+ #workspaceNav button{padding:7px;font-size:13px}
+ .matchLayout #departments button{font-size:12px;padding:6px}
+}
+@media(max-width:800px){
+ .matchLayout header{flex-wrap:wrap;height:auto;gap:4px;padding:6px 9px}
+ .matchLayout #workspaceNav,.matchLayout #departments{display:flex;flex:1 0 100%;justify-content:space-between}
+ .matchLayout #workspaceNav button{flex:1;min-height:40px;padding:6px 2px}
+ .matchLayout #departments button{min-height:34px;flex:1}
+ .matchLayout #departments [data-group]:not([data-group="Business"]){display:block}
+ .sheetGrid{display:block}
+ #workspace{padding:12px 10px 28px}
+ .sheet>div{padding:9px 12px 12px}
+ .sheetHeading h2{font-size:21px}
+ .sheet th,.sheet td{font-size:11px;padding:6px 2px}
+ .sheet button{min-height:44px}
+}
+.rivalKey{margin-bottom:14px;font-size:14px}
+.rivalKey summary{color:#14594c;font-size:13px;cursor:pointer}
+@media(max-width:800px){
+ .matchLayout #workspaceNav button{font-size:clamp(11px,3.2vw,14px);min-width:0;padding:6px 1px}
+ .matchLayout.reviewMode #progressBar{display:none}
+}
+#trialLink{min-height:26px;padding:3px 8px;font-size:12px}
+.dealCard{border:1px solid #c9d9d4;padding:12px;margin-top:10px;border-radius:10px;background:#f7faf8}
+.dealCard.picked{border:2px solid #19725c;background:#e2f4eb}
+.sheetGrid [data-property]:focus-visible{outline:3px solid #227763;outline-offset:2px}
+#moneyHelp{min-height:32px;padding:5px 10px;font-size:13px;color:white;background:#9b2831}
+.paymentRisk{background:#e8f3ed;border-left:3px solid #227660;padding:8px 10px;margin:6px 0;border-radius:5px;font-size:13px;line-height:1.4}
+.paymentRisk.danger{background:#fff1df;border-color:#b34c0b;color:#713005}
+.paymentRisk .row{padding:3px 0;flex-wrap:wrap}
+.paymentRisk p{margin:4px 0}
+.paymentRisk small{display:block;font-size:12px}
+#roadRisk .notice{font-size:13px;line-height:1.4}
+#findRoad{padding:5px 9px;font-weight:650}

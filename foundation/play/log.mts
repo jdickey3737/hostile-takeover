@@ -2,29 +2,14 @@ import type { Game,draft } from './game.mts'
 import type { Household } from '../core/housing.mts'
 import type { Shift,Purchase } from '../core/households.mts'
 import type { treasuryReport } from '../core/report.mts'
+import { growthType,growthTypes } from './growth.mts'
 import { houseType } from './placement.mts'
 import { roadCells } from '../core/roads.mts'
 
 export type TownEvent={category:string;text:string;move?:boolean}
 
-// Derive a stable, distinct display name from the original household identity.
-// Moving to another town or changing homes must not rename a household.
-const surnames=['Rivera','Chen','Bennett','Patel','Brooks','Okafor','Kim','Dubois',
-  'Rossi','Singh','Lopez','Reed','Nakamura','Silva','Khan','Olsen','Tran','Campbell',
-  'Diaz','Shah','Clark','Nguyen','Haddad','Garcia','Martin','Choi','Gomez','Miller',
-  'Moore','Santos','Murphy','Wilson','Kaur','Ibrahim','Ortiz','Ellis','Morgan','Park',
-  'Walsh','Foster','Ahmed','Evans','Sato']
-export function householdLabel(h:Household,seed:number){
-  const applicant=h.id.startsWith('applicant-')
-  const serial=Number(h.id.split('-').at(-1))
-  if(h.id.startsWith('owner-')){
-    const owners=['Bell','Lin','Mitchell','Yamada','Davis','Hernandez','Larsen','Mehta','Taylor','Morris','Costa','Roy','Allen','Silva-Reyes','Wong','Cooper']
-    const surname=owners[(seed+serial)%owners.length]
-    return 'The '+surname+' household ('+h.size+' people)'
-  }
-  const index=serial+(applicant?0:11+8*(h.id.charCodeAt(0)-65))
-  const surname=surnames[(seed+index*17)%surnames.length]
-  return 'The '+surname+' household ('+h.size+(h.size===1?' person)':' people)')
+export function householdLabel(h:Household){
+  return h.size+(h.size===1?' resident':' residents')
 }
 
 // Project only local activity and public results from a settled month.
@@ -40,7 +25,9 @@ export function townEvents(before:Game,after:Game,plan:ReturnType<typeof draft>,
   const cell=(i:number)=>String.fromCharCode(65+i%12)+(1+Math.floor(i/12))
   const titles:Record<string,string>={workshop:'Workshop',infill:'Three homes',duplex:'Four duplexes',market:'Vacant Business Space',
     park:'Park',services:'Service center',connect:'Highway approach',street:'Street','ramp-east':'East ramp','ramp-west':'West ramp'}
-  for(const b of plan.live.map.buildings){
+  for(const b of plan.reserved.map.buildings){
+    const type=growthType(b.id)
+    if(type)titles[b.id]=growthTypes[type].name
     const style=houseType(b.type)
     if(style)titles[b.id]=style.name
   }
@@ -52,7 +39,7 @@ export function townEvents(before:Game,after:Game,plan:ReturnType<typeof draft>,
   for(const h of now){
     const old=origin.find(a=>a.id===h.id)
     const why=row.motives?.[h.id]?' '+row.motives[h.id]:''
-    const family=householdLabel(h,before.opening.seed)
+    const family=householdLabel(h)
     if(h.home.seat===local.id&&old?.home.seat===local.id&&old.home.building!==h.home.building)
       events.push({category:'Residents',move:true,text:family+' moved locally from '+address(old)+' to '+address(h)+'.'+why})
     if(h.home.seat===local.id&&old?.home.seat!==local.id)
@@ -75,13 +62,14 @@ export function townEvents(before:Game,after:Game,plan:ReturnType<typeof draft>,
   if(town.tenant&&(town.tenant==='Co-op'?before.towns[0].lease===m:before.towns[0].tenant==='Grocer'&&before.history.at(-1)?.news.some(s=>s.includes('secured the grocer'))))
     add('Business','The '+town.tenant.toLowerCase()+' opened in your business space.')
   for(const s of row.news){
+    if(s.startsWith('Recovery ·')||s.startsWith('The bank advanced')||s.startsWith('Repaid '))add('Budget',s)
     if(/^(Grocer tax rebate|Local hiring subsidy|Opening grant|One-year tax rebate|Museum exhibits|Evening concerts)/.test(s))add('Business',s)
     if(s.startsWith('Workshop ·'))add('Business',s)
-    if(s.startsWith('South strip ·'))add('Construction',s)
+    if(s.startsWith('South strip ·')||s.startsWith('Upgrade ·')||s.startsWith('Redevelopment ·'))add('Construction',s)
     if(s.startsWith('Property tax relief'))add('Budget',s)
-    if(s.startsWith('Park fundraiser ·'))add('Budget',s)
+    if(s.startsWith('Housing loan ·')||s.startsWith('Highway installment')||s.startsWith('Park fundraiser ·'))add('Budget',s)
     if(s.startsWith('Street project ·'))add('Construction',s)
-    if(s.startsWith('Region ·'))add('Rivals',s)
+    if(s.startsWith('Control ·')||s.startsWith('Region ·'))add('Rivals',s)
     if(s.startsWith('Northgate ·'))add('Rivals',s)
     if(s.includes('secured the grocer')||s.includes('escrow.')||s.startsWith('Regional order')||s.startsWith('Full shipment'))add('Business',s)
     if(s.includes('cooling')||s.includes('relief'))add('Services',s)
@@ -101,7 +89,7 @@ export function townEvents(before:Game,after:Game,plan:ReturnType<typeof draft>,
   const trips=town.trips.length
   if(trips)add('Services',trips+' local '+(trips===1?'journey':'journeys')+' recorded on the Activity map.')
   if(town.tax!==before.towns[0].tax)add('Budget','Wage tax changed from '+before.towns[0].tax+'% to '+town.tax+'%.')
-  for(const o of plan.chosen)if(o.id!=='packing'&&o.id!=='relief')add('Budget',o.name+' · '+cash(o.price)+(o.challenge?' placed in escrow.':' paid.')+(o.liability?' Another '+cash(o.liability)+' held for the contract.':''))
+  for(const o of plan.chosen)if(o.id!=='sponsor'&&o.id!=='illicit'&&o.id!=='packing'&&o.id!=='relief')add('Budget',o.name+' · '+cash(o.price)+(o.challenge?' set aside for the challenge.':' paid.')+(o.liability?' Another '+cash(o.liability)+' held for the contract.':''))
   if(report.reservations.released)add('Budget',cash(report.reservations.released)+' released from contract holds.')
   add('Budget','Collected '+cash(row.property)+' property tax, '+cash(row.tax)+' wage tax and '+cash(row.sales)+' sales tax.')
   add('Budget','Paid '+cash(plan.base)+' for services and utilities and '+cash(plan.live.upkeep)+' for building upkeep.')

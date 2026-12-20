@@ -14,9 +14,10 @@ export const firms={
 }
 export type Firm=keyof typeof firms
 export const isFirm=(id:string):id is Firm=>Object.hasOwn(firms,id)
+export const workshopOffer=(id:string)=>isFirm(id)||id==='millLater'
 export function workshopJobs(map:Neighborhood,id:Firm){
   const shop=map.buildings.find(b=>b.id==='workshop')
-  return firms[id].jobs+(shop?.lots.every(i=>i>=144)?id==='mill'?2:1:0)
+  return firms[id].jobs+(shop?.improved?2:0)+(shop?.lots.every(i=>i>=144)?id==='mill'?2:1:0)
 }
 
 // Rows 13 and 14 border the public highway. Preserve both possible ramp mouths.

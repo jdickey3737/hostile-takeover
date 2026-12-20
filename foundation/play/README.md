@@ -46,7 +46,7 @@ New games begin with $9,000, a 3×3 park at E5–G7 and no residents or roads. A
 | 4 | First checkpoint | Reach 9 residents with positive recurring income. A co-op can lease an empty storefront. Continue even if the checkpoint was missed. |
 | 5–7 | Develop employment | The heat wave arrives in M5. From M7 a connected trading shop can take one regional order per month in Business. Freight costs $125 even if fewer than six workers take the $225 shifts paid by Metro. |
 | 8–13 | Manage growth | Choose regional responses, develop the south strip or recruit a workshop tenant. |
-| 14–16 | Qualify and finish | In two of these months, at least half of opening households must cover essentials without drawing savings while the same job target is met. Employ 15 residents locally or 8 outside town. Finish M16 with 28 or more residents, a surplus after the support reserve and $1,000 cash after debt. |
+| 14–16 | Qualify and finish | In two of these months, at least half of opening households must cover essentials without drawing savings while the same job target is met. Employ 15 residents locally or have five choose higher-paid outside work and shop here. Each commuter must have a job available in town that they qualify for. The outside job must beat it after wage tax and travel. A paid local shop purchase by that worker’s household in the same month counts. Household members share a budget. Games with a month already submitted under the previous rules retain the eight-commuter goal. Finish M16 with 28 or more residents, a surplus after the support reserve and $1,000 cash after debt. |
 
 The ten-month games use M8–10 for scoring. In the 16-month trial the player starts with $9,000, households have $3,000 each and established rivals have $25,000 each. These experimental opening reserves cover the longer period of fixed obligations. Northgate challenges may start through M14. Winning a challenge still leaves the fee held and transfers no territory.
 
@@ -54,7 +54,7 @@ Run `node playtests/13-season.mts` for three fixed plans across 60 seeds each. B
 
 Water, power, sewer and waste collection need no map tiles or actions. Budget includes them in base services at $50 plus an inflation-adjusted $9 per resident per month. Building upkeep is listed separately.
 
-New games have three local applicant households of two to four people and eight outside households of one to three. Their mix and surnames follow the game seed. Each household keeps its name when moving. Older games with completed rounds keep their original roster and goals. These are separate from rival migration. The first households require connected homes. Duplex applicants need a connected site with sufficient services. They can arrive via a ramp or through local recruitment with a trading shop and connected service center. A lease opens the following month. Start duplexes and ramps by M14 and a co-op or service center by M15. They pay taxes starting the month after arrival. A connected park provides a provisional service allowance for 12 residents. A service center adds 33 places. Rival towns keep established layouts in this training scenario. These are experimental rules for rehearsing construction and cash flow. See [playtest priorities](../../docs/architecture/playtest-priorities.md).
+New games have three local applicant households of two to four people and eight outside households of one to three. Their size mix follows the game seed. Reports use resident counts and home locations. Older games with completed rounds keep their original roster and goals. These are separate from rival migration. The first households require connected homes. Duplex applicants need a connected site with sufficient services. They can arrive via a ramp or through local recruitment with a trading shop and connected service center. A lease opens the following month. Start duplexes and ramps by M14 and a co-op or service center by M15. They pay taxes starting the month after arrival. A connected park provides a provisional service allowance for 12 residents. A service center adds 33 places. Rival towns keep established layouts in this training scenario. These are experimental rules for rehearsing construction and cash flow. See [playtest priorities](../../docs/architecture/playtest-priorities.md).
 
 | Individual home | Cells | Capacity | Cost | Monthly upkeep |
 | --- | --- | --- | --- | --- |
@@ -120,3 +120,55 @@ Two consecutive months with more than half the workforce unemployed trigger a pa
 From month 3 in the events game, a street-connected park can host one fundraiser per calendar year. The picnic and benefit concert share the same slot. Only submitted events count, including a loss in heavy rain. Months 1–12 and 13–16 are separate years. City Hall shows the result and next eligible month.
 
 Admission is free. Metro pays per guest, with a matching bonus for a trading shop at 16 or more guests. The booking cost and sponsor payment are one-time cash flows. The preview shows examples before extra shopping taxes. Attendance depends on reachable households, preferences, weather, press coverage and local disruptions.
+
+### Highway payments
+
+In the 16-month game, access roads and either ramp can be paid upfront or in two payments with a 5% fee. The second payment is due before next month's receipts and costs no action. The quote locks at booking. Construction jobs use the upfront value. The access road takes one month and the ramp takes two, regardless of payment choice. Only an open ramp enables regional travel.
+
+### Housing loans
+
+In Living Space, place a home, three-home block or four duplexes and choose cash or builder financing. Pay 10% down rounded up to cents. Borrow the rest for 3, 4, 6 or 9 months, subject to the Month 16 deadline. The fixed fee is 1% of the original principal per month. Payments begin next month even during construction or vacancy. Each financed site carries its own schedule and consumes only its normal build action. The builder extends credit directly, so borrowing cannot fund unrelated orders.
+
+Budget shows combined monthly payments and the balance remaining after the current payment. Repayments affect cash, separately from operating net. Construction hiring uses the full construction price. Canceling a draft creates no loan.
+
+### Match goals
+
+The desktop Goals panel and the narrow-screen All goals button show the full 16-month match from the first turn. The Month 4 practice result stays fixed once scored. Job qualification requires the same path in at least two of the final three months. Optional expansion, the Northgate challenge and higher standings are separate from the base win requirements.
+
+### Town views and competition
+
+Town is for building. Expand compares the two directions of moves and spending for each rival. Money separates bills, projects, loans, bank borrowing and cash changes. Business shows the storefront and workshop with actions for each site. People shows housing, household budgets, surveys and an estimate of quality of life. Red headings include text alerts. Goals → Info opens the full rules.
+
+[How the views support expansion](../../docs/architecture/expansion-and-residents.md) covers all 15 living conditions and the remaining gaps. Age groups are modeled for display and stay consistent when a household moves. They do not decide hiring, voting or relocation.
+
+### Business offers and cash shortages
+
+Select a vacant property on the grid or open Business. After the grocer bid a connected storefront can take a $900 co-op lease, let the co-op cover setup and keep half of the 8% sales tax, or sign a parcel depot once the town has 16 residents. The depot pays for setup and provides one $300 position per four residents, up to eight. It occupies the full property and has no retail sales. At a workshop the mill can cover setup if you wait two extra months for hiring. Leases last to the end of the match.
+
+From Month 3, Money offers recovery when cash is below $1,500, bank debt remains or cash is less than last month’s operating costs plus $500. A cleanup contract provides up to three $200 jobs and pays the town $40 per filled job after bills. You may also take one cash offer per game before bills. Choose park sponsorship, a black market through Month 14, or Millbrook investment in Months 5–13 when it has at least $5,000. Millbrook pays $950 for 25% of wage tax and one extra measure toward control for four months including signing. The investment adds a warning point. Bids require two actual dependency measures.
+
+### Separate recovery trial
+
+[Replay Month 7](../../Play.html?scenario=recovery) uses its own save. From Months 7–14, use one action once to sell park naming rights for $600 or allow a black market for $1,000. Either payment arrives before bills. A black market reduces the displayed quality of life by 15 points for three months, discourages local shopping and makes the town less appealing when households compare places to live. A one-in-three inspection at the third close adds a $450 fine to bank debt if caught. The roll depends on the game seed and month, so reloading the same choice does not reroll it. The trial keeps its original two offers and timing.
+
+### Growth and redevelopment
+
+In the 16-month game, open Build to see future options and their dates. The main storefront and workshop still have one lease each. Smaller businesses and service branches can repeat, including within the same plan.
+
+| Unlock | Project | Size | Base cost | Upkeep | Build time |
+| --- | --- | --- | ---: | ---: | --- |
+| Month 4 | Bakery | 2×2 | $425 | $25 | 2 months |
+| Month 4 | Deli | 2×2 | $450 | $25 | 2 months |
+| Month 4 | Service branch | 2×2 | $450 | $45 | 2 months |
+| Month 6 | Apartments | 2×3 | $1,450 | $115 | 3 months |
+
+- Small shops include a merchant who trades with street access and eight residents. Each household buys at most one basket. Different stores improve the town’s appeal more than duplicates. A nearby or upgraded store is more likely to win the purchase. Sales and visitor receipts are tracked per site. Retail capital, stock costs and hiring are pooled across town. The main storefront’s sales tax concession applies only to its own purchases.
+- A service branch adds 16 places and can expand to 32. The main center can still expand by 33. Apartment buildings house four households of up to three people each. Up to two new applicant households join apartments town-wide each month with an open shop or a ramp, connected housing and available services. Existing residents can also move in. The applicant pool remains finite.
+- Build → Upgrade or demolish becomes available in Month 3. An upgrade takes effect the next month. Eligible stores and workshops gain room for two more jobs. Hiring still requires demand or eligible workers. Demolition charges $100 per property, uses one action each, releases land next month and leaves existing loans intact. Occupied homes need connected replacement units large enough for every household. Families retain their current housing payment. Branch closures cannot remove needed service capacity. Streets, the park, the main service center and signed main leases are protected.
+- Expand compares spending by rival. See the [growth review](../../playtests/growth-review.md) for paired tests before the takeover rules were enabled.
+
+### Compete for control
+
+Choose **Expand** to recruit, track rival shares, bid or manage a borough. The [Fairview bid](../../Play.html?scenario=takeover) and [Millbrook defense](../../Play.html?scenario=defense) start at Month 9 with separate saves. See the [playable rules](../../docs/architecture/takeover.md).
+
+**Build → Roads → Regular road** draws the local street network. A planned road can be edited to include more cells. While construction continues the full catalog shows when the next road can start. Business also links to the drawing tool. Highway access roads and ramps still have their own requirements.

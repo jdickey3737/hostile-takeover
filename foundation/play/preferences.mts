@@ -33,7 +33,7 @@ export function walks(d:Development){
 
 export type Surroundings={
   walk:ReturnType<typeof walks>;tax:number;shop:boolean;work:number;office:boolean
-  music:boolean;museum:boolean;roadwork?:string[]
+  music:boolean;museum:boolean;blackMarket?:boolean;roadwork?:string[]
 }
 export function homeAppeal(h:Household,seed:number,working:boolean,savings:number,
                            town:Surroundings,building:string,property:number,payment=0,strain=0){
@@ -42,6 +42,7 @@ export function homeAppeal(h:Household,seed:number,working:boolean,savings:numbe
   const park=near('park'),shop=town.shop?near('market'):0,center=near('services')
   const budget=stressed(strain)?2.2:favorite==='saving'||savings<50000?1.6:1
   return {
+    'more trust in local government':town.blackMarket?(quiet?-3:-2):0,
     'less street construction':town.roadwork?.includes(building)?(quiet?-3:-1.5):0,
     'lower wage taxes':working?(9-town.tax)*.45*budget:0,
     'lower housing payments':-payment/3500*budget,

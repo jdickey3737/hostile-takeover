@@ -23,7 +23,7 @@ function openSurvey(){
    const result=pollHouseholds(game,save.polls??[],form())
    save.polls=[...(save.polls??[]),result]
    render()
-   dialog('Survey results',surveyHistory()+'<p>Next survey in month '+(result.month+surveyInterval)+'. Revisit these results in Reports.</p>','Done')
+   dialog('Survey results',surveyAdvice()+surveyHistory()+'<p>Next survey in month '+(result.month+surveyInterval)+'. See results in People.</p>','Done')
   },'Cancel')
  const boxes=[...$('pollTopics').querySelectorAll('input')]
  function form(){

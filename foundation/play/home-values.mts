@@ -4,7 +4,7 @@ import type { Market } from './economy.mts'
 import { walks } from './preferences.mts'
 
 // Per dwelling in game cents, independent of the municipal construction quote.
-const baseValues:Record<string,number>={duplex:180000,cottage:270000,homes:330000,twostory:410000,threestory:560000}
+const baseValues:Record<string,number>={flats:240000,duplex:180000,cottage:270000,homes:330000,twostory:410000,threestory:560000}
 export type Listing={building:string;lot:number;type:string;units:number;occupied:number;value:number;payment:number;property:number}
 export function homeValues(d:Development,locals:Household[],shop:boolean,market:Market,property:(id:string)=>number):Listing[]{
   const walk=walks(d)

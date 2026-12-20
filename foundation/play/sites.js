@@ -7,14 +7,35 @@ function housingIncome(project){
  const amount=cashText(rate*project.homes)+'/mo'
  return 'Property tax · '+amount+(project.homes===1?' when occupied':' when full · '+cashText(rate)+' per occupied home')
 }
+function buildingObstacles(map,moving=false){
+ const occupied=new Set([...approachCells,...(map.reserved??[]),...map.buildings.flatMap(b=>moving&&b.id==='park'?[]:b.lots),...map.roads.flatMap(r=>roadCells(map,r))])
+ if(parkGame(game))occupied.add(87)
+ return occupied
+}
+function roomForBuilding(project,map,occupied){
+ const width=new Set(project.lots.map(i=>i%map.width)).size
+ const height=project.lots.length/width
+ for(const [w,h] of [[width,height],[height,width]]){
+  for(let y=0;y<=map.height-h;y++)for(let x=0;x<=map.width-w;x++){
+   let fits=true
+   for(let j=0;fits&&j<h;j++)for(let i=0;i<w;i++){
+    if(occupied.has((y+j)*map.width+x+i)){fits=false;break}
+   }
+   if(fits)return true
+  }
+ }
+ return false
+}
 function placeSite(id){
  const moving=id==='parkSetup'
  const park=game.opening.seats[0].neighborhood.buildings.find(b=>b.id==='park')
  const order=moving?{name:'Move park',project:park}:options(game,0,save.orders).find(o=>o.id===id),original=queued(id)
  const others=save.orders.filter(t=>t!==original)
  const p=draft(game,others),d=p.reserved
- const occupied=new Set([...approachCells,...(d.map.reserved??[]),...d.map.buildings.flatMap(b=>moving&&b.id==='park'?[]:b.lots),...d.map.roads.flatMap(r=>roadCells(d.map,r))])
- if(parkGame(game))occupied.add(87)
+ const choices=loanOptions(order)
+ const required=order.price+(order.months===1?order.project.upkeep:0)
+ let term=original?Number(original.split('~loan')[1]||0):p.free<required?(choices.at(-1)?.term??0):0
+ const occupied=buildingObstacles(d.map,moving)
  const parkEdges=new Set(park?frontage(d.map,park):[])
  const template=footprint(order.project),base=template.cells[0]
  const w=template.cells.filter(i=>Math.floor(i/12)===Math.floor(base/12)).length,h=template.cells.length/w
@@ -27,7 +48,7 @@ function placeSite(id){
   return {f,blocked,edges,connected}
  }
  // Prefer a site with access. An old save can still contain a bare catalog ID.
- if(original?.includes('@'))[cell,rotation]=original.split('@')[1].split(':').map(Number)
+ if(original?.includes('@'))[cell,rotation]=original.split('~')[0].split('@')[1].split(':').map(Number)
  else if(!original&&!moving){
   let best=-1
   for(let r=0;r<4;r++)for(let i=0;i<12*d.map.height;i++){
@@ -45,6 +66,9 @@ function placeSite(id){
  const markup='<div class="row"><b id="dimensions"></b>'+'<button id="spin" title="Rotate clockwise (R)">↻ Rotate</button>'+'</div>'+
   '<svg id="plot" tabindex="0" role="group" aria-label="Placement grid. Move with arrow keys." viewBox="-37 -37 640 '+(40+mapRows()*50)+'">'+axes()+grid(d,pending,marketText(),moving)+'<g id="ghost" pointer-events="none"></g></svg>'+
   (order.project.homes?'<p class="taxIncome">'+housingIncome(order.project)+'</p>':'')+
+  (choices.length?loanPanel(order,choices):'')+
+  (satellite(order.project)||id==='market'?demandCard(true):'')+
+  (order.project.homes?'<div id="roadRisk" role="status"></div>':'')+
   '<p><span id="siteHint"></span> '+(moving?'Free until the end of month 1.':'Any side can touch a connected street.')+'</p><div id="fit" role="status"></div>'
  dialog(order.name,markup,moving?'Set park location':(original?'Update':'Plan')+' · '+orderPrice(order),()=>{
   if(moving){
@@ -73,18 +97,33 @@ function placeSite(id){
   cell=next
   rotation=r
   const {f,blocked,edges,connected}=preview(cell,r)
-  const token=id+'@'+cell+':'+r
+  const loan=choices.find(l=>l.term===term)
+  const token=id+'@'+cell+':'+r+(loan?'~loan'+term:'')
   proposal=original?save.orders.map(t=>t===original?token:t):[...others,token]
   let issue='',estimate='',accessTip=''
+  if(choices.length)$('loanRisk').innerHTML=''
   if(blocked.length)issue=blocked.some(i=>d.map.reserved?.includes(i))?'Striped cells are public highway land.':blocked.includes(87)&&parkGame(game)?'Keep D8 open for the highway link.':blocked.some(i=>approachCells.includes(i))?'D9–D12 are reserved for the highway access road.':'Red cells are taken. Move to open land.'
   else try{
    if(moving)movePark(game,cell,save.orders)
    else {
     const candidate=draft(game,proposal)
     estimate=previewImpact(candidate,id)
+    if(loan)$('loanRisk').innerHTML=paymentWarning(debtOutlook(game,candidate,save.tax))
     if(order.project.homes&&parkGame(game))accessTip=housingAdvice(housingOutlook(game,candidate),id)
    }
   }catch(e){issue=moving?'Keep the park beside your planned street or edit the street first.':e.message}
+  if(order.project.homes){
+   const risk=!connected&&!issue
+   $('roadRisk').innerHTML=risk?'<div class="notice"><b>No street access · $0 property tax</b><br>While disconnected, upkeep is '+cashText(order.project.upkeep)+'/mo'+(loan?' and payments start in M'+(loan.start+1):'')+'. <button type="button" id="findRoad">Find connected space</button></div>':''
+   if(risk)$('findRoad').onclick=()=>{
+    for(const turn of [r,(r+1)%4,(r+2)%4,(r+3)%4])for(let i=0;i<12*d.map.height;i++){
+     if(i%12+(turn%2?h:w)>12||Math.floor(i/12)+(turn%2?w:h)>d.map.height)continue
+     const fit=preview(i,turn)
+     if(!fit.blocked.length&&fit.connected){pin();update(i%12,Math.floor(i/12),turn);return}
+    }
+    $('findRoad').textContent='No fit · Plan a street first'
+   }
+  }
   $('accept').disabled=!!issue
   $('dimensions').textContent=f.size+' · '+f.range+(estimate?' · '+estimate:'')
   const tone=moving||connected?'#006556':'#a35708'
@@ -102,10 +141,25 @@ function placeSite(id){
    ?houseType(id)?'Connected. One household can move in if services have room.':starter?'Connected. Up to three families can move in this month.':'Connected to the street network.'
    :starter?'Run a street beside the park and homes for move-in.':'Idle until a street reaches a side. Upkeep still applies.')
  }
+ if(choices.length){
+  const picker=$('housingTerm')
+  picker.value=String(term)
+  function refreshLoan(){
+   term=Number(picker.value)
+   const loan=choices.find(l=>l.term===term)
+   $('housingQuote').innerHTML=loanPreview(loan,p,order)
+   $('accept').textContent=(original?'Update':'Plan')+' · '+(loan?cashText(loan.down)+' down':cashText(order.price))
+   proposal=null
+   update(cell%12,Math.floor(cell/12),rotation)
+  }
+  picker.onchange=refreshLoan
+  refreshLoan()
+ }
  function spin(){update(cell%12,Math.floor(cell/12),(rotation+1)%4)}
  $('spin').hidden=moving
  $('spin').onclick=spin
  $('modal').onkeydown=e=>{
+  if(e.target.tagName==='SELECT')return
   const delta={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key]
   if(e.ctrlKey||e.altKey||e.metaKey)return
   if(delta){e.preventDefault();pin();update(cell%12+delta[0],Math.floor(cell/12)+delta[1],rotation)}
@@ -138,6 +192,7 @@ function placeSite(id){
 
 function pickLayout(){
  dialog('Start at Central Park?','<p>Start with a 3×3 park, $9,000 and no buildings or residents. This replaces your current town and orders.</p>','Start new game',()=>{
+  workspace='town'
   save={tuning:save.tuning,returnTo:save.returnTo,start:defaultStart,pay:50,seed:Math.floor(Math.random()*999999),plays:[],orders:[],tax:9,extended:false}
   readError=false;group='All';view='grid';turn=0;dusk=false;zoom=false;recover();render();window.scrollTo(0,0)
  },'Keep town')
@@ -148,8 +203,8 @@ function showGoals(){
  const item=(met,title,value)=>line((met?'✓ ':'○ ')+title,value)
  const deadline=lastChallenge(game),target=practiceTarget(game,save.extended)
  const goal=item(a.residents>=target,'Residents',a.residents+' / '+target)+
-  item(a.qualifying>0,a.net===a.qualifying?'Monthly net above $0':'Net after support reserve',a.qualifying===undefined?'After month 1':cashText(a.qualifying))+
-  (cashGoal(game)&&save.extended?item(reserveCash(game)>=cashGoal(game),'Cash reserve at month '+finalMonth(game)+' · '+cashText(cashGoal(game)),cashText(reserveCash(game))+((game.towns[0].debt??0)?' after '+cashText(game.towns[0].debt)+' owed':'')):'')
+  item(a.qualifying>0,a.net===a.qualifying?'Earn more than bills':'After extra job support',a.qualifying===undefined?'After month 1':cashText(a.qualifying))+
+  (cashGoal(game)&&save.extended?item(reserveCash(game)>=cashGoal(game),'Cash needed in month '+finalMonth(game)+' · '+cashText(cashGoal(game)),cashText(reserveCash(game))+((game.towns[0].debt??0)?' after '+cashText(game.towns[0].debt)+' owed':'')):'')
  const status=a.attempted?a.last:a.planned?'In your plan. Review the month to commit.':
    m>deadline||game.finished?'Window closed. Start by month '+deadline+'.':a.ready?'Ready. Choose Rivals to issue the challenge.':
    m<deadline?'Connect the approach and order a ramp by month '+(deadline-1)+'. Keep '+cashText(challengeFee(game)*100)+' free.':'Last chance this month. The ramp must open by this close.'
@@ -158,9 +213,9 @@ function showGoals(){
   item(a.ramp,'Ramp by this close',a.due?'Opens M'+a.due:a.ramp?'Open':'Needed')+
   item(a.free>=challengeFee(game)*100,cashText(challengeFee(game)*100)+' after bills',cashText(a.free))+
   item(a.actions>0,'One action',a.actions+' available')+'</div>'
- dialog('Goals & requirements','<h2>Neighborhood · Practice goal</h2><p>Check progress at '+(parkGame(game)&&!save.extended?'month 4. Continue to month '+finalMonth(game)+' for a '+practiceTarget(game,true)+'-resident goal.':save.extended?'month '+finalMonth(game)+'.':'month 4 or month 6.')+'</p><div class="ledger">'+goal+'</div>'+seasonPanel()+
+ dialog('Goals & requirements','<h2>Neighborhood · '+(save.extended?'Final goal':'Practice goal')+'</h2><p>Check progress at '+(parkGame(game)&&!save.extended?'the end of Month 4. Missing this target does not end the game. Choose Play months 5–'+finalMonth(game)+' to continue to Month '+finalMonth(game)+' for a '+practiceTarget(game,true)+'-resident goal.':save.extended?'month '+finalMonth(game)+'.':'month 4 or month 6.')+'</p><div class="ledger">'+goal+'</div>'+seasonPanel()+
   (localRules(game.opening)?'<h2>Growth options</h2><p>Individual homes can fill without highway access. '+routeText()+' Vacant Business Space needs a tenant. Bid in M3 or lease to a co-op from M4.</p><p>Start duplexes and ramps by M'+(finalMonth(game)-2)+' and the service center by M'+(finalMonth(game)-1)+'. Arrivals pay taxes the following month. Two months above 50% unemployment trigger job support. In M'+finalMonth(game)+', subtract any increase in next month’s support from your final surplus.</p>':'')+
-  (revised(game.opening)?'<h2>Final standing</h2><p>Month '+finalMonth(game)+' also ranks the town. Each level needs the cash reserve'+(seasonRules(game.opening)?' and a qualifying job path':'')+'.</p><div class="ledger">'+standings.slice(1).map((s,i)=>line((i+1)+' · '+s.name,s.residents+' residents · '+(s.net>1?cashText(s.net)+' net':'a surplus')+(i===2?' · no bank debt':''))).join('')+'</div>':'')+
+  (revised(game.opening)?'<h2>Final score</h2><p>Month '+finalMonth(game)+' also ranks the town. Each level needs the required savings'+(seasonRules(game.opening)?' and a job target':'')+'.</p><div class="ledger">'+standings.slice(1).map((s,i)=>line((i+1)+' · '+s.name,s.residents+' residents · '+(s.net>1?cashText(s.net)+' net':'a surplus')+(i===2?' · no bank debt':''))).join('')+'</div>':'')+
   '<h2>Challenge Northgate</h2><p>'+status+'</p>'+rules+
   '<p>Over three months, attract more of their residents than they attract of yours. Northgate keeps '+cashText(challengeFee(game)*100)+' on a loss or tie. A win leaves the fee held in this trial. Moves stand.</p>'+
   '<details><summary>Future promotion · Village</summary><p>Proposed targets from the earlier Ward prototype. Promotion is not awarded in this trial. Only finished, connected sites count here.</p>'+
@@ -178,7 +233,7 @@ function businessLabel(x,y,name,extra){
  return lines.map((s,i)=>tag(x,y+(i-(lines.length-1)/2)*31,s)).join('')
 }
 function marketText(){
- return queued('coop')?'Co-op planned':(queued('guarantee')||save.orders.some(incentive))?'Bid planned':marketStatus(game).status
+ return queued('depot')?'Depot planned':(queued('shareShop')||queued('coop'))?'Co-op planned':(queued('guarantee')||save.orders.some(incentive))?'Bid planned':marketStatus(game).status
 }
 function inspectMarket(){
  const a=marketStatus(game)
@@ -212,7 +267,7 @@ function drawStreets(){
  const taken=new Set([...approachCells,...(d.map.reserved??[]),...d.map.buildings.flatMap(b=>b.lots),...d.map.roads.flatMap(r=>roadCells(d.map,r))])
  const pending=mapProjects(p)
  let proposal,cursor=null,erase=false
- dialog(phased?'Street project':firstStreet?'Connect the park':'Extend street',(phased?'<div class="streetLayout"><div>':'')+'<div class="row"><b id="dimensions"></b><button id="clearCells">Clear</button></div>'+
+ dialog(phased?'Regular road':firstStreet?'Connect the park':'Extend street',(phased?'<div class="streetLayout"><div>':'')+'<div class="row"><b id="dimensions"></b><button id="clearCells">Clear</button></div>'+
   '<svg id="plot" tabindex="0" role="group" aria-label="Street grid. Arrow keys move, Space toggles a cell." viewBox="-37 -37 640 '+(40+mapRows()*50)+'">'+
   axes()+grid(d,pending,marketText())+'<g id="ghost"></g></svg>'+
   '<p>Tap or drag to add cells. Start on a selected cell to erase.</p><div id="fit" role="status"></div>'+
@@ -319,7 +374,7 @@ function previewImpact(plan,id){
 function renderOrders(plan,offered,m,limit,address,department=null){
  const list=$(department?'otherList':'list')
  const pending=$(department?'otherPlanned':'planned')
- const chosen=plan.chosen.filter(o=>department?!o.project&&!isFundraiser(o.id)&&!isFirm(o.id)&&groupFor(o.id)===department:!!o.project)
+ const chosen=plan.chosen.filter(o=>department?!o.project&&!isFundraiser(o.id)&&!workshopOffer(o.id)&&!(newDeals(game)&&isShopLease(o.id))&&groupFor(o.id)===department:!!o.project)
  const remaining=limit-plan.chosen.length
  const impact=!department&&chosen.length?buildImpact(game,plan,save.tax):null
  const quotes=impact&&economic(game.opening)?homeValues(plan.reserved,game.opening.households.filter(h=>h.home.seat==='A'),!!game.towns[0].tenant,regionalMarket(game),id=>propertyDue(game,id)):[]
@@ -333,27 +388,45 @@ function renderOrders(plan,offered,m,limit,address,department=null){
   if(item)return '<div class="draftRow"><div><div class="row"><b>'+o.name+'</b><span>'+edit+
    '<button data-id="'+o.id+'" aria-label="Remove '+o.name+' '+(f?.range??'')+'">Remove</button></span></div>'+
    '<small>'+details+'Finishes M'+item.due+'</small>'+
+   (o.housingLoan?'<small>'+housingSchedule(o.housingLoan)+'</small>':'')+
+   (o.highway?'<small>'+highwaySchedule(o.highway,m)+'</small>':'')+
    (o.phases?'<small>'+streetSchedule(o.phases,m)+'</small>':'')+
    (quote?'<small>Est. value per home '+cashText(quote.value)+' · '+cashText(quote.payment+quote.property)+'/mo incl. property tax</small>':'')+
-   impactDetail(cashText(item.price)+(o.phases?' now':' once'),item)+'</div></div>'
+   impactDetail(cashText(item.price)+(o.phases||o.highway||o.housingLoan?' now':' once'),item)+'</div></div>'
   return '<div class="draftRow"><div><b>'+o.name+'</b><small>'+details+(o.id==='relief'?reliefCost():o.id==='packing'?'Up to $900 from shipment':cashText(o.price))+(o.liability?' · '+cashText(o.liability)+' held':'')+'</small></div>'+edit+
     '<button data-id="'+o.id+'" aria-label="Remove '+o.name+' '+(f?.range??'')+'">Remove</button></div>'
  }).join('')+(impact?impactDetail('Build total · '+cashText(impact.spend),impact.total,true)+
-  '<small class="impactNote">Estimated monthly change. '+(chosen.length>1?'Each row compares removing that item. The total counts shared benefits once. ':'')+'Expand for details.</small>':'')
- function comparison(items){
+  '<small class="impactNote">Estimated monthly change. '+(chosen.length>1?'Each row shows what changes if you remove that item. The total counts shared benefits once. ':'')+'Expand for details.</small>':'')
+ if(!department)pending.innerHTML+=plan.chosen.filter(o=>renewal(o.id)).map(o=>'<div class="draftRow"><b>'+o.name+' · '+cashText(o.price)+'</b><button data-renew="'+o.id+'">Remove</button></div>').join('')
+ function comparison(items,rows=items.map(card)){
   const housing=!department&&items.every(a=>a.project?.homes)
   const columns=department?['Action','Benefit','Cost / hold','Timing']:housing?
    ['Build','Size','Occupancy','Tax / mo','Cost / upkeep','Build time']:['Build','Size','Benefit','Cost / upkeep','Build time']
-  return '<div class="compareHead" aria-hidden="true">'+columns.map(title=>'<span>'+title+'</span>').join('')+'</div>'+items.map(card).join('')
+  return '<div class="compareHead" aria-hidden="true">'+columns.map(title=>'<span>'+title+'</span>').join('')+'</div>'+rows.join('')
  }
- function card(a){
+ const obstacles=department?null:buildingObstacles(plan.reserved.map)
+ function unavailable(a){
+  if(a.locked)return a.locked
+  if(!remaining)return 'No actions left'
+  if(obstacles&&a.project?.kind==='building'&&!roomForBuilding(a.project,plan.reserved.map,obstacles))return 'No open space fits this building, even rotated.'
+  if(m+a.months-1>finalMonth(game))return 'Finishes after Month '+finalMonth(game)
+  const home=loanOptions(a).at(-1)
+  const phased=a.id==='street'&&eventRules(game.opening)
+  if(canSplitHighway(a.id)){
+   try{draft(game,[...save.orders,a.id+'@split'])}catch(e){return e.message}
+  }else if(home){
+   const required=home.down+(a.months===1?a.project.upkeep:0)
+   if(plan.free<required)return cashText(required-plan.free)+' short for down payment and current upkeep'
+  }else if(!phased&&a.price>0&&plan.free<a.price+(a.months===1?(a.project?.upkeep??0):0))return 'Insufficient funds after bills'
+  else if(!movable(a.id))try{draft(game,[...save.orders,a.id])}catch(e){return e.message}
+  return ''
+ }
+ function card(a,reason){
   const project=a.project,fit=footprint(project),street=a.id==='street',phased=street&&eventRules(game.opening)
-  let why=''
-  if(!remaining)why='No actions left'
-  else if(m+a.months-1>finalMonth(game))why='Finishes after month '+finalMonth(game)
-  else if(!phased&&plan.free<a.price)why='Insufficient funds after bills'
-  else if(!movable(a.id))try{draft(game,[...save.orders,a.id])}catch(e){why=e.message}
-  const name=phased?'Street project':street?'Street':a.name.replace(/^Build |^Create a |^Open /,'').replace(/^./,c=>c.toUpperCase())
+  const home=loanOptions(a).at(-1)
+  const loan=canSplitHighway(a.id)?highwayTerms(a):null
+  const why=typeof reason==='string'?reason:unavailable(a)
+  const name=phased?'Regular road':street?'Street':a.name.replace(/^Build |^Create a |^Open /,'').replace(/^./,c=>c.toUpperCase())
   const size=street?'1 wide':project?.kind==='ramp'?'2 × 1 public':fit?.size??'Off-grid'
   const upkeep=project?.kind==='building'?project.upkeep:0
   const benefits={
@@ -363,13 +436,15 @@ function renderOrders(plan,offered,m,limit,address,department=null){
   let benefit=responseOrder(a.id)?'Event':benefits[a.id]??(a.id.startsWith('clear-')?'Frees the land':'Two-way travel')
   if(project?.homes){
    const total=project.homes*project.placesPerHome
-   benefit=revised(game.opening)?(houseType(a.id)?houseType(a.id).household+' people<small>1 family</small>':a.id==='infill'?'9–10 people<small>3 families</small>':'19–20 people<small>8 families</small>'):
+   benefit=revised(game.opening)?(houseType(a.id)?houseType(a.id).household+' people<small>1 family</small>':a.id==='infill'?'Up to '+total+'<small>3 families</small>':'Up to '+total+'<small>8 families</small>'):
     total+' people'+(project.homes>1?'<small>'+project.homes+' × '+project.placesPerHome+'</small>':'')
-  }else if(project?.servicePlaces)benefit='Serves '+project.servicePlaces
+   if(project.type==='flats')benefit='Up to 12<small>4 families</small>'
+  }else if(project&&satellite(project))benefit='Up to 3 jobs'
+  else if(project?.servicePlaces)benefit='Serves '+project.servicePlaces
   const price=phased?cashText(Math.round(a.price/2))+' / cell':a.id==='relief'?cashText(propertyRelief(game).total):a.id==='packing'?'Up to $900':a.id==='rebate'?'4% of sales':cashText(a.price)+(street?' / cell':'')
-  const ongoing=phased?'+ $100 / section':department?(a.id==='relief'?'Less revenue':a.id==='packing'?'From shipment':a.id==='rebate'?'Half tax · 12 mo':a.liability?cashText(a.liability)+' held':a.challenge?'Escrow':'One-time'):cashText(upkeep)+'/mo'
+  const ongoing=loan?'or '+cashText(loan.now)+' now + '+cashText(loan.next)+' next month':phased?'+ $100 / section':department?(a.id==='relief'?'Less revenue':a.id==='packing'?'From shipment':a.id==='rebate'?'Half tax · 12 mo':a.liability?cashText(a.liability)+' held':a.challenge?'Escrow':'One-time'):cashText(upkeep)+'/mo'
   const time=phased?'1–4 mo':responseOrder(a.id)?a.id==='retrain'?'Permanent':'2 months':incentive(a.id)||a.id==='guarantee'?'Bid now':a.id==='challenge-C'?'3 months':a.months+' '+(a.months===1?'month':'months')
-  const note=a.id==='workshop'?a.detail+' Mill or design studio. South strip sites offer extra jobs.':a.id==='duplex'&&parkGame(game)?routeText():department?a.detail+(incentive(a.id)||['guarantee','coop'].includes(a.id)?' Site '+address+'.':''):phased?'Draw a route and compare payment options. One active street project at a time.':street?'Drag across multiple cells for one action.':''
+  const note=growthType(a.id)?a.detail+(home?' Loan · '+cashText(home.down)+' down.':''):home?'Housing loan · '+cashText(home.down)+' down · up to '+home.term+' months':project?.homes&&eventRules(game.opening)&&m+3>finalMonth(game)?'Cash only · fewer than 3 repayment months left':a.id==='market'?'One main storefront. Smaller shops unlock in Month 4. Connect it to a street, then recruit a tenant in Business.':a.id==='workshop'?a.detail+' Mill or design studio. South strip sites offer extra jobs.':a.id==='duplex'&&parkGame(game)?routeText():department?a.detail+(incentive(a.id)||['guarantee','coop'].includes(a.id)?' Site '+address+'.':''):phased?'Drag to build one or more cells. One road project at a time.':street?'Drag across multiple cells for one action.':''
   return '<button class="catalog" '+(fit?'data-site':'data-id')+'="'+a.id+'" '+(why?'disabled':'')+'>'+
    '<span class="itemName"><span class="model" aria-hidden="true">'+buildingIcon(a.id)+'</span><strong>'+name+'</strong></span>'+
    (department?'':'<span class="size">'+size+'</span>')+
@@ -380,7 +455,9 @@ function renderOrders(plan,offered,m,limit,address,department=null){
    (why||a.needs||note?'<small class="rowNote">'+(why||(a.needs?'Needs · '+a.needs:note))+'</small>':'')+'</button>'
  }
  if(department){
-  list.innerHTML=offered.length?comparison(offered):''
+  const grocer=offered.some(o=>incentive(o.id)||o.id==='guarantee')||chosen.some(o=>incentive(o.id)||o.id==='guarantee')
+  const intro=grocer&&address?'<p><b>Grocer bid · '+address+'</b><br>You already have a connected storefront. A bid offers terms for that space. If you win, the grocer moves in next month. No new building is included.</p>':''
+  list.innerHTML=intro+(offered.length?comparison(offered):'')
   return
  }
  // Keep the player's open sections through edits and view changes within a month.
@@ -390,26 +467,37 @@ function renderOrders(plan,offered,m,limit,address,department=null){
  function category(o){
   if(o.project.kind!=='building')return 'Roads'
   if(o.project.homes)return 'Living Space'
-  if(o.id==='market'||o.id==='workshop')return 'Businesses'
+  if(o.id==='market'||o.id==='workshop'||satellite(o.project))return 'Businesses'
   if(o.id==='hall')return 'Government'
   return 'Services'
  }
  const groups=['Living Space','Roads','Businesses','Government','Services']
+ const availableOnly=!!save.availableOnly
+ $('availableOnly').checked=availableOnly
  list.innerHTML=groups.map(name=>{
-  const items=offered.filter(o=>category(o)===name)
+  const all=offered.filter(o=>category(o)===name).map(o=>({o,reason:unavailable(o)}))
+  // Lead with the first available tenant space, then the workshop.
+  if(name==='Businesses')all.sort((a,b)=>Number(b.o.id==='market')-Number(a.o.id==='market'))
+  const ready=all.filter(row=>!row.reason)
+  const shown=availableOnly?ready:all
+  if(availableOnly&&!shown.length&&!(name==='Roads'&&queued('street')))return ''
   const planned=chosen.some(o=>category(o)===name)
-  const empty=planned?'Already in your plan.':name==='Government'?'No government buildings in this trial.':
-   name==='Businesses'&&m<2?'Business space unlocks in month 2.':
-   name==='Services'&&m<3?'The service center unlocks in month 3.':'No additional buildings available.'
-  const note=items.length?String(items.length):planned?'Planned':
-   name==='Businesses'&&m<2?'Month 2':name==='Services'&&m<3?'Month 3':'—'
+  const editRoad=name==='Roads'&&queued('street')?'<button data-site="street">Edit regular road · Add or remove cells</button>':''
+  const storefront=name==='Businesses'&&!availableOnly&&eventRules(game.opening)&&address?
+   '<p><b>Storefront · '+address+' · '+marketText()+'</b><br>Main shop · Smaller shops can open separately from Month 4. <button data-storefront="market">View shop ↗</button></p>':''
+  const empty=planned?'Already in your plan.':name==='Government'?'No government buildings in this trial.':'No additional buildings available.'
+  const activeRoad=all.find(row=>row.o.id==='street'&&row.reason.startsWith('Road work'))
+  const next=all.filter(row=>row.reason.startsWith('Unlocks')).sort((a,b)=>a.reason.localeCompare(b.reason))[0]
+  const note=activeRoad&&!availableOnly?'Road work underway':ready.length?ready.length+' available'+(!availableOnly&&all.length>ready.length?' · '+(all.length-ready.length)+' locked':''):
+   next?next.reason.split(' · ')[0]:all.length?'Unavailable':planned?'Planned':storefront?'Shop built':'—'
   return '<details class="buildSection" data-section="'+name+'"'+(opened.has(name)?' open':'')+'>'+
    '<summary>'+name+'<span>'+note+'</span></summary><div class="buildItems">'+
-   (items.length?comparison(items):'<p>'+empty+'</p>')+'</div></details>'
- }).join('')
+   editRoad+storefront+(shown.length?comparison(shown.map(row=>row.o),shown.map(row=>card(row.o,row.reason))):storefront?'':'<p>'+empty+'</p>')+'</div></details>'
+ }).join('')||'<p>Nothing available now. Turn off the filter to see why.</p>'
 }
 function buildingIcon(id){
  const style=houseType(id)
+ if(growthType(id))id=growthType(id)==='clinic'?'services':growthType(id)==='flats'?'duplex':'market'
  const svg=content=>'<svg viewBox="0 0 48 48" width="42" height="42">'+content+'</svg>'
  if(['workshop','studio','mill'].includes(id))return svg('<path d="M4 39V19L17 9V19L30 9V19L43 9V39Z" fill="#436978"/><path d="M9 25h6v7H9zm11 0h6v7h-6zm11 0h6v7h-6z" fill="#f9d793"/>')
  if(id.startsWith('ramp-'))return svg(lanePair(3,0,id==='ramp-west'))
@@ -446,4 +534,62 @@ function streetTerms(q,d){
   (q.phases.some((s,k)=>k&&s.payment)?'<p>Payments are automatic before taxes. Keep enough cash for future bills.</p>':'')+
   '<p>Noise temporarily lowers nearby homes’ quality of life. '+(phases.some(s=>streetExposure(d.map,s.cells).shop)?
     'Shoppers may go elsewhere during work beside the store.'+(last?.sales?' Last month’s sales tax was '+cashText(last.sales)+'.':''):'No storefront beside this route. No direct sales tax impact.')+'</p>'
+}
+
+function canSplitHighway(id){
+ return eventRules(game.opening)&&['connect','ramp-east','ramp-west'].includes(id)
+}
+function highwaySchedule(q,m){
+ return cashText(q.now)+' M'+m+' + '+cashText(q.next)+' M'+(m+1)+' · '+cashText(q.total)+' total incl. 5% fee'
+}
+function highwayDialog(o,preview){
+ const q=highwayTerms(o),m=game.opening.turn,free=draft(game,save.orders).free
+ const short=Math.max(0,q.upfront-free)
+ const upfront=short?' disabled':' checked'
+ const split=short?' checked':''
+ dialog(o.name,preview+'<fieldset id="highwayTerms"><legend>Payment · '+cashText(free)+' available</legend>'+
+  '<label><input type="radio" name="highwayPay" value="cash"'+upfront+'> Upfront · '+cashText(q.upfront)+(short?' ('+cashText(short)+' short)':'')+'</label><hr>'+
+  '<label><input type="radio" name="highwayPay" value="split"'+split+'> Two payments · '+highwaySchedule(q,m)+'</label></fieldset>'+
+  '<p id="roadBalance"></p><small>The second payment is automatic before taxes, even if the road is already open. Construction time stays the same.</small>',
+  'Plan',()=>{save.orders.push(token);render()},'Cancel')
+ let token
+ function update(){
+  token=o.id+($('highwayTerms').querySelector('input:checked').value==='split'?'@split':'')
+  const p=draft(game,[...save.orders,token])
+  $('roadBalance').textContent=cashText(p.free)+' left after bills this month.'+(p.highwayNext?' Total highway payments due M'+(m+1)+' · '+cashText(p.highwayNext)+'.':'')
+  $('accept').textContent='Plan · '+cashText(free-p.free)+' now'
+ }
+ $('highwayTerms').onchange=update
+ update()
+}
+
+function loanOptions(order){
+ if(!order.project?.homes||!order.price||!eventRules(game.opening))return []
+ const m=game.opening.turn,end=finalMonth(game)
+ return housingTerms.filter(n=>m+n<=end).map(n=>housingQuote(order,n,m,end))
+}
+function housingSchedule(l){
+ return cashText(l.down)+' down · M'+(l.start+1)+'–'+(l.start+l.term)+' · up to '+cashText(l.payments[0])+'/mo · '+cashText(l.down+l.total)+' total'
+}
+function housingBudget(p){
+ if(!p.loans.length)return ''
+ const m=game.opening.turn,left=housingBalance(p.loans,m)
+ return '<details class="rules"><summary>Housing loans · '+(left?cashText(left)+' after M'+m:'Final payment this month')+'</summary>'+
+  p.loans.map(l=>'<p><b>'+l.name+'</b> · '+housingSchedule(l)+'</p>').join('')+
+  Array.from({length:finalMonth(game)-m},(_,k)=>{
+   const due=housingPayment(p.loans,m+k+1)
+   return due?line('M'+(m+k+1)+' payment',cashText(due)):''
+  }).join('')+'<p>Payments come out before tax receipts, even if homes are vacant. Monthly net excludes loan payments.</p></details>'
+}
+function loanPanel(order,choices){
+ return '<div class="loanPanel"><label for="housingTerm">Pay for construction · Cash or housing loan</label>'+
+  '<select id="housingTerm"><option value="0">Cash · '+cashText(order.price)+' now</option>'+
+  choices.map(l=>'<option value="'+l.term+'">'+l.term+' months · up to '+cashText(l.payments[0])+'/mo · '+cashText(l.fee)+' fee</option>').join('')+
+  '</select><div id="loanRisk" aria-live="polite"></div><div id="housingQuote"></div></div>'
+}
+function loanPreview(l,plan,order){
+ if(!l)return 'Pay in full or borrow with 10% down. Loans must end by M'+finalMonth(game)+'.'
+ const m=l.start
+ return '<details><summary>'+cashText(l.down)+' down · Borrow '+cashText(l.principal)+'</summary>'+
+  'M'+(m+1)+'–'+(m+l.term)+' · '+cashText(l.total)+' to repay including '+cashText(l.fee)+' fee. Total cost '+cashText(l.down+l.total)+'. Payments start before taxes, even if vacant.</details>'
 }

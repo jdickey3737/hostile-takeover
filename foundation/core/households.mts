@@ -3,7 +3,7 @@ import type { Balances, Hold, Transfer } from './ledger.mts'
 
 // Trusted rules supply opening residence, actual destination and exact cents.
 export type Shift = {
-  id: string; employer: string; worker: string; home: string; gross: number; withheld: number
+  localContract?: boolean; id: string; employer: string; worker: string; home: string; gross: number; withheld: number
 }
 export type Purchase = {
   id: string; site?: string; buyer: string; seller: string; destination: string; price: number; tax: number

@@ -25,17 +25,17 @@ function growthReport(h){
  const firstProfit=h.net>0&&!game.history.some(row=>row.month<h.month&&row.net>0)
  const milestone=[h.arrivals.length&&!h.openingResidents?'First families welcomed':'',h.residents>=target&&h.openingResidents<target?'Population goal reached':'',firstProfit?'First monthly surplus':'',h.jobs?.workers&&h.jobs.unemployed===0&&!game.history.some(r=>r.month<h.month&&r.jobs?.workers&&!r.jobs.unemployed)?'First full employment':''].filter(Boolean)
  return (milestone.length?'<div class="badges">'+milestone.map(title=>'<strong>✓ '+title+'</strong>').join('')+'</div>':'')+townPulse(h)+goalPair(h.residents,target,h.net,h.month,false,h.supportReserve)+reserveNote(h)+
-  h.news.filter(s=>s.startsWith('Park fundraiser ·')||s.startsWith('Region ·')||s.startsWith('Street project ·')).map(s=>'<p class="info">'+s.replace(/^Region · /,'')+'</p>').join('')+
+  h.news.filter(s=>s.startsWith('Control ·')||s.startsWith('Recovery ·')||s.startsWith('Park fundraiser ·')||s.startsWith('Region ·')||s.startsWith('Street project ·')).map(s=>'<p class="info">'+s.replace(/^Region · /,'')+'</p>').join('')+
   workWarning(h.jobs)+
   livingSummary(h)+
   (h.economy?.shop?'<p><b>'+h.economy.tenant+'</b> · '+monthlyChange(h.economy.shop.profit)+' operating result before incentives · '+cashText(h.economy.visitingSales)+' visitor sales</p>':'')+
-  (h.economy?.households.length?'<p><b>Household savings</b> · '+monthlyChange(h.economy.households.reduce((s,r)=>s+r.change,0))+' · See Budget → Economy</p>':'')+
+  (h.economy?.households.length?'<p><b>Household savings</b> · '+monthlyChange(h.economy.households.reduce((s,r)=>s+r.change,0))+' · See Money → Household budgets</p>':'')+
   h.events.filter(e=>e.move).map(logEntry).join('')+
   (h.completed.length?'<p><b>Completed</b> · '+h.completed.map(label).join(', ')+'</p>':'')+
   (h.jobs&&!h.jobs.workers&&h.arrivals.length?'<p>New households start working and paying taxes next month.</p>':h.jobs?'<p><b>Work</b> · '+h.jobs.local+' local · '+h.jobs.outside+' outside · '+h.jobs.unemployed+' unemployed</p>':'')+
   '<div class="ledger">'+line('Taxes collected',monthlyChange(h.property+h.tax+h.sales))+line('Operating costs',cashText(-h.operations))+
   line('Monthly net',monthlyChange(h.net))+'</div>'+
-  line('Orders and contracts',monthlyChange(h.other-h.projects))+line('Cash change',monthlyChange(h.net+h.other-h.projects))+
+  line('Orders and contracts',monthlyChange(h.other-h.projects))+bankLine(h)+line('Cash change',monthlyChange(cashChange(h)))+
   line('Cash on hand',cashText(h.cash))+
   '<details><summary>Full report and events</summary>'+report(h,false)+'</details>'
 }
@@ -52,13 +52,14 @@ function arrivalPins(h,map){
 }
 function jobBreakdown(j,estimated=false){
  const count=j.workers-j.unemployed
- const temporary=j.construction+(j.slots.find(s=>s.sector==='packing')?.filled??0)
+ const temporary=j.construction+(j.slots.find(s=>s.sector==='cleanup')?.filled??0)+(j.slots.find(s=>s.sector==='packing')?.filled??0)
  const percent=j.workers?Math.round(j.unemployed*100/j.workers)+'%':'—'
  const source=outside=>j.slots.filter(s=>s.outside===outside).map(s=>
-  line(jobNames[s.sector]+'<small>'+s.filled+' of '+s.count+' filled · '+cashText(s.pay*100)+' each</small>',cashText(s.filled*s.pay*100))).join('')
+  line((s.sector==='exchange'?j.workplace:jobNames[s.sector])+'<small>'+s.filled+' of '+s.count+' filled · '+cashText(s.pay*100)+' each</small>',cashText(s.filled*s.pay*100))).join('')
  const bar=(n,kind)=>'<i class="'+kind+'" style="width:'+(j.workers?n*100/j.workers:0)+'%"></i>'
  return '<div class="workforce"><b>'+count+' / '+j.workers+' employed</b><div class="workBar">'+bar(j.local,'local')+bar(j.outside,'outside')+bar(j.unemployed,'idle')+'</div>'+
   '<div class="workKey"><span>'+j.local+' local</span><span>'+j.outside+' outside</span><span>'+j.unemployed+' unemployed ('+percent+')</span></div></div>'+
+  (!estimated&&earnedGoal(game)&&j.outside&&j.spentHere!==undefined?'<p>'+j.betterPay+' of '+j.outside+' commuters beat a local offer after travel. '+j.spentHere+' also shopped here and count toward the goal.</p>':'')+
   (j.turnover?line(estimated?'Assumed shop sales':'Shop sales',cashText(j.turnover)):'')+workWarning(j)+(j.savings?'<p>Locally staffed services '+(estimated?'could save ':'saved ')+cashText(j.savings)+' this month.</p>':'')+
   '<div class="jobList"><h3>Local jobs</h3>'+(source(false)||'<p>No local jobs available.</p>')+
   '<h3>Outside jobs</h3>'+(source(true)||'<p>Connect a highway ramp to reach regional employers.</p>')+'</div>'+
@@ -73,6 +74,7 @@ function openJobs(){
  let pay=current
  const controls='<div class="row"><label for="publicPay">Public pay per position</label><select id="publicPay">'+publicRates.map(n=>'<option value="'+n+'">$'+n+' / mo</option>').join('')+'</select></div><div id="payCost"></div>'
  dialog('Employment',(planning?controls:'')+'<div id="laborReport"></div>'+
+  (game.localPayroll?'<details><summary>Where local jobs come from</summary><p>Service providers hire from household spending. Last month’s housing payments fund home repairs. Upkeep funds town maintenance. All three pay '+cashText(localJobPay*100)+' per job. Each '+cashText(retailJobSales)+' in store sales can support one retail job, subject to space and cash.</p></details>':'')+
   '<details><summary>How hiring works</summary><p>Each household supplies up to two workers starting the month after arrival. One can work full time. They compare take-home pay with a commute penalty of '+(localRules(game.opening)?'$4–$18':'$12')+'. A worker can hold one job.</p>'+
   '<p>Connected parks and service centers each fund one part-time position. Pay above upkeep comes from the services budget. '+(localRules(game.opening)?'Each staffed position saves $2 per current resident in service costs. ':'')+'Construction uses up to 40% of each project contract while building. '+(localRules(game.opening)?'Each $250 in local sales funds one $150 shift, up to ten. Two months above 50% unemployment trigger '+cashText(supportRate(game))+' per unemployed worker in job support next month. New support costs at M6 count against your final surplus.':'Four purchases at a local shop fund one job, up to four.')+'</p>'+(householdRules(game.opening)?'<p>A connected service center lets local providers hire one $100 worker per $150 of expected demand, funded by prior receipts, up to ten. Households get a first chance at work before second jobs. Job support goes to the previous month’s unemployed workers.</p>':'')+'</details>',
   planning?'Apply pay':'Done',planning?()=>{game.publicPay=save.pay=pay;render()}:null,'Cancel')

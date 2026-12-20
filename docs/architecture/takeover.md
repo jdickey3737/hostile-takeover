@@ -1,6 +1,16 @@
 # When does a rival earn a takeover attempt?
 
-**Proposal for playtesting.** Give players a reason to follow specific rivals. A thriving town may attract people from all over the region yet have little influence over any one neighbor. The question for Millbrook is how much of its everyday activity now depends on Elm Heights.
+**Design target for playtesting.** Give players a reason to follow specific rivals. A thriving town may attract people from all over the region yet have little influence over any one neighbor. The question for Millbrook is how much of its everyday activity now depends on Elm Heights.
+
+## Playable 16-month rules
+
+Open **Expand** to recruit, place a bid, defend a town or manage a borough. The [Fairview bid](../../Play.html?scenario=takeover) and [Millbrook defense](../../Play.html?scenario=defense) each replay eight months of legal orders using a separate local save. These scenarios are independent of the ordinary game. The Northgate temporary road challenge below remains a separate action.
+
+- A $300 recruitment campaign lasts up to six months with one connected rival. A trading shop, depot or workshop anchors recruitment. Private employers offer up to twelve visiting jobs here or seven in the other town, subject to actual access, worker eligibility and competing offers. These positions use the regional payroll account, separate from existing shop positions. A worker takes only one shift. The household pays wage tax at home and may prefer shopping near the workplace next month.
+- The current evidence uses outbound moves over three months, the most recent month of tracked store purchases before tax, and paid hours from named recruitment against all paid hours. The denominators include all paid employment but only tracked shopping. The prototype uses 160 and 80 hours for primary and secondary workers. Generic outside jobs earn no named rival credit. Paid work without a campaign gives no named work measure. Investment alerts are separate from bid eligibility.
+- Hold two measures against the same town for three closes. Announce by Month 15 and preserve pressure through the following close. The maximum price is reserved at announcement. Assessment is $300 plus $10 per resident. Employment percentage approximates approval. The existing takeover formula sets the price at settlement. The target receives the purchase price and surplus reserves are released. Breaking pressure releases the full hold. A simultaneous bid with more measures takes priority, with seeded ties.
+- A targeted rival can counterbid. In the response window the defender can spend $150 to encourage five competitive local offers. The owner can set the borough wage tax to 6%, 9% or 12%. The owner receives 20% of collected taxes beginning the following month while control lasts. Independence returns after three weak closes in a row or when the player pays the acquisition price to buy back their town. A fresh streak is needed before another bid.
+- This version supports one borough relationship. Construction, debt and the local budget stay separate. Managing the borough means setting wage tax and maintaining influence. Combined service planning and direct borough construction are future work. Regional victory requires holding a borough at the finish and meeting the ordinary neighborhood goals.
 
 ## Measure each direction separately
 
@@ -22,7 +32,7 @@ For a first paper test, try a challenge when the same rival captures at least **
 
 After the first qualifying close, show the threatened town the rival, the shares and what changed. Millbrook might attract an employer, reduce housing costs, improve local retail or negotiate a shared market. If the pressure breaks, reset the streak. If it holds, open a public challenge with terms, a response window and a chance to defend. Resolve rival claims together. Keep the defending player involved through negotiated local control or shared administration. The exact transfer, compensation, consent, tie rules and any override of an existing agreement are open design decisions.
 
-## What works today
+## Earlier measurement prototype
 
 The [region](land.md) checks routes for purchases and moves. The close report tracks incoming and outgoing checkout totals including tax, with the visitor tax shown separately. Those cash figures have a different purpose from the pre-tax spending share above. The measurement helper has scripted tests. The simulation still needs individual histories, paid time and work locations before it can evaluate a live challenge.
 

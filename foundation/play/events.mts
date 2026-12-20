@@ -1,3 +1,4 @@
+import { retailSites } from './growth.mts'
 import type { Opening } from '../core/round.mts'
 import type { Game } from './game.mts'
 import { develop } from '../core/neighborhood.mts'
@@ -37,11 +38,12 @@ export function responseMenu(g:Game,i:number):ResponseId[]{
   if(!e||e.start!==g.opening.turn)return []
   const d=develop(g.opening.seats[i].neighborhood!,[]),t=g.towns[i]
   const ready=(id:string)=>d.sites.some(s=>s.id===id&&s.connected)
+  const retail=retailSites(d,!!t.tenant,g.opening.households!.filter(h=>h.home.seat===g.opening.seats[i].id).reduce((n,h)=>n+h.size,0)).length>0
   return e.choices.filter(id=>{
-    if(id==='fair'||id==='shuttle')return !!t.tenant&&ready('market')
+    if(id==='fair'||id==='shuttle')return retail
     if(id==='placement')return !!d.regionalAccess
     if(id==='retrain')return ready('services')
-    if(id==='pool'||id==='freight')return !!(t.firm||t.tenant)
+    if(id==='pool'||id==='freight')return !!(t.firm||t.tenant||retail)
     return true
   })
 }

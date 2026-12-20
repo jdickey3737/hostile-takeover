@@ -29,13 +29,14 @@ export function householdBudget(cash:number,people:number,committed:number,share
   const affordable=Math.floor(Math.max(0,cash-15000-committed)/108)
   return Math.min(wanted,affordable)*100
 }
-export function shopCosts(opening:number,sales:number,market:Market){
+export const retailJobSales=25000
+export function shopCosts(opening:number,sales:number,market:Market,extraJobs=0){
   const rent=indexed(7500,market)
   const supplies=indexed(sales*.30,market)
   const remaining=opening-rent-supplies
-  return {rent,supplies,remaining,jobs:Math.max(0,Math.min(10,Math.floor(sales/25000),Math.floor(remaining/15000)))}
+  return {rent,supplies,remaining,jobs:Math.max(0,Math.min(10+extraJobs,Math.floor(sales/retailJobSales),Math.floor(remaining/15000)))}
 }
-export type LaborMarket={trained?:string[];boom?:boolean;contract?:number;lost?:number;firm?:{id:import('./commerce.mts').Firm;seed:number};packing?:boolean;crewPay?:number;provider?:{account:string;jobs:number};account:string;shopJobs:number;outside:Set<string>}
+export type LaborMarket={recruit?:{name:string;limit:number;pay:number};defend?:boolean;depot?:number;crew?:boolean;trained?:string[];boom?:boolean;contract?:number;lost?:number;firm?:{id:import('./commerce.mts').Firm;seed:number};packing?:boolean;crewPay?:number;utilities?:number;repairs?:number;provider?:{account:string;jobs:number;pay?:number};account:string;shopJobs:number;outside:Set<string>}
 export function shopStatement(opening:number,sales:number,market:Market,payroll:number,rebate:number,aid:number,closing:number){
   const {rent,supplies}=shopCosts(opening,sales,market)
   const profit=sales-rent-supplies-payroll
@@ -49,7 +50,7 @@ export function householdStatements(families:Household[],before:Opening,after:Op
     const work=shifts.filter(s=>s.worker===h.account)
     const wages=work.reduce((sum,s)=>sum+s.gross,0)
     const withheld=work.reduce((sum,s)=>sum+s.withheld,0)
-    const outside=work.filter(s=>s.employer==='employers').reduce((sum,s)=>sum+s.gross,0)
+    const outside=work.filter(s=>s.employer==='employers'&&!s.localContract).reduce((sum,s)=>sum+s.gross,0)
     const opening=before.balances[h.account],closing=after.balances[h.account]
     const bill=property(h.home.building)-(credits[h.id]??0)
     const purchase=purchases.find(p=>p.buyer===h.account)

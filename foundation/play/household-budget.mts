@@ -47,3 +47,14 @@ export const providerAccount=(seat:string)=>'provider-'+seat
 export function providerJobs(demand:number,cash:number){
   return Math.min(10,Math.floor(demand/15000),Math.floor(cash/10000))
 }
+
+// Payroll must clear before new checkout receipts. Last month's local housing
+// payments are the most a town can draw from the shared housing account.
+export const localJobPay=195
+export function localPayroll(demand:number,cash:number,rentReceived:number,upkeepReceived:number){
+ const pay=localJobPay
+ const jobs=Math.min(12,Math.floor(Math.min(demand*.95,cash)/(pay*100)))
+ const repairs=Math.min(6,Math.floor(rentReceived*.9/(pay*100)))
+ const utilities=Math.min(5,Math.floor(upkeepReceived*.85/(pay*100)))
+ return {jobs,pay,repairs,utilities}
+}

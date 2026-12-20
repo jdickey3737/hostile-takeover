@@ -41,6 +41,13 @@ export function streetOrder(o:Order,token:string,map:Neighborhood,remaining:numb
 }
 export function streetExposure(map:Neighborhood,cells:number[]){
   const active=new Set(cells)
-  const adjacent=map.buildings.filter(b=>(b.homes||b.id==='market')&&frontage(map,b).some(c=>active.has(c)))
-  return {homes:adjacent.filter(b=>b.homes).map(b=>b.id),shop:adjacent.some(b=>b.id==='market')}
+  const adjacent=map.buildings.filter(b=>(b.homes||['market','bakery','deli'].includes(b.type)||b.id==='market')&&frontage(map,b).some(c=>active.has(c)))
+  return {homes:adjacent.filter(b=>b.homes).map(b=>b.id),shop:adjacent.some(b=>['market','bakery','deli'].includes(b.type)||b.id==='market')}
+}
+
+// Construction still uses the cash price for employment. Only the timing of cash changes.
+export function highwayTerms(o:Order){
+  if(!['connect','ramp-east','ramp-west'].includes(o.id))throw Error('Only highway projects qualify.')
+  const total=Math.round(o.price*1.05),now=Math.floor(total/2)
+  return {upfront:o.price,total,now,next:total-now}
 }

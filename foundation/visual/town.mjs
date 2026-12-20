@@ -257,6 +257,24 @@ function townGeometry(view,dusk){
    for(let j=0;j<4;j++)box(x+.48,y+.5+j*.2,.2,.9,.15,.13,brass)
    continue
   }
+  if(['bakery','deli','clinic','flats'].includes(b.type)){
+   const first=triangles.length,clinic=b.type==='clinic',flats=b.type==='flats',depth=flats?3:2
+   const floors=flats?4:b.improved?2:1
+   const color=clinic?0x4793a1:b.type==='deli'?0x627b48:0xc16840
+   box(x,y,.022,2,depth,.024,stone)
+   for(let j=0;j<floors;j++){
+    facade(x+.15,y+.14,.05+j*.61,1.7,depth-.62,.55,6,j%2?oak:steel)
+    terrace(x+.1,y+.09,.6+j*.61,1.8,depth-.52)
+   }
+   box(x+.13,y+depth-.51,.46,1.74,.3,.09,color)
+   if(clinic){
+    box(x+.92,y+depth-.24,.38,.16,.04,.44,pale)
+    box(x+.78,y+depth-.24,.52,.44,.04,.16,pale)
+   }else if(!flats)for(let j=0;j<5;j++)box(x+.18+j*.34,y+depth-.51,.55,.15,.3,.02,pale)
+   tree(x+.19,y+depth-.16,.18,1)
+   orient(first,x,y,2,depth,b.rotation??0,x,y,b)
+   continue
+  }
   if(b.id==='workshop'){
    const first=triangles.length,studio=view.firm==='studio'
    box(x,y,.022,3,2,.022,0xa4aa9e)

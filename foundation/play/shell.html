@@ -230,6 +230,10 @@ footer{position:relative;margin:0;max-width:none;width:100%;background:#fff;padd
  header .line{gap:4px}
  #status small{font-size:11px}
 }
+.availability{display:flex;align-items:center;gap:8px;min-height:38px;font-size:14px;font-weight:600;color:#35534b;cursor:pointer}
+.availability input{width:18px;height:18px;accent-color:#176c59;margin:0}
+#list .catalog:disabled .model{filter:grayscale(1)}
+#list .catalog:disabled .rowNote{font-weight:600}
 .buildSection{margin:0;min-width:0}
 .buildSection summary{display:flex;align-items:center;gap:10px;border:1px solid #cfdbd5;border-radius:10px;background:white;padding:13px 15px;font-size:16px;min-height:50px}
 .buildSection summary::-webkit-details-marker{display:none}
@@ -514,8 +518,54 @@ details.rules{margin:8px 0;font-size:13px}details.rules summary{cursor:pointer;c
 #parkChoices button:disabled{opacity:.5}
 #parkOffer button{width:100%;text-align:left}
 #parkOffer small{display:block;padding:5px}
+.placing:has(.loanPanel) #plot{max-height:max(205px,calc(94dvh - 423px))}
+.loanPanel{background:#edf3f7;border-radius:9px;padding:10px;font-size:13px;line-height:1.4}
+.loanPanel label{font-weight:700}
+.loanPanel select{display:block;width:100%;margin:5px 0;font-size:14px;padding:8px;color:#153849;background:white;border:1px solid #91acae;border-radius:6px}
+.loanPanel strong{color:#993805}
+#matchGoals{display:none;min-height:0;overflow:auto;background:#f5f9f7;border-right:1px solid #cbdad4;color:#173c36}
+.goalHeading{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:1;background:#f5f9f7;padding:10px 14px;border-bottom:1px solid #d4e2dc}
+.goalHeading h2{margin:0;font-size:19px}
+#allGoals{font-size:12px;min-height:32px;padding:4px 9px;background:transparent}
+.goalStep{padding:13px 14px;border-bottom:1px solid #d4e2dc;font-size:13px;line-height:1.36}
+.goalStep.currentStep{background:#e0f3e9;box-shadow:inset 4px 0 #10755f}
+.goalStep small{font-weight:750;letter-spacing:.045em;font-size:10px;text-transform:uppercase;color:#35665b}
+.goalStep h3{margin:3px 0 7px;font-size:15px;letter-spacing:-.02em}
+.goalStep p{font-size:12px;margin:6px 0 0;color:#435e58}
+.goalStat{display:flex;justify-content:space-between;gap:4px;margin-top:6px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.goalStat .reached{color:#006548}
+.goalMeter{margin-top:4px;border-radius:5px;height:5px;background:#cbddd6;overflow:hidden}
+.goalMeter i{display:block;background:#118666;height:100%}
+.goalOr{font-size:11px;color:#527269;margin:4px 0 -5px}
+@media(min-width:1040px){
+ .matchLayout main{grid-template-columns:clamp(210px,18vw,290px) minmax(0,1fr) clamp(420px,36vw,590px)}
+ .matchLayout #matchGoals{display:block}
+ .matchLayout #progressBar{display:none}
+ .matchLayout #townView:has(#recap:not(:empty)){grid-column:2/-1}
+ .matchLayout #townView:has(#pulse:not([hidden])){display:flex}
+ .matchLayout #pulse{padding:7px 12px}
+ .matchLayout #pulse .pulse{display:grid}
+ .matchLayout #pulse .pulse>div{border-bottom:0;padding:0 5px}
+ .matchLayout #pulse .pulseTitle{margin:0 0 4px}
+ .matchLayout #pulse .trend{height:9px}
+ .matchLayout #pulse .pulse b{font-size:15px}
+ .matchLayout #townView:has(#pulse:not([hidden])) #updates{flex:none;max-height:22%}
+}
+@media(max-width:1039px){.matchLayout #progressLink{white-space:normal;max-width:110px}}
+@media(min-width:1040px) and (max-height:820px){
+ #matchGoals .goalHeading{padding:5px 12px}
+ #matchGoals .goalStep{padding:8px 11px;font-size:12px;line-height:1.3}
+ #matchGoals .goalStep h3{margin:2px 0 4px;font-size:14px}
+ #matchGoals .goalStat,#matchGoals .goalStep p{margin-top:4px}
+ #matchGoals .goalOr{margin:2px 0 -3px}
+}
+/* workspace styles */
 </style>
 <header><strong>HOSTILE TAKEOVER</strong>
+<div id="workspaceNav" role="group" aria-label="Town views" hidden>
+<button data-page="town" data-name="Town">Town</button><button data-page="expand" data-name="Expand">Expand</button><button data-page="finance" data-name="Money">Money</button>
+<button data-page="business" data-name="Business">Business</button><button data-page="residents" data-name="People">People</button>
+</div>
 <div id="departments" role="group" aria-label="Town management">
 <button data-group="City Hall">City Hall</button><button data-group="Business">Business</button><button data-group="Rivals">Rivals</button>
 <button id="jobs">Jobs</button><button id="budget">Budget</button><button id="reports">Reports</button><button id="goals">Goals</button><button id="logButton">Town log</button><button id="moreMenu" aria-haspopup="dialog">More</button>
@@ -524,6 +574,11 @@ details.rules{margin:8px 0;font-size:13px}details.rules summary{cursor:pointer;c
 <div id="numbers" class="metrics"></div><div id="actions"></div><div id="status" aria-live="polite"></div></div>
 <div id="progressBar"></div>
 <main>
+<section id="matchGoals" aria-label="Match goals" hidden>
+<div class="goalHeading"><h2>Goals</h2><button id="allGoals" aria-label="More information about goals">Info ↗</button></div>
+<div class="goalList" id="goalSteps"></div>
+</section>
+<section id="workspace" aria-label="Town management view" hidden></section>
 <section id="townView" aria-label="Elm Heights overview">
 <figure id="stage">
 <nav aria-label="View"><button data-view="town">3D town</button><button data-view="grid">Grid</button><button data-view="activity">Activity</button><button data-view="rivals">Region</button></nav>
@@ -542,8 +597,8 @@ details.rules{margin:8px 0;font-size:13px}details.rules summary{cursor:pointer;c
 </div>
 </section>
 <aside id="planning" aria-label="Build">
-<div class="line"><h2>Build</h2><button id="movePark" hidden>Move park · Free</button></div>
-<div id="work"></div><div id="planned"></div><div id="list"></div>
+<div class="line"><h2>Build</h2><button id="redevelop" hidden>Upgrade or demolish</button><button id="movePark" hidden>Move park · Free</button></div>
+<div id="work"></div><div id="planned"></div><label class="availability"><input id="availableOnly" type="checkbox"> Available now only</label><div id="list"></div>
 </aside>
 </main>
 <footer><p id="save"></p><div id="monthProgress"></div><button id="undo">Undo</button><button class="main" id="commit">Submit Plans</button></footer>

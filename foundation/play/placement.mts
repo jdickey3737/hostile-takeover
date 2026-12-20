@@ -1,3 +1,4 @@
+import { growthType } from './growth.mts'
 import type { Neighborhood,Project } from '../core/neighborhood.mts'
 import { roadCells } from '../core/roads.mts'
 import { scaleLayout } from '../core/scale.mts'
@@ -31,7 +32,7 @@ export function houseType(id:string){
   return houseTypes.find(t=>t.id===id.replace(/[0-9]+$/,''))
 }
 export const orderKey=(token:string)=>token.split('@')[0]
-export function movable(id:string){return !!houseType(id)||['infill','duplex','park','street','services','market','workshop'].includes(id)}
+export function movable(id:string){return !!growthType(id)||!!houseType(id)||['infill','duplex','park','street','services','market','workshop'].includes(id)}
 
 // A saved placement refers to the catalog footprint, never to client-supplied lots or costs.
 export function positionProject(project:Project,cell:number,rotation:number,height=board.height):Project {

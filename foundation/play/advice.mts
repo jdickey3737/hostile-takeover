@@ -1,3 +1,4 @@
+import { retailSites } from './growth.mts'
 import { finalMonth } from './season.mts'
 import type { Game,draft } from './game.mts'
 import type { Barrier } from './founding.mts'
@@ -11,7 +12,7 @@ export function housingOutlook(g:Game,p:ReturnType<typeof draft>){
   const d=p.reserved,t=g.towns[0],month=g.opening.turn
   const opening=t.tenant?month:t.lease??(p.co?month+1:0)
   const finish=Math.min(finalMonth(g),Math.max(opening,...[...p.finished,...p.pending].map(w=>w.due),month))
-  const tenant=opening>0&&opening<=finish
+  const tenant=opening>0&&opening<=finish||retailSites(d,false,g.opening.households!.filter(h=>h.home.seat==='A').reduce((n,h)=>n+h.size,0)).length>0
   const blocked:Barrier[]=[]
   const arrivals=parkGame(g)?settleApplicants(g.opening,g.opening.households!,d,[],tenant,blocked):[]
   const locals=g.opening.households!.filter(h=>h.home.seat==='A')

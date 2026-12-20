@@ -1,0 +1,62 @@
+Game 866895
+Plan | Month | People | Cash less bank debt | Monthly net | Balance for goal | Local jobs | Stable homes | Won | Bank test loan
+Wait | 16 | 44 | -3.69 | -58.12 | -58.12 | 12 | 0/12 | no | 0.00
+Cut tax to 9% | 16 | 44 | -310.59 | -91.12 | -91.12 | 12 | 0/12 | no | 0.00
+Cut tax to 6% | 16 | 44 | -617.49 | -124.12 | -124.12 | 12 | 0/12 | no | 0.00
+Prevent · co-op instead of one home | 16 | 36 | 2802.69 | 175.60 | -149.40 | 12 | 0/13 | no | 0.00
+Trial · $600 sponsor | 16 | 44 | 644.22 | -58.12 | -58.12 | 12 | 0/12 | no | 0.00
+Trial · $1000 black market | 16 | 44 | 1068.19 | -58.12 | -58.12 | 12 | 0/12 | no | 0.00
+Trial · black market and co-op | blocked M8 $17.20.
+Trial · black market and highway | 16 | 45 | 2239.35 | 345.85 | 345.85 | 11 | 8/13 | yes | 0.00
+What if · share shop taxes | 16 | 45 | 1049.63 | 113.13 | 113.13 | 13 | 0/13 | no | 0.00
+What if · bank funds co-op | 16 | 45 | 230.43 | 113.13 | 113.13 | 13 | 0/13 | no | 1017.20
+What if · bank funds highway | 8 | 40 | -268.49 | -81.20 | -81.20 | 12 | 0/9 | no | 834.18
+What if · sponsor and bank fund highway | 16 | 41 | 1000.34 | 202.00 | 202.00 | 10 | 7/11 | yes | 234.18
+What if · sponsor and bank fund co-op | 16 | 45 | 890.43 | 113.13 | 113.13 | 13 | 0/13 | no | 417.20
+Game 375109
+Plan | Month | People | Cash less bank debt | Monthly net | Balance for goal | Local jobs | Stable homes | Won | Bank test loan
+Builder · empty workshop | 11 | 42 | -500.60 | -251.30 | -251.30 | 11 | 0/11 | no | 0.00
+Builder · lease and skip duplexes | 16 | 26 | 4766.74 | 363.52 | 363.52 | 14 | 1/7 | no | 0.00
+Builder · sponsor and mill | 13 | 42 | -402.02 | -131.06 | -131.06 | 17 | 6/11 | no | 0.00
+Builder · black market and mill | 13 | 42 | -420.76 | -131.06 | -131.06 | 17 | 6/11 | no | 0.00
+Game 866895
+Plan | Month | People | Cash less bank debt | Monthly net | Balance for goal | Local jobs | Stable homes | Won | Bank test loan
+Borrower · finance both homes | 16 | 44 | -93.25 | -58.12 | -58.12 | 12 | 0/12 | no | 0.00
+Borrower · wait for M6 co-op | blocked M6 $37.67.
+Borrower · hire immediately | 16 | 40 | 3059.26 | 251.68 | -98.32 | 13 | 0/14 | no | 0.00
+Borrower · hire and build jobs | 16 | 40 | 2122.90 | 584.04 | 584.04 | 26 | 8/14 | yes | 0.00
+Game 42
+Plan | Month | People | Cash less bank debt | Monthly net | Balance for goal | Local jobs | Stable homes | Won | Bank test loan
+Challenger · wait | 16 | 25 | 2013.89 | -1.65 | -1.65 | 6 | 9/9 | no | 0.00
+Challenger · co-op | 16 | 30 | 3024.39 | 272.14 | 272.14 | 12 | 9/11 | yes | 0.00
+Challenger · challenge then 9% | 16 | 25 | -625.85 | -27.30 | -27.30 | 6 | 8/9 | no | 0.00
+Challenger · challenge then 6% | 16 | 30 | -447.75 | 33.50 | 33.50 | 8 | 9/11 | no | 0.00
+Challenger · challenge then 12% | 14 | 17 | -1001.90 | -152.60 | -152.60 | 4 | 6/6 | no | 0.00
+Same plans on seeds 1–16. Blocked plans stop immediately. They are not replaced with a pass.
+Plan | Blocked | Finished | Won | Ended owing bank | 3+ consecutive months below bills without relief
+Wait | 0 | 16 | 0 | 16 | 16
+Cut tax to 9% | 0 | 16 | 0 | 16 | 16
+Cut tax to 6% | 0 | 16 | 0 | 16 | 16
+Prevent · co-op instead of one home | 0 | 16 | 0 | 0 | 0
+Trial · $600 sponsor | 0 | 16 | 0 | 15 | 14
+Trial · $1000 black market | 0 | 16 | 0 | 4 | 4
+Trial · black market and co-op | 16 | 0 | 0 | 0 | 0
+Trial · black market and highway | 0 | 16 | 11 | 1 | 0
+What if · share shop taxes | 0 | 16 | 0 | 9 | 16
+What if · bank funds co-op | 0 | 12 | 0 | 16 | 16
+What if · bank funds highway | 0 | 0 | 0 | 16 | 0
+What if · sponsor and bank fund highway | 0 | 16 | 8 | 5 | 0
+What if · sponsor and bank fund co-op | 0 | 16 | 0 | 14 | 0
+Builder · empty workshop | 0 | 0 | 0 | 16 | 16
+Builder · lease and skip duplexes | 0 | 16 | 0 | 0 | 0
+Builder · sponsor and mill | 0 | 8 | 0 | 16 | 16
+Builder · black market and mill | 0 | 12 | 0 | 16 | 16
+Borrower · finance both homes | 0 | 16 | 0 | 16 | 16
+Borrower · wait for M6 co-op | 8 | 8 | 0 | 4 | 8
+Borrower · hire immediately | 0 | 16 | 0 | 0 | 0
+Borrower · hire and build jobs | 6 | 10 | 10 | 0 | 0
+Challenger · wait | 0 | 16 | 3 | 0 | 0
+Challenger · co-op | 0 | 16 | 14 | 0 | 0
+Challenger · challenge then 9% | 0 | 12 | 0 | 16 | 15
+Challenger · challenge then 6% | 0 | 12 | 0 | 16 | 16
+Challenger · challenge then 12% | 0 | 8 | 0 | 16 | 15

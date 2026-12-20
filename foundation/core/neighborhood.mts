@@ -5,7 +5,7 @@ import type { Road } from './roads.mts'
 // Lots use row-major local indices. A shared street consumes an edge, not a lot.
 export type Street = { kind:'street'; from:number; to:number }
 export type Building = {
-  kind:'building'; rotation?:number; id:string; type:string; lots:number[]; entrance:number
+  kind:'building'; improved?:boolean; rotation?:number; id:string; type:string; lots:number[]; entrance:number
   homes:number; placesPerHome:number; servicePlaces:number; upkeep:number
 }
 export type Ramp = {kind:'ramp'; side:'west'|'east'}

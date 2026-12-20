@@ -26,7 +26,7 @@ function economicReport(h){
  const noWages=households.filter(h=>!h.wages).length
  const drawing=households.filter(h=>h.change<0).length
  const burden=r=>r.wages>r.withheld?Math.round(100*(r.housing+r.bill)/(r.wages-r.withheld))+'%':'No wage income'
- const details=households.map(r=>'<details><summary>'+householdLabel(r.household,game.opening.seed)+' · '+monthlyChange(r.change)+'</summary>'+
+ const details=households.map(r=>'<details><summary>'+homeDescription(r.household)+' · '+monthlyChange(r.change)+'</summary>'+
   (h.economy.pressure?line('Financial pressure',stressed(h.economy.pressure.families[r.household.id].months)?'High':h.economy.pressure.families[r.household.id].months?'First decline':'None')+
     line('Property tax waived',cashText(h.economy.pressure.families[r.household.id].credit)):'')+
   line('Housing incl. tax / take-home pay',burden(r))+
@@ -112,7 +112,7 @@ function openResidents(){
   const change=p?.families[f.id]?.change
   const home=game.payments[f.id]+propertyDue(game,f.home.building)
   const note=change===undefined?'Moved in under pressure':monthlyChange(change)+' savings'
-  return '<div class="residentRow"><b>'+householdLabel(f,game.opening.seed)+'</b><small>'+label(f.home.building)+' · '+cashText(home)+'/mo incl. normal property tax</small><span>'+note+'</span></div>'
+  return '<div class="residentRow"><b>'+homeDescription(f)+'</b><small>'+label(f.home.building)+' · '+cashText(home)+'/mo incl. normal property tax</small><span>'+note+'</span></div>'
  }).join('')
  const moves=(h?.events??[]).filter(e=>e.move)
  const snapshot=households.length?'<div class="marketStats"><div><small>Households here</small><b>'+households.length+'</b></div>'+

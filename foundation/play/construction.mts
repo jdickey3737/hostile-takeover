@@ -3,7 +3,7 @@ import type { Neighborhood, Project } from '../core/neighborhood.mts'
 import type { Offer } from '../core/round.mts'
 
 export type Work = { installment?:number; phase?:number; id:string; started:number; price?:number; due:number; project:Project }
-export type Order = Offer & { phases?:import('./streets.mts').StreetPhase[]; months:number; name:string; detail:string; needs?:string }
+export type Order = Offer & { housingLoan?:import('./housing-loans.mts').HousingLoan; highway?:ReturnType<typeof import('./streets.mts').highwayTerms>; phases?:import('./streets.mts').StreetPhase[]; months:number; name:string; detail:string; needs?:string; locked?:string }
 export function workPlan(map:Neighborhood, month:number, pending:Work[], orders:Order[]){
   const work=structuredClone(pending)
   for(const o of orders){
@@ -15,7 +15,7 @@ export function workPlan(map:Neighborhood, month:number, pending:Work[], orders:
         price:phase.laborBase,installment:phase.payment,project:{kind:'streetPlan',cells:phase.cells}}))
       continue
     }
-    work.push({id:o.id,started:month,price:o.price,due:month+o.months-1,project:o.project})
+    work.push({id:o.id,started:month,price:o.housingLoan?.upfront??o.highway?.upfront??o.price,due:month+o.months-1,project:o.project})
   }
   work.sort((a,b)=>a.due-b.due||a.id.localeCompare(b.id))
   // Reserve every footprint now, including projects not yet ready for use.

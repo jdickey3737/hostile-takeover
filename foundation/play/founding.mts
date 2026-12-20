@@ -50,7 +50,7 @@ export function preparePark(o:Opening,start:number){
     homes:0,placesPerHome:0,upkeep:5000,servicePlaces:12}]
   o.households=o.households!.filter(h=>h.home.seat!=='A')
   // Applicants have their own funded accounts before the first close.
-  for(let i=0;i<16;i++)o.balances['owner-'+i]=150000
+  for(let i=0;i<(o.rules==='central-park-11'?32:16);i++)o.balances['owner-'+i]=150000
   for(const i of applicantSizes(o).keys())o.balances['applicant-'+i]=150000
 }
 
@@ -58,7 +58,7 @@ export function preparePark(o:Opening,start:number){
 // needs regional or local recruitment and service capacity. Never re-admit a family that left.
 export type Barrier={building:string;reason:'services'|'access'|'recruitment'|'size';size:number;room:number}
 export function localRecruitment(o:Opening,d:Development,tenant:boolean){
-  return localRules(o)&&tenant&&['market','services'].every(id=>d.sites.some(s=>s.id===id&&s.connected))
+  return localRules(o)&&tenant&&[['market','bakery','deli'],['services','clinic']].every(types=>d.map.buildings.some(b=>(types.includes(b.type)||types.includes(b.id))&&d.sites.some(s=>s.id===b.id&&s.connected)))
 }
 export function settleApplicants(o:Opening,current:Household[],d:Development,news:string[],tenant=false,blocked:Barrier[]=[]){
   const residents=[...current],locals=residents.filter(h=>h.home.seat==='A')
@@ -100,6 +100,19 @@ export function settleApplicants(o:Opening,current:Household[],d:Development,new
     if(reason){blocked.push({building:b.id,reason,size,room});continue}
     residents.push({id,account:id,size,home:{seat:'A',building:b.id,unit:0}})
     room-=size;added+=size
+  }
+  let admitted=0
+  for(const b of d.map.buildings.filter(b=>b.type==='flats')){
+    for(let unit=0;unit<b.homes&&admitted<2;unit++){
+      if(residents.some(h=>h.home.seat==='A'&&h.home.building===b.id&&h.home.unit===unit))continue
+      const id='owner-'+residents.filter(h=>h.id.startsWith('owner-')).length
+      if(!Object.hasOwn(o.balances,id))break
+      const size=2+(unit%2)
+      const reason=!d.sites.some(s=>s.id===b.id&&s.connected)?'access':!d.regionalAccess&&!tenant?'recruitment':size>room?'services':null
+      if(reason){blocked.push({building:b.id,reason,size,room});break}
+      residents.push({id,account:id,size,home:{seat:'A',building:b.id,unit}})
+      room-=size;added+=size;admitted++
+    }
   }
   if(added)news.push(added+(added===1?' new resident moved in.':' new residents moved into connected homes.')+' Taxes begin next month.')
   return residents.slice(current.length)

@@ -134,7 +134,12 @@ function stageGestures(el,town){
  el.addEventListener('dblclick',e=>{e.preventDefault();resetCamera()})
  el.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'&&e.button>2)return
-  workshopTap=!town&&!points.size&&e.button===0&&e.target.hasAttribute('data-workshop')?{x:e.clientX,y:e.clientY}:null
+  let site=e.target.dataset.propertySite
+  if(town&&newDeals(game)&&!game.finished&&!pause()){
+   const [x,y]=groundAt(e.clientX,e.clientY),col=Math.floor(x+6),row=Math.floor(y+6)
+   if(col>=0&&col<12)site=townData?.buildings.find(b=>b.lots.includes(row*12+col)&&(b.id==='market'&&!game.towns[0].tenant&&!game.towns[0].depot||b.id==='workshop'&&!game.towns[0].firm))?.id
+  }
+  workshopTap=site&&!points.size&&e.button===0?{site,x:e.clientX,y:e.clientY}:null
   points.set(e.pointerId,{x:e.clientX,y:e.clientY})
   el.setPointerCapture(e.pointerId)
   if(points.size===1){
@@ -163,7 +168,7 @@ function stageGestures(el,town){
  })
  const end=e=>{
   if(workshopTap&&e.type==='pointerup'&&Math.hypot(e.clientX-workshopTap.x,e.clientY-workshopTap.y)<6)
-    document.querySelector('#departments [data-group="Business"]').click()
+    openProperty(workshopTap.site)
   workshopTap=null
   points.delete(e.pointerId)
   if(points.size===1){mode=town&&cam.zoom<=1.01?'orbit':'pan'}
