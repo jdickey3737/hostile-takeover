@@ -75,15 +75,15 @@ test('issue 4: a town with homes can afford the Northgate challenge',()=>{
   assert.ok(g.history[3].orders.includes('challenge-C'))
   assert.ok(g.history.flatMap(h=>h.news).some(n=>n.startsWith('Northgate ·')))
 })
-test('issue 6: the revised menu hides what cannot work and names unmet requirements',()=>{
+test('issue 6: the revised menu always offers construction and names unmet requirements',()=>{
   const m3=run(townStart,shop,42,9,50,2)
   assert.ok(!menu(m3).includes('challenge-C'))           // no ramp can be open yet
   assert.match(options(m3).find(o=>o.id==='ramp-west')!.needs!,/access road/)
   const m5=run(townStart,shop,42,9,50,4)
-  assert.ok(!menu(m5).some(id=>id.startsWith('ramp-')))  // would open in month 6 with nothing after it
-  assert.ok(!menu(m5).includes('connect'))
+  assert.ok(menu(m5).includes('ramp-west'))
+  assert.ok(menu(m5).includes('connect'))
   const m6=run(townStart,shop,42,9,50,5)
-  for(const o of options(m6))assert.ok(m6.opening.turn+o.months-1<=6,o.id)
+  for(const o of options(m6).filter(o=>!o.project))assert.ok(m6.opening.turn+o.months-1<=6,o.id)
   // The local rules still list them.
   assert.ok(menu(run(localStart,shop,42,9,50,5)).includes('ramp-west'))
 })

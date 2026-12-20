@@ -17,20 +17,22 @@ export function essentialCost(income=referencePay,market:Market,size:number){
 
 // Prices follow the regional index. Prior earnings inform demand, never the current close's payroll.
 export function planHousehold(income:number,market:Market,size:number,cash:number,monthlyHome:number,
-                              monthsLeft:number,priorNet:number,share:number,credit=0,cutBack=false){
+                              monthsLeft:number,priorNet:number,share:number,credit=0,cutBack=false,salesRate=8,serviceRate=0){
   const ref=referenceBudget(income)
   const scale=market.factor*(.55+.15*size)
-  const essentials=essentialCost(income,market,size)
+  const providerPrice=essentialCost(income,market,size)
+  const essentials=providerPrice+Math.round(providerPrice*serviceRate/100)
   const food=Math.round(ref.food*scale)
   const room=Math.max(0,cash+credit-monthlyHome*monthsLeft-15000)
   const bills=Math.min(essentials,room)
+  const serviceTax=Math.round(bills*serviceRate/(100+serviceRate))
   const grocery=Math.min(food,room-bills)
   const spare=Math.max(0,priorNet+credit-monthlyHome-essentials-food-ref.savings)
   const leisure=cutBack?0:Math.min(Math.round(ref.leisure*scale*share/100),spare)
-  // Checkout is capped in whole dollars before 8% sales tax. Without a sale,
+  // Checkout is capped in whole dollars before destination sales tax. Without a sale,
   // basic groceries come from the same outside suppliers as other necessities.
-  const order=100*Math.floor(Math.min(room-bills,grocery+leisure)/108)
-  return {bills,grocery,order,need:essentials+food}
+  const order=100*Math.floor(Math.min(room-bills,grocery+leisure)/(100+salesRate))
+  return {bills,serviceTax,grocery,order,need:essentials+food}
 }
 type LedgerRow={wages:number;withheld:number;housing:number;bill:number;change:number;unmet?:number}
 export function livingStandards(rows:LedgerRow[],income=referencePay){

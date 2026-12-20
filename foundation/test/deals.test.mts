@@ -75,18 +75,20 @@ test('outside work alone earns nothing toward the goal without a local alternati
  }
 })
 
-test('previewing later projects never unlocks them early',async()=>{
+test('physical projects can start in the first or last month without bypassing build times',async()=>{
  const {options}=await import('../play/game.mts')
  let g=startGame(42,eventStart)
- const catalog=()=>options(g,0,[],true).filter(o=>o.project)
- for(const [id,month] of [['market',2],['services',3],['duplex',3],['workshop',3]] as const){
-  assert.equal(catalog().find(o=>o.id===id)?.locked,'Unlocks in Month '+month)
-  assert.throws(()=>draft(g,[id]))
+ for(const turn of [1,16]){
+  while(g.opening.turn<turn)g=closeMonth(g,[],9)
+  const catalog=options(g,0,[],true).filter(o=>o.project)
+  for(const id of ['market','services','duplex','workshop','flats','bakery','deli','clinic']){
+   assert.ok(catalog.some(o=>o.id===id&&!o.locked),id)
+   assert.equal(draft(g,[id+'@0:0']).chosen[0].id,id)
+  }
+  const next=closeMonth(g,['flats@0:0'],9)
+  assert.equal(next.finished,turn===16)
+  assert.equal(next.towns[0].work.find(w=>w.id==='flats')?.due,turn+2)
+  assert.ok(next.history.at(-1)!.projects>0)
+  assert.equal(next.history.at(-1)!.residents,0)
  }
- g=closeMonth(g,[],9)
- assert.ok(catalog().some(o=>o.id==='market'&&!o.locked))
- assert.ok(!options(g).some(o=>o.id==='workshop'))
- g=closeMonth(g,[],9)
- assert.ok(options(g).some(o=>o.id==='workshop'))
- assert.equal(catalog().find(o=>o.id==='workshop')?.locked,undefined)
 })

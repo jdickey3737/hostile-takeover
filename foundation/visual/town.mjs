@@ -257,6 +257,20 @@ function townGeometry(view,dusk){
    for(let j=0;j<4;j++)box(x+.48,y+.5+j*.2,.2,.9,.15,.13,brass)
    continue
   }
+  if(b.type==='tower'){
+   box(x,y,.03,3,3,.045,stone)
+   facade(x+.14,y+.18,.08,2.72,2.26,.68,10,steel)
+   for(let j=0;j<8;j++){
+    const z=.79+j*.51
+    facade(x+.37,y+.32,z,2.26,1.92,.47,9,j%3===0?steel:pale)
+    terrace(x+.30,y+.24,z+.46,2.40,2.1)
+   }
+   box(x+.7,y+.65,4.89,.72,.65,.25,steel)
+   box(x+1.28,y+2.34,.5,.68,.42,.12,brass)
+   tree(x+.42,y+2.68,.2,1)
+   tree(x+2.58,y+2.68,.22,1)
+   continue
+  }
   if(['bakery','deli','clinic','flats'].includes(b.type)){
    const first=triangles.length,clinic=b.type==='clinic',flats=b.type==='flats',depth=flats?3:2
    const floors=flats?4:b.improved?2:1

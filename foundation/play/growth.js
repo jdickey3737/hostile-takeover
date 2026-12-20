@@ -1,10 +1,11 @@
 function growthTile(b,x,y,w,h,d){
  const clinic=b.type==='clinic'
- const title=clinic?'Services':b.type==='flats'?'Flats':label(b.id)
+ const title=clinic?'Services':b.type==='tower'?'Tower':b.type==='flats'?'Flats':label(b.id)
  const connected=d.sites.find(a=>a.id===b.id)?.connected
  const last=game.history.at(-1)?.shops?.find(s=>s.id===b.id)
- const value=!connected?'No road':b.type==='flats'?'4 homes':clinic?b.servicePlaces+' places':last?last.buyers+' sales':'Needs 8'
- return rect(x+2,y+2,w-4,h-4,clinic?'#44829a':'#bd7851',6)+tag(x+w/2,y+h/2-15,title)+tag(x+w/2,y+h/2+15,value)
+ const value=!connected?'No road':b.type==='tower'?'9 homes':b.type==='flats'?'4 homes':clinic?b.servicePlaces+' places':last?cashText(last.sales):'Needs 8'
+ const hint=last?'<title>'+title+' · Month '+game.history.at(-1).month+' sales before tax · '+cashText(last.sales)+'</title>':''
+ return '<g>'+hint+rect(x+2,y+2,w-4,h-4,clinic?'#44829a':'#bd7851',6)+tag(x+w/2,y+h/2-15,title)+tag(x+w/2,y+h/2+15,value)+'</g>'
 }
 function retailReport({p,h,end,m,built}){
  const stores=p.reserved.map.buildings.filter(satellite)
@@ -17,12 +18,19 @@ function retailReport({p,h,end,m,built}){
  }).join('')
  const sales=(h?.shops??[]).map(row=>{
   const b=built.map.buildings.find(b=>b.id===row.id)
-  return line(row.name+' · '+(b?parcelAddress(b):'Closed')+'<small>'+row.buyers+(row.buyers===1?' purchase · ':' purchases · ')+cashText(row.visitors)+' from visitors</small>',cashText(row.sales))
+  const upkeep=h.maintenance.find(item=>item.id===row.id)?.cost??0
+  const prior=game.history.at(-2)?.shops?.find(item=>item.id===row.id)
+  const change=prior?monthlyChange(row.sales-prior.sales)+' vs M'+(h.month-1):'First month'
+  return '<details class="shopTotals"><summary>'+row.name+' · '+(b?parcelAddress(b):'Closed')+' · '+cashText(row.sales)+' sales'+
+   '<small>'+change+' · '+cashText(row.visitors)+' from visitors</small></summary>'+
+   line('Local sales',cashText(row.sales-row.visitors))+line('Visitor sales',cashText(row.visitors))+
+   line('Households served',row.buyers)+line('Retail tax kept',cashText(row.tax))+line('Building upkeep',cashText(-upkeep))+
+   line('Tax less upkeep',monthlyChange(row.tax-upkeep))+'<small>Excludes shared rent and wage taxes.</small></details>'
  }).join('')
  const shop=h?.economy?.shop
- return pane('Retail across town',sites+(sales?'<h4>Month '+h.month+' sales</h4>'+sales+line('Retail jobs',h.jobs.slots.find(s=>s.sector==='shop')?.filled??0)+line('Combined profit',cashText(shop.profit))+line('Sales tax',cashText(h.sales)):'')+
-  '<p>Shops share a retail budget and compete for each purchase. Variety attracts shoppers. Empty stores still cost upkeep.</p>'+
-  (!end&&m<finalMonth(game)?actionLink('redevelop','Upgrade or demolish'):''))
+ return pane('Retail across town',sites+(sales?'<h4>Month '+h.month+' · Sales before tax</h4>'+sales+line('Retail jobs',h.jobs.slots.find(s=>s.sector==='shop')?.filled??0)+line('Combined profit',cashText(shop.profit))+line('Sales tax',cashText(h.sales)):'')+
+  '<p>Map amounts show last month’s sales before tax. Shops share payroll and supplies, so profit is shown for all shops together.</p>'+
+  (!end?actionLink('redevelop','Upgrade or demolish'):''))
 }
 function openRenewal(){
  const choices=options(game,0,save.orders)

@@ -16,7 +16,7 @@ function controlStatus(end){
   '<b>'+names[n.bidder]+' → '+names[n.target]+'</b>'+line('Maximum price held',cashText(n.reserve))+
   '<p>The bidder needs two measures through this month or the bid fails. The target keeps the purchase price. Unused funds return to the bidder.</p>'+
   (n.target===0?'<p>Defend your town by keeping jobs and spending here.</p>'+action('stayLocal'):'<p>The rival can offer better local jobs. Employment raises the price.</p>'),true)
- if(b){
+ if(b&&(!game.campaign||b.owner!==0)){
   const ours=b.owner===0
   const town=game.opening.seats[b.target]
   const pop=game.opening.households.filter(h=>h.home.seat===town.id).reduce((n,h)=>n+h.size,0)
@@ -31,8 +31,9 @@ function controlStatus(end){
  }
  if(end)return ''
  const available=choices.find(o=>o.id.startsWith('bid-'))
+ if(hiringHost(game))return pane('Regional hiring fair',competitionWarning()+'<p>The host pays for recruiting. Employers compete on wages and travel. Fund local jobs or promote shops in People.</p>'+action('stayLocal'),true)+(available?controlButton(available):'')
  if(available)return pane(queued(available.id)?'Bid planned':'Takeover available','<p>Keep two measures through the decision next month. You can set wage tax and collect 20% of borough taxes if you win.</p>'+controlButton(available)+action('stayLocal'),true)
- if(c||warning)return pane(warning?'Your town is at risk':'Recruiting in '+names[c.target],
+ if(c||warning)return pane(warning?'Your town is at risk':c.sponsor?names[c.target]+' is recruiting':'Recruiting in '+names[c.target],
   (c?'<p>Two-way hiring through Month '+c.until+'. Commuters may shop near work next month. Their wage tax stays at home.</p>':'')+
   (warning?'<p>'+warning.rival+' has held two measures for '+warning.closes+' months.</p>':'')+action('stayLocal'),!!warning)
  return ''
@@ -42,8 +43,10 @@ function rivalPlans(index,end){
  const choices=options(game)
  const c=campaignActive(game)
  const hire=choices.find(o=>o.id==='hire-'+index)
+ const incentive=c?.target===index&&!c.sponsor&&competing(game)?'<p>Raise offers to $390 for this month. Two boosts allowed per six months.</p>'+
+  (controlButton(choices.find(o=>o.id==='wageBoost'))||'<small>Both boosts used. Check back in M'+(game.history.slice(-5).find(h=>h.orders.includes('wageBoost')).month+6)+'.</small>'):''
  const bids=choices.filter(o=>o.id.startsWith('bid-'))
  const bid=bids.slice(1).find(o=>o.id==='bid-'+index)
- const message=c?.target===index?'Hiring through Month '+c.until:c?'':hiringIssue(game,index)
- return (message?'<p>'+message+'</p>':'')+controlButton(hire)+controlButton(bid)
+ const message=hiringHost(game)?'':c?.target===index?'Hiring through Month '+c.until:c?'':hiringIssue(game,index)
+ return (message?'<p>'+message+'</p>':'')+controlButton(hire)+incentive+controlButton(bid)
 }

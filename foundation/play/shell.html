@@ -28,8 +28,10 @@ select{padding:7px}#reports{font-size:13px}details{margin-top:12px}summary{font-
 @media(max-width:800px){main{display:block}header{height:42px;padding:0 11px}header strong{font-size:10px}header button{padding:4px 8px;min-height:30px}figure{height:auto;position:relative;padding:48px 0 44px}canvas{max-height:36dvh}#map{width:min(97%,48dvh)}nav{top:5px}.controls{bottom:5px}nav button,.controls button{padding:6px 9px;font-size:12px;min-height:32px}aside{max-width:570px;margin:auto;padding:12px 13px 0}h1{font-size:23px}.metrics{font-size:17px;margin:6px 0;padding:5px 0}.info{margin:7px 0;padding:9px}h2{margin-top:9px}footer{position:fixed;left:0;right:0;max-width:570px;margin:auto;padding:8px 10px max(8px,env(safe-area-inset-bottom))}aside{padding-bottom:82px}footer button{padding:5px 8px}#status{max-width:98px;font-size:11px}}
 #groups{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:10px 0}
 #groups button{font-size:13px;padding:5px 2px;min-height:39px}
-#policy{padding:10px;background:#e5eee9;border-radius:8px}
-#policy label{font-size:13px}#policy select{background:#fff}
+#policy,#purchasePolicy .line{padding:10px;background:#e5eee9;border-radius:8px}
+#policy label,#purchasePolicy label{font-size:13px}#policy select,#purchasePolicy select{background:#fff;min-width:74px}
+#purchasePolicy .line{margin-top:6px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+#purchasePolicy small{display:block;line-height:1.4}
 #list:empty{display:none}
 #groupNote:empty{display:none}
 #layoutName{border:0;background:transparent;color:#165949;padding:0;min-height:28px;font-size:13px;text-decoration:underline;text-underline-offset:3px}
@@ -606,6 +608,10 @@ details.rules{margin:8px 0;font-size:13px}details.rules summary{cursor:pointer;c
 <div class="line"><h2 id="departmentTitle"></h2><button id="doneManaging">Done</button></div>
 <div id="parkOffer"></div><section id="workshopPanel" aria-live="polite"></section><p id="groupNote"></p><div id="rivalBrief"></div>
 <div id="policy" class="line"><label for="rate"><b>Resident wage tax</b><small><span id="rateNote">Higher rates can push families away.</span></small></label><select id="rate"><option value="6">6%</option><option value="9">9%</option><option value="12">12%</option></select></div>
+<div id="purchasePolicy" hidden>
+<div class="line"><label for="retailRate"><b>Retail sales tax</b><small>Higher prices may send shoppers to rivals.</small></label><select id="retailRate"></select></div>
+<div class="line"><label for="serviceRate"><b>Service tax</b><small>Raises household costs for transport, utilities, health and other essentials.</small></label><select id="serviceRate"></select></div>
+</div>
 <button id="survey" hidden></button><div id="otherPlanned"></div><div id="otherList"></div></dialog>
 <dialog id="modal" aria-labelledby="title"><h2 id="title"></h2><div id="body"></div><div class="top"><button id="back">Back</button><button id="cancelOrder" hidden>Cancel plan</button><button class="main" id="accept">OK</button></div></dialog>
 <script>

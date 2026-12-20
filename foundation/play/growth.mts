@@ -3,6 +3,7 @@ import type { Household } from '../core/housing.mts'
 import { walks } from './preferences.mts'
 
 export const growthTypes={
+ tower:{name:'Apartment tower',price:2900,upkeep:220,service:0},
  flats:{name:'Apartments',price:1450,upkeep:115,service:0},
  bakery:{name:'Bakery',price:425,upkeep:25,service:0},
  deli:{name:'Deli',price:450,upkeep:25,service:0},

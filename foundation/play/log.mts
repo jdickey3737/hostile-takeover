@@ -47,7 +47,7 @@ export function townEvents(before:Game,after:Game,plan:ReturnType<typeof draft>,
     if(old?.home.seat===local.id&&h.home.seat!==local.id)
       events.push({category:'Residents',move:true,text:family+' moved from '+address(old)+' to '+townName(h.home.seat)+'.'+why})
   }
-  if(!events.some(e=>e.category==='Residents')&&row.residents)
+  if(!row.departures&&!events.some(e=>e.category==='Residents')&&row.residents)
     add('Residents','No moves this month. '+row.residents+' residents stayed.')
   for(const w of plan.finished){
     const b=w.project
@@ -64,6 +64,9 @@ export function townEvents(before:Game,after:Game,plan:ReturnType<typeof draft>,
   for(const s of row.news){
     if(s.startsWith('Recovery ·')||s.startsWith('The bank advanced')||s.startsWith('Repaid '))add('Budget',s)
     if(/^(Grocer tax rebate|Local hiring subsidy|Opening grant|One-year tax rebate|Museum exhibits|Evening concerts)/.test(s))add('Business',s)
+    if(s.startsWith('Housing ·'))events.push({category:'Residents',move:true,text:s})
+    if(s.startsWith('Growth ·'))add('Construction',s)
+    if(s.startsWith('Employer ·')||s.startsWith('Transit ·'))add('Business',s)
     if(s.startsWith('Workshop ·'))add('Business',s)
     if(s.startsWith('South strip ·')||s.startsWith('Upgrade ·')||s.startsWith('Redevelopment ·'))add('Construction',s)
     if(s.startsWith('Property tax relief'))add('Budget',s)
@@ -91,7 +94,8 @@ export function townEvents(before:Game,after:Game,plan:ReturnType<typeof draft>,
   if(town.tax!==before.towns[0].tax)add('Budget','Wage tax changed from '+before.towns[0].tax+'% to '+town.tax+'%.')
   for(const o of plan.chosen)if(o.id!=='sponsor'&&o.id!=='illicit'&&o.id!=='packing'&&o.id!=='relief')add('Budget',o.name+' · '+cash(o.price)+(o.challenge?' set aside for the challenge.':' paid.')+(o.liability?' Another '+cash(o.liability)+' held for the contract.':''))
   if(report.reservations.released)add('Budget',cash(report.reservations.released)+' released from contract holds.')
-  add('Budget','Collected '+cash(row.property)+' property tax, '+cash(row.tax)+' wage tax and '+cash(row.sales)+' sales tax.')
+  if(row.rentIncome)add('Budget','Shops paid the town '+cash(row.rentIncome)+' from their rent.')
+  add('Budget','Collected '+cash(row.property)+' property tax, '+cash(row.tax)+' wage tax and '+cash(row.sales)+' retail tax'+(row.serviceTax?' and '+cash(row.serviceTax)+' service tax':'')+'.')
   add('Budget','Paid '+cash(plan.base)+' for services and utilities and '+cash(plan.live.upkeep)+' for building upkeep.')
   add('Budget','Closed with '+cash(row.cash)+' cash and '+cash(report.closing.held)+' held for contracts.')
   return events

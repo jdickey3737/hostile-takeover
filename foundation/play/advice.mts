@@ -26,7 +26,7 @@ export function housingOutlook(g:Game,p:ReturnType<typeof draft>){
   // Revised rules count a home as full once a family lives there. Spare beds are not openings.
   const open=d.map.buildings.reduce((n,b)=>n+(b.homes-occupied.filter(h=>h.home.building===b.id).length)*
     (houseType(b.type)?.household??b.placesPerHome),0)
-  return {people,incoming,waiting,service,finish,tenant,room:d.servicePlaces-people-incoming,
+  return {layout:d,people,incoming,waiting,service,finish,tenant,room:d.servicePlaces-people-incoming,
     local:localRules(g.opening),capacity:Math.min(revised(g.opening)?people+incoming+open:d.housingPlaces,d.servicePlaces)}
 }
 
@@ -37,4 +37,16 @@ export function homePlaces(g:Game,d:Development){
     const living=here.filter(h=>h.home.building===b.id)
     return n+living.reduce((sum,h)=>sum+h.size,0)+(b.homes-living.length)*(houseType(b.type)?.household??b.placesPerHome)
   },0)
+}
+
+// Explain the missing half of local recruitment, independently of unemployment.
+export function recruitmentHint(g:Game,d:Development,building:string){
+  const t=g.towns[0]
+  const count=g.opening.households!.filter(h=>h.home.seat==='A').reduce((n,h)=>n+h.size,0)
+  const shop=retailSites(d,!!t.tenant,count).length>0
+  const service=building.startsWith('tower')||building.startsWith('flats')||d.map.buildings.some(b=>(b.id==='services'||b.type==='clinic')&&d.sites.some(s=>s.id===b.id&&s.connected))
+  if(d.regionalAccess||shop&&service)return 'Check the next move-in report.'
+  const missing=[...(!shop?['an open shop (bakery or deli)']:[]),...(!service?['a connected service center or branch']:[])]
+  return (!shop&&t.depot?'The parcel depot provides jobs but no shopping. ':'')+
+    'Open a highway ramp or provide '+missing.join(' and ')+'. An access road alone does not open the highway.'
 }

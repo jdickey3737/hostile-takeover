@@ -31,9 +31,9 @@ function economicReport(h){
     line('Property tax waived',cashText(h.economy.pressure.families[r.household.id].credit)):'')+
   line('Housing incl. tax / take-home pay',burden(r))+
   ledger([['Starting savings',r.opening],['Local wages',r.wages-r.outside],['Outside wages',r.outside],
-    ['Wage tax',-r.withheld],...(r.bills!==undefined?[['Job support',r.benefit],['Other bills incl. basic provisions',-r.bills]]:[]),['Housing payment',-r.housing],['Property tax',-r.bill],['Shopping incl. tax',-r.spending],['Ending savings',r.closing]])+(r.unmet?line('Unmet essentials',cashText(r.unmet)):'')+'</details>').join('')
+    ['Wage tax',-r.withheld],...(r.bills!==undefined?[['Job support',r.benefit],['Other bills incl. basic provisions',-r.bills+(r.serviceTax??0)],['Service tax',-(r.serviceTax??0)]]:[]),['Housing payment',-r.housing],['Property tax',-r.bill],['Shopping incl. tax',-r.spending],['Ending savings',r.closing]])+(r.unmet?line('Unmet essentials',cashText(r.unmet)):'')+'</details>').join('')
  return marketOverview(market,h.jobs)+referencePanel(h.economy.standards)+pressureNote(h)+'<h3>Household finances</h3>'+
-  (households.length?ledger([['Take-home pay',income],...(h.economy.standards?[['Job support',sum('benefit')],['Other bills incl. basic provisions',-sum('bills')]]:[]),['Housing payments',-sum('housing')],['Property tax',-sum('bill')],['Shopping in town',sum('away')-spending],
+  (households.length?ledger([['Take-home pay',income],...(h.economy.standards?[['Job support',sum('benefit')],['Other bills incl. basic provisions',-sum('bills')+sum('serviceTax')],['Service tax',-sum('serviceTax')]]:[]),['Housing payments',-sum('housing')],['Property tax',-sum('bill')],['Shopping in town',sum('away')-spending],
    ['Shopping elsewhere',-sum('away')],['Change in savings',sum('change')]])+
    line('Households drawing on savings',drawing+' / '+households.length)+
    line('Households without wages',noWages+' / '+households.length)+

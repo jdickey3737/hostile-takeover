@@ -13,23 +13,19 @@ function actionLink(key,text){
 function financeView(ctx,f){
  const {h,estimate:e,m,end}=ctx
  const {plan:p,schedule,debt,cash,free,gap,credit,repayment,advance,fee,projectedDebt,outstanding,loans}=f
- const period=(e.estimated?'Estimate':'Actual')+' · Month '+e.month
+
  const closed=game.finished,failed=!!game.shortfall
  const bank=failed?'<p>Month '+m+' needed '+cashText(gap)+' beyond cash. The bank could cover up to '+cashText(credit)+'.</p>':
   gap>credit?'<p>Find '+cashText(gap-credit)+' more before the bank can cover the rest. Review recovery options or lower public pay.</p>':
   advance?'<p>The bank will automatically cover '+cashText(advance)+' when you end the month. The fee is '+cashText(fee)+'.</p>':''
- const expenses=p?(p.rescueCash?line('Recovery money',monthlyChange(p.rescueCash)):'')+line('Bills before savings',cashText(-p.bills))+line('Plans and down payments',cashText(p.installment-p.cost))+
-  line('Payments due',cashText(-p.installment))+line('Money set aside',cashText(-p.held-p.reserve))+
-  line('Left before taxes arrive',cashText(free)):''
- const next=p?.highwayNext??0
  const bankInfo=line('Bank debt now',cashText(debt))+(closed?'':line('Maximum bill coverage',cashText(credit))+
   (gap>credit?line('Still needed',cashText(gap-credit)):line('Automatic advance this month',cashText(advance))+
    (fee?line('One-time fee · 10%',cashText(fee)):'')+(repayment?line('Automatic repayment',cashText(-repayment)):'')+
    line('Debt after this plan',cashText(projectedDebt))))+
   '<p>No application needed. When you end a month short on bills, the bank covers the gap up to the limit and adds a 10% fee. It takes spare cash before taxes arrive in later months.</p>'+
-  '<p>This money can’t fund new construction.</p>'
+  (game.campaign?'<p>Project credit uses last month’s property tax, 75% of wage tax and 50% of retail tax. It shares the bank limit. Each advance costs 10%. Early loan payoffs require cash.</p>':'<p>This money can’t fund new construction.</p>')
  const housingInfo=end?'':m+housingTerms[0]<=finalMonth(game)?
-  '<p>Choose a home in Living Space, then pick a loan under “Pay for construction” on the map. Pay 10% down.</p>'+actionLink('homes','Choose a home'):
+  '<p>Choose a home in Living Space, then pick a loan under “Pay for construction” on the map. Pay '+(game.balance?.down??10)+'% down.</p>'+actionLink('homes','Choose a home'):
   '<p>New housing loans need at least '+housingTerms[0]+' repayment months. The last start was Month '+(finalMonth(game)-housingTerms[0])+'.</p>'
  const scheduleBody=schedule.length?
   '<table><thead><tr><th>Month</th><th>Homes</th><th>Street</th><th>Highway</th><th>Total</th></tr></thead><tbody>'+
@@ -37,30 +33,65 @@ function financeView(ctx,f){
   '</tbody></table>'+line('Total still due',cashText(outstanding))+
   '<p>'+(closed?'Amounts outstanding when play ended.':'Includes this month’s installments and draft commitments. Down payments are in orders.')+'</p>':
   '<p>No scheduled repayments.</p>'
- const contracts=loans.map(l=>'<details><summary>'+l.name+' · '+(l.address??('Month '+l.start))+' · '+cashText(housingBalance([l],m-1))+' left</summary>'+
-  line('Original loan',cashText(l.principal))+line('Fixed fee',cashText(l.fee))+l.payments.map((n,i)=>line('Month '+(l.start+i+1)+(l.start+i+1<m?' · paid':''),cashText(n))).join('')+'</details>').join('')
- const cashFlow=h?line('Income minus bills',monthlyChange(h.net))+line('Projects and loan payments',cashText(-h.projects))+line('Other payments',monthlyChange(h.other))+bankLine(h)+
+ const contracts=loans.map((l,i)=>'<details class="moneyDetail" id="loanDetail'+i+'"><summary>'+l.name+' · '+(l.address??('Month '+l.start))+' · '+cashText(housingBalance([l],m-1))+' left</summary>'+
+  (l.quote?'<p>Early payoff planned for this month.</p>':line('Original loan',cashText(l.principal))+line('Fixed fee',cashText(l.fee))+line('Early payoff rate',(l.penalty??0)+'%'))+l.payments.map((n,i)=>line('Month '+(l.start+i+1)+(l.start+i+1<m?' · paid':''),cashText(n))).join('')+payoffButton(l,i,m,end)+'</details>').join('')
+ const cashFlow=h?line('Income minus bills',monthlyChange(h.net))+(h.installments?line('Loan and road payments',cashText(-h.installments)):'')+line('New orders',cashText((h.installments??0)-h.projects))+line('Other payments',monthlyChange(h.other))+bankLine(h)+
   line('Change in cash',monthlyChange(cashChange(h)))+line('Closing balance',cashText(h.cash)):'<p>Actual cash flow appears after Month 1.</p>'
  const outlook=p&&!end&&schedule.length?debtOutlook(game,p,save.tax):null
  const netAfter=e.net-(p?.installment??0)
- const short=failed?'Game ended · '+cashText(game.shortfall)+' short':gap>credit?'Over the bank limit':gap?'Bills covered by bank':'Cash available'
- return '<div class="sheetGrid"><div>'+
-  recoveryPanel(ctx)+pane(short,line(closed?'Closing cash':'Cash on hand',cashText(cash))+expenses+bank+(p?'<details><summary>Bill details · Month '+m+'</summary>'+
-  line('Services and utilities',cashText(p.base-jobSupport(game)))+line('Job support',cashText(jobSupport(game)))+
+ const jump=(id,name)=>'<button class="moneyLink" data-money="'+id+'">'+name+' ↗</button>'
+ const row=(name,value,id)=>line(id?jump(id,name):name,cashText(value))
+ const drawer=(id,title,body)=>'<details class="moneyDetail" id="'+id+'"><summary>'+title+'</summary>'+body+'</details>'
+ const period=game.finished?'At close':save.orders.length?'Including planned commitments':'At start of month'
+ const owed=debt+outstanding
+ const billDetails=p?line('Services and utilities',cashText(p.base-jobSupport(game)-p.growthBill))+
+  (p.growthBill?line('Regional costs',cashText(p.growthBill))+'<small>$16 per resident above 32 and $75 per parcel beyond two. Based on the start of the month.</small>':'')+
+  (p.service.saved?'<small>Includes '+cashText(p.service.saved)+' saved on '+p.service.covered+' service places.</small>':'')+
+  (p.sharedSaving?line('Shared services saved',cashText(p.sharedSaving)):'')+line('Job support',cashText(jobSupport(game)))+
   p.live.map.buildings.filter(b=>b.upkeep).map(b=>line(label(b.id)+' · '+footprint(b).range,cashText(b.upkeep))).join('')+
-  p.chosen.map(o=>line(o.name,cashText(o.price))).join('')+'</details>':''),failed||gap>credit)+
-  pane('Automatic bank advance · bills only',bankInfo,gap>credit)+
-  pane('Income and bills · '+period,line('Property tax',cashText(e.property))+line('Wage tax kept',cashText(e.tax))+(e.partnerPayment?line('Already paid to Millbrook',cashText(e.partnerPayment)):'')+line('Sales tax',cashText(e.sales??0))+(e.boroughIncome?line('Borough tax share',monthlyChange(e.boroughIncome)):'')+
-  line('Services and utilities',cashText(-e.services))+line('Building upkeep',cashText(e.services-e.operations))+line('Income minus bills',monthlyChange(e.net))+
-  (!end&&p.installment?line('After loan payments',monthlyChange(netAfter)):'')+
-  (!end&&h&&netAfter<0?'<p>You’re spending more than you earn. Check empty buildings and wages.</p>':'')+
-  actionLink('ledger','Income and bills by month'),!!h&&(end?e.net<0:netAfter<0))+
-  pane(h?'Where the money went · Month '+h.month:'Cash flow',cashFlow+(h?actionLink('reports','Monthly reports'):''))+'</div><div>'+
-  cashChoices(ctx)+pane('Loans and payment schedule',(outlook?paymentWarning(outlook):'')+housingInfo+'<div class="paymentTable">'+scheduleBody+'</div>'+contracts+
-  (p?.highwayDue?line('Highway balance due now',cashText(p.highwayDue)):'')+(next?line('Highway due next month',cashText(next)):'')+
-  (p?.pending??[]).filter(w=>w.installment).map(w=>line('Street phase '+w.phase+' · Month '+w.due,cashText(w.installment))).join(''),!!p?.installment&&gap>0)+
-
-  pane('More details',actionLink('economy','Household budgets')+actionLink('jobs','Jobs and wages')+(!end&&m>=3?actionLink('City Hall','Taxes and services'):''))+'</div></div>'
+  line('Bills before staffing savings',cashText(p.bills))+
+  p.chosen.map(o=>line(o.name,cashText(o.price))).join('')+
+  line('Plans and down payments',cashText(p.cost-p.installment))+
+  line('Contract holds',cashText(p.held+p.reserve)):''
+ const detailPayments=loans.map((l,i)=>{
+  const amount=housingPayment([l],m)
+  return amount?row(l.name+' · '+(l.address??'M'+l.start)+(l.quote?' · early payoff':' · payment '+(m-l.start)+' of '+l.term),-amount,'loanDetail'+i):''
+ }).join('')+(p?.streetDue?row('Street installment',-p.streetDue,'scheduleDetail'):'')+
+  (p?.highwayDue?row('Highway installment',-p.highwayDue,'scheduleDetail'):'')
+ const available=p?(p.rescueCash?row('Recovery money',p.rescueCash):'')+
+  row('Bills reserved',-p.bills,'billDetail')+
+  (p.cost>p.installment?row('Plans and down payments',p.installment-p.cost,'billDetail'):'')+
+  (p.reserve+p.held?row('Contract holds',-p.reserve-p.held,'billDetail'):'')+
+  detailPayments+'<div class="moneyTotal">'+row(free<0?'Short before taxes':'Cash after bills',free)+'</div>'+
+  (p.funding?row('Additional project credit',p.funding,'bankDetail')+row('Spending room including credit',Math.max(0,p.spendable)):'')+
+  (repayment?row('Bank takes unused cash',-repayment,'bankDetail'):'')+bank:''
+ const amounts=schedule.reduce((s,r)=>({housing:s.housing+r.housing,roads:s.roads+r.street+r.highway}),{housing:0,roads:0})
+ const position='<small>'+period+' · cash and debt only</small>'+row('Cash on hand',cash)+
+  row('Bank debt',-debt,'bankDetail')+
+  row('Housing payments left',-amounts.housing,'scheduleDetail')+
+  (amounts.roads?row('Road payments left',-amounts.roads,'scheduleDetail'):'')+
+  '<div class="moneyTotal">'+row('Cash less all debt',cash-owed)+'</div>'+
+  '<small>Includes future installments and fees. Only payments due now reduce this month’s spending money.</small>'
+ const earnings=row('Property tax',e.property,'taxDetail')+row('Wage tax kept',e.tax,'taxDetail')+
+  row('Retail tax',e.sales??0,'taxDetail')+(game.taxes?row('Service tax',e.serviceTax??0,'taxDetail'):'')+(e.rentIncome?row('Shop rent',e.rentIncome,'taxDetail'):'')+
+  (e.boroughIncome?row('Borough tax share',e.boroughIncome):'')+
+  row('Services and upkeep',-e.operations,p?'billDetail':null)+
+  row('Income minus bills',e.net)+(!end&&p.installment?row('Payments due',-p.installment,'scheduleDetail'):'')+
+  (!end?'<div class="moneyTotal">'+row('After scheduled payments',netAfter)+'</div><small>Before new purchases, bank activity and one-time events.</small>':'')+
+  actionLink('ledger','Monthly history')
+ const breakdown=drawer('scheduleDetail','Repayment schedule','<div class="paymentTable">'+scheduleBody+'</div>'+
+   (outlook?paymentWarning(outlook):'')+housingInfo)+contracts+
+  drawer('bankDetail','Bank borrowing and repayment',bankInfo)+
+  (p?drawer('billDetail','Bills and planned purchases',billDetails):'')+
+  drawer('taxDetail','Taxes and shop rent',(game.taxes&&!end?'<p>Wages '+save.tax+'% · Retail '+salesRate(game)+'% · Services '+serviceRate(game)+'%</p><p>'+propertyNote(game)+'</p>':'')+monthlyLedger(e)+(game.balance?'<p>Town rent is '+game.balance.rent+'% of sales up to the rent already paid by shops.</p>':'')+
+    actionLink('business','Business sales')+actionLink('jobs','Wages')+(!end&&m>=3?actionLink('City Hall','Tax settings'):''))+
+  drawer('cashDetail',h?'Cash changes · M'+h.month:'Cash changes',cashFlow+(h?actionLink('reports','Monthly reports'):''))+
+  actionLink('economy','Household budgets')+(game.balance?actionLink('admin','Admin'):'')
+ return '<div class="sheetGrid"><div>'+pane('Balance sheet',position)+
+  (p?pane((failed?'Unpaid bills':'Spending money')+' · M'+m,row('Starting cash',cash)+available,!!gap||failed):'')+
+  recoveryPanel(ctx)+cashChoices(ctx)+'</div><div>'+
+  pane('Monthly income and expenses · '+(e.estimated?'M'+e.month+' estimate':'M'+e.month+' actual'),earnings,(end?e.net:netAfter)<0)+
+  pane('Details',breakdown)+'</div></div>'
 }
 function propertyStatus(ctx,id){
  const {p,built,t,m,end,h}=ctx
@@ -92,7 +123,7 @@ function businessView(ctx,properties){
   if(!info){
    const project=opts.find(o=>o.id===(index?'workshop':'market'))
    return pane(title,'<p>No property built.</p><p>'+(index?'Lease a connected workshop to a mill or design studio for local jobs.':'Build Vacant Business Space beside a street first. A grocer bid won’t build it for you.')+'</p>'+
-    (project?actionLink('build-'+project.id,'Build · '+cashText(project.price)):!end&&m<(index?3:2)?'<small>Available in Month '+(index?3:2)+'</small>':''))
+    (project?actionLink('build-'+project.id,'Build · '+cashText(project.price)):''))
   }
   const {site,workshop,existing,status,connected,tenant,finish,offer,ready}=info
   let details=line('Status',status)+line(existing?'Monthly upkeep':'Upkeep when open',cashText(site.upkeep))
@@ -123,9 +154,10 @@ function businessView(ctx,properties){
    if(!h?.shops?.some(row=>row.id!=='market'))details+=staffing('shop')
    if(s&&!h.shops?.some(row=>row.id!=='market'))details+='<h4>Month '+h.month+' · Actual</h4>'+line('Local sales',cashText(s.sales-e.visitingSales))+line('Visitor sales',cashText(e.visitingSales))+
     line('Shop profit',monthlyChange(s.profit))+line('Town sales tax',cashText(h.sales))+
+    line('Tax less upkeep',monthlyChange(h.sales-(h.maintenance.find(b=>b.id==='market')?.cost??0)))+
     (e.shortStock?'<p>Missed '+e.shortStock+' orders due to limited stock.</p>':'')+actionLink('economy','Sales and expenses')
    else if(!s)details+='<p>Sales appear after the first trading month.</p>'
-   if(t.sharedShop)details+='<p>The co-op keeps half the sales tax. Your town gets 4%.</p>'
+   if(t.sharedShop)details+='<p>The co-op keeps half the sales tax. Your town gets '+(salesRate(game)/2)+'% of sales.</p>'
    if(t.deal)details+=line('Incentive',packages[t.deal].name)
    if(!end)details+='<p>'+(ctx.built.regionalAccess?'Regional visitors can shop here.':'A ramp can bring shoppers in or send them elsewhere.')+'</p>'
   }
@@ -133,7 +165,7 @@ function businessView(ctx,properties){
  }
  const opportunities=opts.filter(o=>['dispatch','office','packing'].includes(o.id))
  const contracts=['office','provider','repairs','utilities','contract','packing','cleanup'].filter(k=>slot(k)).map(k=>line(jobNames[k],slot(k).filled+' / '+slot(k).count+' jobs')).join('')
- return '<div class="sheetGrid"><div>'+demandCard()+propertyCard(properties[0],0)+retailReport(ctx)+propertyCard(properties[1],1)+'</div><div>'+flowPanel(h)+
+ return '<div class="sheetGrid"><div>'+(game.campaign?employerBoard(end):'')+demandCard()+propertyCard(properties[0],0)+retailReport(ctx)+propertyCard(properties[1],1)+'</div><div>'+flowPanel(h)+
   (!end?actionLink('regularRoad',queued('street')?'Edit regular road':'Plan regular road'):'')+pane('Other local jobs',contracts||'<p>No other business positions this month.</p>')+
   pane('Opportunities',opportunities.map(o=>'<p><b>'+o.name+'</b><br>'+o.detail+'</p>').join('')+
    (!end&&m>=3?review('Manage business offers'):'')+(!opportunities.length?'<p>Available contracts depend on connected services and trading businesses.</p>':'')+
@@ -164,7 +196,7 @@ function flowPanel(h){
   line('Stayed / left',f.stayed+' / '+f.left)+line('Arrivals',f.incoming+' · '+f.rivals+' from rivals')+
   line('Spent here / away',cashText(f.local)+' / '+cashText(f.away))+line('Visitor sales',cashText(f.visiting))+
   line('Work here / away',f.localJobs+' / '+f.outsideJobs)+
-  '<small>Shop sales before tax. We can’t yet track workers coming in.</small>')
+  (h.regional?line('Workers recruited from rivals',h.competition.filter(p=>p.rival===names[0]).reduce((sum,p)=>sum+(p.hires??0),0))+'<small>Includes recorded cross-town hiring. Sales before tax.</small>':'<small>Shop sales before tax. We can’t yet track workers coming in.</small>'))
 }
 function residentsView(ctx,r){
  const {h,end,built}=ctx
@@ -175,12 +207,19 @@ function residentsView(ctx,r){
    (value===null?'':meter(value))+'<small>'+detail+'</small></div>'
  }
  const stats=h?.economy.standards,j=h?.jobs
- const health=indicator('Quality of life · estimate',r.quality,h?.blackMarket?'Black market · 15 points lost to lower trust.':r.quality===null?'Needs a full month of household data.':'Based on six measured conditions. See all 15 below.')+
+ const openings=j?.slots.filter(s=>!s.outside).reduce((n,s)=>n+s.count-s.filled,0)??0
+ const recruitment=h?.blocked.some(a=>a.reason==='recruitment')
+ const health=indicator('Quality of life · estimate',r.quality,h?.regional?'All 15 conditions before moves in M'+h.month+'.':h?.blackMarket?'Black market · 15 points lost to lower trust.':r.quality===null?'Needs a full month of household data.':'Based on six measured conditions. See all 15 below.')+
   indicator('Families covering bills',r.stability,stats?.count?stats.stable+' of '+stats.count+' households covered essentials without using savings.':'No completed household budgets yet.')+
   indicator('Employment',r.employmentRate,j?.workers?(j.workers-j.unemployed)+' of '+j.workers+' workers employed.':'No workers reported yet.',.85,.6)+
+  (j?line('Unfilled local positions · M'+h.month,openings)+actionLink('jobs','Job details'):'')+
   indicator('Room for more residents',r.capacity?Math.max(0,1-r.people/r.capacity):null,r.capacity?r.people+' of '+r.capacity+' places used.':'Connect the park to a street.',.25,.1)+
-  '<details><summary>All 15 living conditions</summary><p>The estimate averages the six percentages. Other factors don’t count yet.</p>'+
-  r.factors.map(([name,value,note])=>line(name,typeof value==='number'?Math.round(100*value)+'%':value??'Unmeasured')+(note?'<small>'+note+'</small>':'')).join('')+'</details>'
+  '<details><summary>All 15 living conditions</summary><p>'+(h?.regional?'These estimates count equally in the town average. Families give different weight to each one when comparing homes.':'The estimate averages the six percentages. Other factors don’t count yet.')+'</p>'+
+  r.factors.map(([name,value,note],i)=>{
+   const prev=game.history.at(-2)?.regional?.conditions.values[i]
+   const delta=typeof value==='number'&&prev!==undefined?Math.round(100*value)-Math.round(100*prev):0
+   return line(name,typeof value==='number'?Math.round(100*value)+'%'+(delta?' ('+(delta>0?'+':'')+delta+' pts)':''):value??'Unmeasured')+(note?'<small>'+note+'</small>':'')
+  }).join('')+'</details>'
  const bands=['Under 18','18–34','35–54','55–64','65 and older']
  const demographicsBody=r.people?line('Residents',r.people)+line('Households',r.count)+'<h4>Age groups · estimated</h4>'+
   r.ages.map((n,i)=>line(bands[i],n)+meter(n/r.people)).join('')+
@@ -193,11 +232,11 @@ function residentsView(ctx,r){
  const homes=built.map.buildings.filter(b=>b.homes).map(b=>{
   const filled=game.opening.households.filter(f=>f.home.seat==='A'&&f.home.building===b.id).length
   const blocked=h?.blocked.find(a=>a.building===b.id)
-  const reason=!built.sites.find(s=>s.id===b.id)?.connected?'Needs street access':blocked?.reason==='services'?'Needs '+blocked.size+' service places · '+blocked.room+' free':blocked?.reason==='recruitment'?'Needs a ramp or a shop and services':blocked?.reason==='size'?'Household too large':'Empty · Check demand and services'
+  const reason=!built.sites.find(s=>s.id===b.id)?.connected?'Needs street access':blocked?.reason==='services'?'Needs '+blocked.size+' service places · '+blocked.room+' free':blocked?.reason==='recruitment'?recruitmentHint(game,built,b.id):blocked?.reason==='size'?'Household too large':'Empty · Check demand and services'
   return line(footprint(b).range+' · '+label(b.id),filled+' / '+b.homes)+(filled<b.homes?'<small>'+reason+'</small>':'')
  }).join('')
  return '<div class="sheetGrid"><div>'+pane('How residents are doing',health+actionLink('households','Household details'),residentWarning(r))+
- pane('Homes in use',homes||'<p>No completed homes.</p>')+'</div><div>'+flowPanel(h)+pane('Ask residents',survey)+pane('Who lives here',demographicsBody)+'</div></div>'
+ pane('Homes in use',(homes||'<p>No completed homes.</p>')+(recruitment?'<p>Open jobs are not required for move-in.</p>'+(!end?actionLink('business','Check shops')+actionLink('roads','Check highway access'):''):''),recruitment)+'</div><div>'+programPanel(end)+flowPanel(h)+pane('Ask residents',survey)+pane('Who lives here',demographicsBody)+'</div></div>'
 }
 function residentWarning(r){
  return r.count>0&&(r.capacity-r.people<1||r.stability!==null&&r.stability<.5||r.employmentRate!==null&&r.employmentRate<.6||r.quality!==null&&r.quality<.5)
@@ -209,8 +248,8 @@ function renderWorkspace(ctx){
  const {p,h,m,end,estimate}=ctx
  const f=financeOverview(game,save.orders),r=residentOverview(game)
  const sites=['market','workshop'].map(id=>propertyStatus(ctx,id))
- const alerts={expand:!!game.rivalry?.notice||h?.competition?.some(v=>v.origin===names[0]&&v.held>0||v.rival===names[0]&&v.closes>=3&&!game.rivalry?.borough),finance:f.gap>0||f.debt>0||!!h&&estimate.net-(end?0:p.installment)<0,
-  business:sites.some(s=>s?.issue),residents:residentWarning(r)}
+ const alerts={expand:!!competitionWarning()||!!game.rivalry?.notice||h?.competition?.some(v=>v.origin===names[0]&&v.held>0||v.rival===names[0]&&v.closes>=3&&!boroughs(game).some(b=>names[b.target]===v.origin)),finance:f.gap>0||f.debt>0||!!h&&estimate.net-(end?0:p.installment)<0,
+  business:sites.some(s=>s?.issue)||!!game.campaign&&activeEmployers(game).some(f=>f.end===m),residents:residentWarning(r)||h?.blocked.some(a=>a.reason==='recruitment')}
  const active=workspace!=='town'
  if(newDeals(game)&&!end&&shortOfMoney(game)&&workspace!=='finance'){
   const help=f.advance?'Auto advance '+cashText(f.advance):f.gap>f.credit?'Over bank limit':'Ways to recover'
@@ -252,6 +291,16 @@ function renderWorkspace(ctx){
  const content=workspace==='expand'?expansionView(ctx,sites):workspace==='finance'?financeView(ctx,f):workspace==='business'?businessView(ctx,sites):residentsView(ctx,r)
  $('workspace').innerHTML='<div class="sheetHeading"><h2>'+title+'</h2><span>Month '+(end?h.month:m)+(game.finished?' · Final':end?' · Checkpoint':' · Planning')+'</span></div>'+content
  $('workspace').onclick=e=>{
+  const pay=e.target.closest('[data-payoff]')
+  if(pay)return reviewPayoff(f,Number(pay.dataset.payoff))
+  const detail=e.target.closest('[data-money]')?.dataset.money
+  if(detail){
+   const target=$(detail)
+   target.open=true
+   target.querySelector('summary').focus({preventScroll:true})
+   target.scrollIntoView({block:'center'})
+   return
+  }
   const control=e.target.closest('[data-control]')?.dataset.control
   if(control)return choose(control)
   if(handleShopOffer(e))return
@@ -279,6 +328,7 @@ function renderWorkspace(ctx){
    return
   }
   if(key==='redevelop')return openRenewal()
+  if(key==='admin')return openAdmin()
   if(key==='ledger')return openBudget(true)
   if(key==='economy')return openBudget('economy')
   if(key==='surveyNow')return openSurvey()
@@ -320,17 +370,17 @@ function expansionView(ctx,sites){
  const goal=land.owned?'South land purchased':m>15?'Land offer closed':land.ready?'South land available':'Buy the south land'
  const steps=!built.regionalAccess?'<p>Connect a street to D8, then build the access road and a ramp. Residents can travel both ways.</p>'+link('roads','Roads'):
   '<p>Your highway is open. Give visitors a reason to stay.</p>'
- return '<div class="sheetGrid"><div>'+controlStatus(end)+pane('Attract rivals’ residents',steps+
+ return '<div class="sheetGrid"><div>'+controlStatus(end)+(game.campaign?boroughPanel(end):'')+pane('Attract rivals’ residents',steps+
   line('Empty homes',vacant)+line('Room for more residents',Math.max(0,built.servicePlaces-ctx.residents))+
   (!vacant?link('homes','Build homes'):'')+(!h?.shops?.length?link('business','Attract shoppers'):'')+
   (!sites[1]?.tenant?link('business','Find an employer'):''))+
-  pane(goal,land.owned?'<p>14 new cells added.</p>':line('Residents',land.people+' / 9')+line('Cells in use',land.used+' / 30')+
-   line('Months earning more than bills',land.surplus+' / 2')+'<p>Months 5–15 · $400 for 14 cells.</p>'+(m>=5&&m<=15?link('City Hall','City Hall'):''))+
+  (game.campaign?landMarket(end)+transitPanel(end):pane(goal,land.owned?'<p>14 new cells added.</p>':line('Residents',land.people+' / 9')+line('Cells in use',land.used+' / 30')+
+   line('Months earning more than bills',land.surplus+' / 2')+'<p>Months 5–15 · $400 for 14 cells.</p>'+(m>=5&&m<=15?link('City Hall','City Hall'):'')))+
   pane('Challenge Northgate',a.attempted?'<p>'+(a.last||'Challenge started.')+'</p>':
    '<p>Start by Month '+lastChallenge(game)+'. Open a ramp and put up '+cashText(challengeFee(game)*100)+'. Draw more people than you lose in three months or Northgate keeps the money.</p>'+
    (m>=3?link('Rivals',a.planned?'Review challenge':'Check requirements'):''))+'</div><div>'+
-  '<div class="rivalKey"><b>Who’s gaining ground?</b><p>Hold any two targets against one rival for three months to open a bid. Keep both through the decision. A dash means no data.</p>'+
-  '<details><summary>How to read this</summary><p>To us shows their share coming here. To them shows our share going there. Moves cover three months. Spending and paid work time cover last month. Recruit through a highway link for six months. Rivals can hire your workers too. Only one campaign and one borough relationship can run at a time.</p></details></div>'+cards+'</div></div>'
+  regionComparison(h)+'<div class="rivalKey"><b>Who’s gaining ground?</b><p>Hold any two targets against one rival for three months to open a bid. Keep both through the decision. A dash means no data.</p>'+
+  '<details><summary>How to read this</summary><p>To us shows their share coming here. To them shows our share going there. Moves cover three months. Spending and paid work time cover last month. Recruit through a highway link for six months. Rivals can hire your workers too. One recruiting campaign can run at a time. '+(game.campaign?'Join services after a takeover to keep hiring there while recruiting elsewhere.':'Only one borough relationship can run at a time.')+'</p></details></div>'+cards+'</div></div>'
 }
 
 function recoveryPanel({end,m}){
@@ -385,4 +435,29 @@ function demandCard(compact=false){
   (d.stores?line('Active shops',d.stores)+line('Jobs sales can support / capacity',d.jobs+' / '+d.capacity)+
   line('Sales to next job',cashText(d.missing)):'')+
   '<small>Each $250 in sales supports one retail job if there’s space and cash. Spending at outside suppliers is excluded.</small>')
+}
+
+function payoffButton(l,i,m,end){
+ if(end||m<=l.start||m>=l.start+l.term)return ''
+ return '<button data-payoff="'+i+'">'+(l.quote?'Cancel early payoff':'Pay off early')+'</button>'
+}
+function reviewPayoff(f,index){
+ const loan=f.loans[index],m=game.opening.turn
+ const key=loanKey(loan)
+ const next=loan.quote?game.payoffs.filter(k=>k!==key):[...(game.payoffs??[]),key]
+ function applyPlan(){
+  save.payoffs=game.payoffs=next
+  render()
+ }
+ if(loan.quote)return applyPlan()
+ const q=payoffQuote(loan,m),left=f.free+q.current-q.cost
+ dialog('Pay off '+loan.name+' · '+loan.address+'?',
+  line('Regular payment due now',cashText(q.current))+line('Remaining principal after payment',cashText(q.principal))+
+  line('Early payoff fee · '+(loan.penalty??0)+'%',cashText(q.penalty))+
+  line('Total due this month',cashText(q.cost))+line('Future fees waived',cashText(q.waived))+
+  line(q.saved<0?'Extra cost to pay early':'Total saved',cashText(Math.abs(q.saved)))+
+  line('Available after bills and payoff',cashText(left))+
+  (left<0?'<p class="notice">Short by '+cashText(-left)+'. The bank won’t fund early payoff.</p>':'<p>Replaces this month’s installment and cancels future payments when you submit. No action used.</p>'),
+  'Plan payoff',applyPlan,'Back')
+ $('accept').disabled=left<0
 }

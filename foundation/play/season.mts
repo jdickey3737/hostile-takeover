@@ -5,7 +5,7 @@ import type { Opening } from '../core/round.mts'
 
 export const seasonStart=-9
 export const seasonRules=(o:Opening)=>commerceRules(o)||o.rules==='central-park-9'
-export const finalMonth=(g:Game)=>eventRules(g.opening)?16:seasonRules(g.opening)?10:6
+export const finalMonth=(g:Game)=>(g.opening.horizon??(eventRules(g.opening)?16:seasonRules(g.opening)?10:6))
 
 export const commuterTarget=5
 export const earnedGoal=(g:Game)=>eventRules(g.opening)&&!g.legacyGoals&&!g.recoveryTrial

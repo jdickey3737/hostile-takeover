@@ -2,6 +2,75 @@
 
 Open [Play.html](../../Play.html) for the [local economy and home values](../../docs/architecture/economy.md#playable-economy) or [Play-original.html](../../Play-original.html) for the original benchmark. Each has a separate save. The earlier preview keeps its own save in [Play-revised.html](../../Play-revised.html). Choose up to three orders, review cash and deadlines, then end the month. Plans and committed inputs are saved locally and replayed on reload. Restart replaces the local save with a new seed. There is no sign-in or shared server. The first seed is 42.
 
+## Regional competition preview
+
+[Practice at Month 17](../../Play.html?scenario=region&start=town) or start a [36-month](../../Play.html?scenario=region&months=36) or [60-month](../../Play.html?scenario=region) regional game. These are separate saves. The first 16 months use the existing campaign opening. Scoring still uses the campaign goals below.
+
+- **Expand** compares settled population, residents working locally and purchases by visitors. A change in the population includes arrivals from outside the region. Open the standings details for last month's orders, moves and wage taxes. Workers recruited across town lines are reported separately under People.
+- **Millbrook** promotes its shops. **Northgate** favors low taxes and family services. **Fairview** favors employment and delivery reliability. Rivals choose affordable actions from the opening state. They can open shops, fund programs, compete for event contracts, defend jobs and launch takeover bids. Their starting budgets and building choices still differ from yours.
+- A connected rival may pay $300 for six months of two-way recruiting from Month 18, with a new opportunity every nine months if the calendar is clear. A public fair takes the recruiting slot. Expand shows the host before orders lock. Keep jobs here costs $150 for one month. If you started the campaign, a $600 wage boost offers up to twelve positions at $390 this month. The boost can be used twice in six months and the entire fee is spent even when jobs go unfilled.
+- **Money** includes a monthly regional charge starting in Month 17. It covers transport and utilities at $16 per resident over 32 and $75 per parcel beyond two. The opening population and land count determine each month's bill.
+- **People** lets you fund safe crossings, classes, mobile care, emergency crews and shop promotions. One payment funds six months. Start one program per month and run at most two at once.
+- The first regional report appears after Month 17 closes. All 15 conditions are estimates for households before moves. The town average weights them equally. Households compare reachable homes using individual interests, family size, skills and financial pressure. School demand uses household size, road risk uses trip volume per connected road cell, health uses service access, and public safety uses emergency coverage. Separate schools, collisions and emergency dispatch are still future work.
+
+### Reproduce the balance check
+
+Run `node playtests/21-regional.mts 6`. Six seeds, two lengths and six strategies give 72 runs. Every run uses a strong common opening. The output columns give length, seed, strategy, win, final cash in dollars, residents, rivals controlled, bids against the player, whether the town ever lost independence, and counts for each of the four victory paths.
+
+| 60-month strategy | Wins | Ever lost control | Finished owning a rival | Mean cash |
+|---|---:|---:|---:|---:|
+| Prior rules, combined plan | 6/6 | 0/6 | 6/6 | $69,868 |
+| Regional, wait after Month 16 | 0/6 | 6/6 | 0/6 | $29,082 |
+| Regional, recruit employers | 0/6 | 5/6 | 0/6 | $32,072 |
+| Regional, combined plan | 5/6 | 4/6 | 0/6 | $24,446 |
+| Regional, add defense and programs | 6/6 | 0/6 | 3/6 | $21,762 |
+| Regional, also boost wages | 6/6 | 0/6 | 4/6 | $16,517 |
+
+The combined plan includes housing, shops, parcels, employers and takeover attempts. The script skips unaffordable orders. Winning can happen through any path. Results still favor active defense and local shop promotion. These are scripted comparisons with a small sample, so they cannot establish human win rates.
+
+## Longer campaigns
+
+[Practice from Month 17](../../Play.html?scenario=town) opens a 44-person town with two parcels and an open highway ramp. The 16 previous months replay ordinary orders. Try placing a 3×3 apartment tower on G13, recruiting an employer in Business or comparing bus routes in Expand.
+
+[Play 36 months](../../Play.html?scenario=campaign&months=36) or [play 60 months](../../Play.html?scenario=campaign). Each length and the practice town have their own local save. The standard link keeps the original 16-month slot. Use More → Admin to change games. More → Only open important results keeps the confirmation step and leaves routine reports on the map.
+
+### Growth and competition
+
+- Use Goals → Info to track one path. Any path can still win. The same screen compares previous years.
+- Village opens the first parcels and employers. Start with either meadow and buy land touching your territory. The four parcels provide 64 usable cells. Striped land is reserved for regional roads or still unowned.
+- Town adds apartment towers, larger employers and a second employer contract. A tower houses up to nine households, with capacity for 27 people. At most two households per month enter apartments or towers from the waiting list.
+- An employer hires from the following month for up to eight months. Some firms compare competing sites. Workforce, service coverage, wage tax, an optional recruitment grant and a hidden site preference affect the result. The bid cost is spent even on a loss. A winning rival hosts those jobs.
+- Towns with two parcels can fund one six-month shopping bus. A local route costs $450. A $900 regional route needs both ramps open and improves access in both directions. The spending report shows total trade, including shoppers who would have made the trip anyway.
+- Hold two of three influence thresholds against one rival for three months, bid and keep the lead through the decision. Controlled towns share 20% of tax receipts. Joining services shares hiring and reduces administration costs up to the base bill. Three weak months can restore independence. Control multiple towns through Expand. Their street grids remain under local management.
+- Campaign projects can use the smaller of unused bank credit and last month's property tax plus 75% of wage tax and 50% of retail tax. Actual advances cost 10%. An early loan payoff disables project borrowing for that month.
+- From Month 18 events recur every three months. Every second month an outside family can also settle in a rival with jobs, connected housing and service room. Households leaving the region keep their accounts and savings.
+
+### Winning
+
+Finish independent at Town or higher with at least two parcels, 48 residents, services for everyone, a monthly surplus after scheduled payments and added job support, and $1,000 after bank debt. In two of the last three months, at least half the households must cover bills without drawing down savings while meeting the same target.
+
+| Path | Target |
+|---|---|
+| Local jobs | 36 residents working locally |
+| Earn away, shop here | 11 workers who chose a better outside offer over an available local job and whose household shopped locally |
+| Visitor sales | $850 in visitor spending before tax |
+| Control | At least one rival controlled, with control also required at the finish |
+
+### Repeatable balance check
+
+Run `node playtests/20-campaign.mts 8` to compare six strategies across seeds 654439–654446 at each length. Columns report length, seed, strategy, last month, outcome, residents, local workers, qualifying commuters, visitor sales in dollars, rivals controlled, cash in dollars and qualifying months for each path in table order.
+
+| Orders after the same 16-month opening | Wins over 36 months | Wins over 60 months |
+|---|---:|---:|
+| Wait | 0/8 | 0/8 |
+| Tower only | 2/8 | 0/8 |
+| Tower, deli and bakery | 3/8 | 5/8 |
+| Tower, employer offers and freight response | 8/8 | 8/8 |
+| Retail, more parcels and rival campaigns | 8/8 | 8/8 |
+| Rival campaigns plus employers and freight | 8/8 | 8/8 |
+
+These results measure a specific strong opening. They do not estimate human win rates. The employer and takeover plans win very consistently. The longer games also accumulate large surpluses. Test weaker openings and more varied rival strategies before treating these targets as balanced.
+
 ## Regional events and rivals
 
 New towns use central-park-11 and play for 16 months. [Start at the factory closure](../../Play.html?scenario=events) to test M7 with a workshop completing this month. This trial saves separately. Restart replays the same opening. A regular restart in Play.html draws another seed. Older saves with plans or completed months retain their rules.
@@ -22,7 +91,7 @@ Run `node playtests/15-events.mts` for the [192 fixed-plan games](../../playtest
 For the older ten-month rules, play [the workshop trial](../../Play.html?scenario=workshop) through the local preview to jump to M7 with a grocer, 28 residents and a workshop finishing on F13–H14. The trial saves separately. Restart returns it to M7. Earlier towns keep their original rules.
 
 * **City Hall → Buy south strip** costs $400 and one action in M5–15 (M5–9 in the workshop trial). Qualify with nine residents, 30 developed cells including streets and two surplus months, which can be nonconsecutive. The 12×12 starting grid gains 14 usable cells next month. The other ten cells in rows 13–14 protect the highway, its approach and both possible ramp placements. Buying land leaves travel closed until a ramp opens.
-* **Build → Businesses → Vacant workshop** takes two months, a 3×2 site, $750 before inflation and $35 monthly upkeep. Start in M3–14 (M3–8 in the workshop trial). Place it anywhere with street access. Its entire footprint must be in rows 13–14 to earn extra positions.
+* **Build → Businesses → Vacant workshop** takes two months, a 3×2 site, $750 before inflation and $35 monthly upkeep. Place it anywhere with street access. Its entire footprint must be in rows 13–14 to earn extra positions.
 * **Business** lets you pay one opening grant from the final construction month if the street is already connected. The furniture mill costs $350 and offers six $225 jobs, eight on the strip. The design studio costs $150 and offers four $320 jobs, five on the strip. Only qualified primary workers can take studio jobs. Hiring begins the next month and the lease lasts through the final month.
 * **Jobs**, **Activity** and **Town log** show filled shifts, trips and payroll. The firm starts with $24,000 ($15,000 in the workshop trial) and receives the grant. Payroll comes from that account. Product demand and insolvency for these two employers are future work.
 
@@ -109,7 +178,7 @@ Maintenance, construction and retail accounts begin with working capital for one
 
 See **Budget → Economy** for the [$410 reference budget](../../docs/architecture/economy.md#reference-household-and-purchasing-power), actual median pay, housing affordability and household savings. Groceries and other essential spending scale with size and inflation. Prior earnings constrain leisure purchases. Households protect $150 in savings plus remaining housing and property tax payments. A buyer pays 8% sales tax to the destination. The planning estimate applies the previous shopping participation rate to current household budgets, starting at 75% without trading history. Prior visitor spending is estimated separately on connected routes. The actual destination is decided at settlement.
 
-**Monthly net** in the header opens the previous close when one exists. **Budget → Monthly net** opens the current estimate. The goal strip uses the estimate while planning and the actual outcome at the checkpoint. The cash budget reserves costs before staffing savings and tax receipts. Construction shifts are temporary and their wage taxes can expire.
+In the main game, **After payments** shows the current operating estimate less scheduled installments. Select it to open Money. The goal strip uses the estimate while planning and the actual outcome at the checkpoint. The cash budget reserves costs before staffing savings and tax receipts. Construction shifts are temporary and their wage taxes can expire.
 
 Two consecutive months with more than half the workforce unemployed trigger a payment of $25 per unemployed worker to eligible households the following month. At both scoring checkpoints, any increase over the current support charge is reserved against the surplus for scoring only. If monthly net is $152 and a new $140 commitment is due, the qualifying surplus is $12. Cash does not change from the reserve. A qualifying surplus must be strictly positive.
 
@@ -127,7 +196,7 @@ In the 16-month game, access roads and either ramp can be paid upfront or in two
 
 ### Housing loans
 
-In Living Space, place a home, three-home block or four duplexes and choose cash or builder financing. Pay 10% down rounded up to cents. Borrow the rest for 3, 4, 6 or 9 months, subject to the Month 16 deadline. The fixed fee is 1% of the original principal per month. Payments begin next month even during construction or vacancy. Each financed site carries its own schedule and consumes only its normal build action. The builder extends credit directly, so borrowing cannot fund unrelated orders.
+In Living Space, place a home, three-home block or four duplexes and choose cash or builder financing. Pay 10% down rounded up to cents. Borrow the rest for 3, 4, 6 or 9 months, subject to the Month 16 deadline. New loans in the main game default to a fee of 0.5% of original principal per month. Multi-month builds can have smaller payments through completion. Money shows each signed schedule and any fee to pay off early. Payments begin next month even during construction or vacancy. Each financed site carries its own schedule and consumes only its normal build action. The builder extends credit directly, so borrowing cannot fund unrelated orders.
 
 Budget shows combined monthly payments and the balance remaining after the current payment. Repayments affect cash, separately from operating net. Construction hiring uses the full construction price. Canceling a draft creates no loan.
 
@@ -141,9 +210,17 @@ Town is for building. Expand compares the two directions of moves and spending f
 
 [How the views support expansion](../../docs/architecture/expansion-and-residents.md) covers all 15 living conditions and the remaining gaps. Age groups are modeled for display and stay consistent when a household moves. They do not decide hiring, voting or relocation.
 
+### Tax policy
+
+Use **City Hall** from Month 3 to set income, retail and service taxes independently in whole percentages from 0 to 20. The town controlling a borough sets its wage tax. **Money → Admin** also lets you change monthly property taxes per occupied home type, compare estimated receipts and test a copy of your town. Earlier months replay with their original rates.
+
+New towns begin with 9% on wages, 8% on retail purchases and 8% on household services. Older towns start with 0% on services. Household services include transport, utilities, health and other essentials. The tax applies only to the amount paid. Housing payments and fallback grocery supplies are excluded.
+
+Retail tax goes to the destination, including on visitor purchases. Residents compare checkout prices when choosing where to shop. The main tenant can retain half of retail tax under an agreement. Rival shops charge 8%. Takeover calculations use pre-tax sales. On the grid a deli or bakery displays its last month's sales. **Business → Retail across town** breaks that down by site, including visitors, taxes and upkeep. Payroll and supplies are shared, so profit is reported across all shops.
+
 ### Business offers and cash shortages
 
-Select a vacant property on the grid or open Business. After the grocer bid a connected storefront can take a $900 co-op lease, let the co-op cover setup and keep half of the 8% sales tax, or sign a parcel depot once the town has 16 residents. The depot pays for setup and provides one $300 position per four residents, up to eight. It occupies the full property and has no retail sales. At a workshop the mill can cover setup if you wait two extra months for hiring. Leases last to the end of the match.
+Select a vacant property on the grid or open Business. After the grocer bid a connected storefront can take a $900 co-op lease, let the co-op cover setup and keep half of the current retail tax, or sign a parcel depot once the town has 16 residents. The depot pays for setup and provides one $300 position per four residents, up to eight. It occupies the full property and has no retail sales. At a workshop the mill can cover setup if you wait two extra months for hiring. Leases last to the end of the match.
 
 From Month 3, Money offers recovery when cash is below $1,500, bank debt remains or cash is less than last month’s operating costs plus $500. A cleanup contract provides up to three $200 jobs and pays the town $40 per filled job after bills. You may also take one cash offer per game before bills. Choose park sponsorship, a black market through Month 14, or Millbrook investment in Months 5–13 when it has at least $5,000. Millbrook pays $950 for 25% of wage tax and one extra measure toward control for four months including signing. The investment adds a warning point. Bids require two actual dependency measures.
 
@@ -153,18 +230,18 @@ From Month 3, Money offers recovery when cash is below $1,500, bank debt remains
 
 ### Growth and redevelopment
 
-In the 16-month game, open Build to see future options and their dates. The main storefront and workshop still have one lease each. Smaller businesses and service branches can repeat, including within the same plan.
+Build projects can start in any month, including the first and last. Space, access, stage, action and budget requirements still apply. Construction times are unchanged. Work unfinished at the end still costs money, and financing must end within the match. The main storefront and workshop still have one lease each. Smaller businesses and service branches can repeat, including within the same plan.
 
 | Unlock | Project | Size | Base cost | Upkeep | Build time |
 | --- | --- | --- | ---: | ---: | --- |
-| Month 4 | Bakery | 2×2 | $425 | $25 | 2 months |
-| Month 4 | Deli | 2×2 | $450 | $25 | 2 months |
-| Month 4 | Service branch | 2×2 | $450 | $45 | 2 months |
-| Month 6 | Apartments | 2×3 | $1,450 | $115 | 3 months |
+| Month 1 | Bakery | 2×2 | $425 | $25 | 2 months |
+| Month 1 | Deli | 2×2 | $450 | $25 | 2 months |
+| Month 1 | Service branch | 2×2 | $450 | $45 | 2 months |
+| Month 1 | Apartments | 2×3 | $1,450 | $115 | 3 months |
 
 - Small shops include a merchant who trades with street access and eight residents. Each household buys at most one basket. Different stores improve the town’s appeal more than duplicates. A nearby or upgraded store is more likely to win the purchase. Sales and visitor receipts are tracked per site. Retail capital, stock costs and hiring are pooled across town. The main storefront’s sales tax concession applies only to its own purchases.
 - A service branch adds 16 places and can expand to 32. The main center can still expand by 33. Apartment buildings house four households of up to three people each. Up to two new applicant households join apartments town-wide each month with an open shop or a ramp, connected housing and available services. Existing residents can also move in. The applicant pool remains finite.
-- Build → Upgrade or demolish becomes available in Month 3. An upgrade takes effect the next month. Eligible stores and workshops gain room for two more jobs. Hiring still requires demand or eligible workers. Demolition charges $100 per property, uses one action each, releases land next month and leaves existing loans intact. Occupied homes need connected replacement units large enough for every household. Families retain their current housing payment. Branch closures cannot remove needed service capacity. Streets, the park, the main service center and signed main leases are protected.
+- Build → Upgrade or demolish becomes available when a property qualifies. An upgrade takes effect the next month. Eligible stores and workshops gain room for two more jobs. Hiring still requires demand or eligible workers. Demolition charges $100 per property, uses one action each, releases land next month and leaves existing loans intact. Occupied homes need connected replacement units large enough for every household. Families retain their current housing payment. Branch closures cannot remove needed service capacity. Streets, the park, the main service center and signed main leases are protected.
 - Expand compares spending by rival. See the [growth review](../../playtests/growth-review.md) for paired tests before the takeover rules were enabled.
 
 ### Compete for control

@@ -22,6 +22,7 @@ export const revised=(o:Opening)=>living(o)||o.rules==='central-park-4'
 export const localRules=(o:Opening)=>o.rules==='central-park-3'||revised(o)
 export const anyLocalStart=(start:number)=>start===localStart||start===townStart||start===livingStart||start===economyStart||start===budgetStart||start===affordabilityStart||start===seasonStart||start===commerceStart||start===eventStart
 export function practiceTarget(g:Game,extended:boolean){
+  if(g.campaign&&extended)return 48
   if(localRules(g.opening)||g.opening.rules==='central-park-2')return extended?28:9
   return parkGame(g)&&!extended?12:36
 }
@@ -62,10 +63,17 @@ export function localRecruitment(o:Opening,d:Development,tenant:boolean){
 }
 export function settleApplicants(o:Opening,current:Household[],d:Development,news:string[],tenant=false,blocked:Barrier[]=[]){
   const residents=[...current],locals=residents.filter(h=>h.home.seat==='A')
+  const gone=new Set(o.departed)
+  let nextOwner=0
+  const taken=new Set([...gone,...current.map(h=>h.id)])
+  function nextAccount(){
+    while(taken.has('owner-'+nextOwner))nextOwner++
+    return 'owner-'+nextOwner
+  }
   let room=d.servicePlaces-locals.reduce((n,h)=>n+h.size,0),added=0
   for(const [i,size] of applicantSizes(o).entries()){
     const id='applicant-'+i
-    if(residents.some(h=>h.id===id))continue
+    if(gone.has(id)||residents.some(h=>h.id===id))continue
     const preferred=i<3?'infill':'duplex'
     const sites=[preferred]
     // Recruits may also rent a block home released by an earlier household.
@@ -84,6 +92,7 @@ export function settleApplicants(o:Opening,current:Household[],d:Development,new
       size>b.placesPerHome?'size':i>=3&&!d.regionalAccess&&!localRecruitment(o,d,tenant)?'recruitment':
       size>room?'services':null
     if(reason){blocked.push({building,reason,size,room});continue}
+    taken.add(id)
     residents.push({id,account:id,size,home:{seat:'A',building,unit}})
     room-=size;added+=size
   }
@@ -93,25 +102,41 @@ export function settleApplicants(o:Opening,current:Household[],d:Development,new
     const style=houseType(b.type)
     if(!style)continue
     if(residents.some(h=>h.home.seat==='A'&&h.home.building===b.id))continue
-    const id='owner-'+residents.filter(h=>h.id.startsWith('owner-')).length
+    const id=nextAccount()
     if(!Object.hasOwn(o.balances,id))continue
     const size=Math.min(style.household,b.placesPerHome)
     const reason=!d.sites.some(s=>s.id===b.id&&s.connected)?'access':size>room?'services':null
     if(reason){blocked.push({building:b.id,reason,size,room});continue}
+    taken.add(id)
     residents.push({id,account:id,size,home:{seat:'A',building:b.id,unit:0}})
     room-=size;added+=size
   }
   let admitted=0
-  for(const b of d.map.buildings.filter(b=>b.type==='flats')){
+  for(const b of d.map.buildings.filter(b=>b.type==='flats'||b.type==='tower')){
     for(let unit=0;unit<b.homes&&admitted<2;unit++){
       if(residents.some(h=>h.home.seat==='A'&&h.home.building===b.id&&h.home.unit===unit))continue
-      const id='owner-'+residents.filter(h=>h.id.startsWith('owner-')).length
+      const id=nextAccount()
       if(!Object.hasOwn(o.balances,id))break
-      const size=2+(unit%2)
+      const size=2+((unit+(o.horizon?o.seed+o.turn:0))%2)
       const reason=!d.sites.some(s=>s.id===b.id&&s.connected)?'access':!d.regionalAccess&&!tenant?'recruitment':size>room?'services':null
       if(reason){blocked.push({building:b.id,reason,size,room});break}
+      taken.add(id)
       residents.push({id,account:id,size,home:{seat:'A',building:b.id,unit}})
       room-=size;added+=size;admitted++
+    }
+  }
+  // Once the founding applicants are exhausted, new families can refill vacant blocks.
+  if(o.horizon&&o.turn>6&&(tenant||d.regionalAccess)){
+    for(const b of d.map.buildings.filter(b=>b.id==='duplex'||b.id==='infill')){
+      if(!d.sites.some(s=>s.id===b.id&&s.connected)||b.id==='duplex'&&!d.regionalAccess&&!localRecruitment(o,d,tenant))continue
+      for(let unit=0;unit<b.homes&&admitted<2;unit++){
+        if(residents.some(h=>h.home.seat==='A'&&h.home.building===b.id&&h.home.unit===unit))continue
+        const id=nextAccount(),size=Math.min(b.placesPerHome,2+(o.seed+o.turn+unit)%3)
+        if(!Object.hasOwn(o.balances,id)||room<size)continue
+        taken.add(id)
+        residents.push({id,account:id,size,home:{seat:'A',building:b.id,unit}})
+        room-=size;added+=size;admitted++
+      }
     }
   }
   if(added)news.push(added+(added===1?' new resident moved in.':' new residents moved into connected homes.')+' Taxes begin next month.')

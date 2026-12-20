@@ -92,3 +92,50 @@
 .paymentRisk small{display:block;font-size:12px}
 #roadRisk .notice{font-size:13px;line-height:1.4}
 #findRoad{padding:5px 9px;font-weight:650}
+#tuneTools{flex-wrap:wrap}
+#tuning.economyAdmin .fields{grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr))}
+#tuning.economyAdmin p{margin:2px 0 10px;font-size:13px;line-height:1.45}
+#balancePreview{background:#e9f5ef;border-radius:10px;color:#163e35;font-size:14px;padding:12px;position:sticky;top:0;z-index:1}
+#balancePreview small{display:block;line-height:1.4;margin-top:6px}
+@media(max-height:690px),(max-width:520px){#balancePreview{position:static}}
+.sheet .moneyLink{padding:3px 0;min-height:26px;background:transparent;border:0;margin:0;text-decoration:underline;text-underline-offset:3px;text-align:left;color:#106451}
+.moneyTotal .row{font-weight:750;background:#e9f5ef;padding:10px 8px;color:#12483b;font-size:15px;border-radius:6px;margin:6px 0}
+.moneyDetail{padding:5px 0;border-bottom:1px solid #d8e6df}
+.moneyDetail[open]>summary{font-weight:bold;color:#104538}
+.moneyDetail>summary:focus{outline:2px solid #148370;outline-offset:2px}
+#list .showLocked{display:block;width:100%;color:#175648;background:#eef5f1;text-align:left;font-size:13px;padding:9px 12px;margin-bottom:5px;border:1px solid #ceded7;border-radius:6px}
+.lengthPicker{border:1px solid #c1d5cc;border-radius:10px;padding:12px;margin:12px 0;background:#f6faf8}
+.lengthPicker>div{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.lengthPicker a,#openLand{padding:10px;border-radius:7px;background:#e0eee7;color:#164d43;text-decoration:none;font-size:13px;font-weight:700}
+.lengthPicker a[aria-current],.lengthPicker a:hover,#openLand:hover{background:#185648;color:white}
+.districtMap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:6px;background:#edf2ef;border-radius:10px;margin:4px 0 10px}
+.districtEdge{grid-column:1/-1;text-align:center;color:white;background:#296655;padding:8px;border-radius:6px;font-size:13px;font-weight:bold}
+.districtEdge.highway{background:#40555e;border-bottom:2px dashed #f5d286}
+.parcel{padding:12px 9px;border-radius:6px;background:white;border:1px solid #cddbd7;display:flex;flex-direction:column;font-size:13px;overflow-wrap:anywhere}
+.parcel span{font-weight:600;color:#5e5346}
+.parcel.owned{background:#d1eadc;border-color:#83b29c}
+.parcel.ready{border-color:#308568}
+.parcel.selected{background:#e1edff;border-color:#2865ac}
+.sheet .parcel button{margin:8px 0 0;padding:6px 3px}
+.employerOffer{border-top:1px solid #d9e6de;padding:12px 0 5px;font-size:14px}
+.employerOffer small,.parcel small{display:block}
+#goalSteps h4{margin:12px 0 6px}
+.pathRow{border:1px solid #cfddd8;border-radius:10px;padding:10px 12px;margin:8px 0;background:#f7faf8}
+.pathRow .row{font-weight:700}
+.pathRow p{font-size:14px;margin:6px 0}
+.pathRow button[aria-pressed=true]{background:#145443;color:white}
+#focusPath{width:100%;background:#145443;color:white;margin-top:6px}
+.employerOffer button{margin:6px 6px 0 0}
+#monthProgress.longSeason div{gap:0;overflow:hidden;border-radius:5px}
+#monthProgress.longSeason i{border-radius:0;min-width:0}
+#monthProgress.longSeason i:nth-child(12n+1){border-left:1px solid white}
+#monthProgress.longSeason .current{min-width:4px}
+.quietOption{display:flex;align-items:center;gap:10px;margin:16px 0 5px;font-weight:650}
+.quietOption input{width:18px;height:18px}
+.briefResult{color:#12534a;margin:0 0 5px;font-size:13px}
+.campaignBadges{padding:12px;background:#153f3d;color:#fff;border-left:5px solid #edb649;border-radius:6px;font-weight:700}
+.regionalTable{overflow:auto;margin:6px 0 10px}
+.regionalTable td.leader{font-weight:800;color:#116253;text-decoration:underline;text-underline-offset:3px;background:#e2f5ec}
+.regionalTable th{font-size:12px}
+#matchGoals .rivalWarning{background:#fff0dd;border:1px solid #e5ae69;color:#713c09;padding:10px;font-size:13px;text-align:left;line-height:1.4}
+.regionalTable .regionalDelta{display:block;font-size:11px;font-weight:500;white-space:nowrap}

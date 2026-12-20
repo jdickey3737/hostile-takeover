@@ -12,10 +12,10 @@ function play(n:number){
  for(const a of steps.slice(0,n))g=closeMonth(g,a,9)
  return g
 }
-test('repeatable buildings follow unlock, construction, street and service rules',()=>{
+test('repeatable buildings follow construction, street and service rules',()=>{
  const g=play(3)
- assert.throws(()=>draft(play(2),['bakery@16:0']))
- assert.throws(()=>draft(g,['flats@10:0']))
+ assert.equal(draft(play(2),['bakery@16:0']).pending[0].due,4)
+ assert.equal(draft(g,['flats@10:0']).pending[0].due,6)
  const build=['clinic@16:0','clinic2@18:0','bakery@20:0']
  const started=closeMonth(g,build,9)
  assert.equal(residentOverview(started).capacity,12)

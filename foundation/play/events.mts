@@ -25,11 +25,13 @@ const incidents=[
 ] as const
 export function incident(o:Opening){
   if(!eventRules(o))return
-  const start=[7,10,13,15].find(m=>o.turn===m||o.turn===m+1)
+  const starts=[7,10,13,15]
+  if(o.horizon)for(let m=18;m<o.horizon;m+=3)starts.push(m)
+  const start=starts.find(m=>o.turn===m||o.turn===m+1)
   if(!start)return
-  const index=[7,10,13,15].indexOf(start)
-  // A rotation and direction ensure all four events occur once in every season.
-  const offset=(o.seed+2)%4
+  const index=starts.indexOf(start)
+  // Rotate the next sequence after each full cycle.
+  const offset=(o.seed+2+2*Math.floor(index/4))%4
   return {...incidents[(offset+index*(o.seed%8>=4?3:1))%4],start,end:start+1}
 }
 export type Policy={choice?:ResponseId;until:number;contract?:boolean}

@@ -1,14 +1,15 @@
 // Month-end highlights are derived only from the settled ledger and household moves.
+function taxTotal(h){return h.property+h.tax+(h.sales??0)+(h.serviceTax??0)}
 function townPulse(h){
  const previous=game.history.find(row=>row.month===h.month-1)
  const population=h.residents-h.openingResidents
- const taxes=h.property+h.tax+h.sales
- const priorTax=previous?previous.property+previous.tax+previous.sales:0
+ const taxes=taxTotal(h)
+ const priorTax=previous?taxTotal(previous):0
  const words=(n,one,many=one+'s')=>n+' '+(n===1?one:many)
  const count=n=>(n>0?'+':'')+n
  const change=(n,txt)=>'<small class="'+(n<0?'down':n>0?'up':'')+'">'+txt+'</small>'
  const trend=key=>{
-  const series=game.history.filter(row=>row.month<=h.month).map(row=>key==='Tax income'?row.property+row.tax+row.sales:key==='Residents'?row.residents:row.developed)
+  const series=game.history.filter(row=>row.month<=h.month).map(row=>key==='Tax income'?taxTotal(row):key==='Residents'?row.residents:row.developed)
   const peak=Math.max(1,...series)
   return series.length<2?'':'<div class="trend" aria-hidden="true">'+series.map((v,i)=>'<i title="Month '+(i+1)+' · '+(key==='Tax income'?cashText(v):v)+'" style="height:'+Math.max(6,100*v/peak)+'%"></i>').join('')+'</div>'
  }
@@ -24,8 +25,9 @@ function growthReport(h){
  const target=practiceTarget(game,save.extended)
  const firstProfit=h.net>0&&!game.history.some(row=>row.month<h.month&&row.net>0)
  const milestone=[h.arrivals.length&&!h.openingResidents?'First families welcomed':'',h.residents>=target&&h.openingResidents<target?'Population goal reached':'',firstProfit?'First monthly surplus':'',h.jobs?.workers&&h.jobs.unemployed===0&&!game.history.some(r=>r.month<h.month&&r.jobs?.workers&&!r.jobs.unemployed)?'First full employment':''].filter(Boolean)
- return (milestone.length?'<div class="badges">'+milestone.map(title=>'<strong>✓ '+title+'</strong>').join('')+'</div>':'')+townPulse(h)+goalPair(h.residents,target,h.net,h.month,false,h.supportReserve)+reserveNote(h)+
-  h.news.filter(s=>s.startsWith('Control ·')||s.startsWith('Recovery ·')||s.startsWith('Park fundraiser ·')||s.startsWith('Region ·')||s.startsWith('Street project ·')).map(s=>'<p class="info">'+s.replace(/^Region · /,'')+'</p>').join('')+
+ const campaignBadges=game.campaign?campaignMilestones(h):[]
+ return (campaignBadges.length?'<p class="campaignBadges">'+campaignBadges.join(' · ')+'</p>':'')+(milestone.length?'<div class="badges">'+milestone.map(title=>'<strong>✓ '+title+'</strong>').join('')+'</div>':'')+townPulse(h)+goalPair(h.residents,target,h.net,h.month,false,h.supportReserve)+reserveNote(h)+
+  h.news.filter(s=>s.startsWith('Growth ·')||s.startsWith('Employer ·')||s.startsWith('Transit ·')||s.startsWith('Control ·')||s.startsWith('Recovery ·')||s.startsWith('Park fundraiser ·')||s.startsWith('Region ·')||s.startsWith('Street project ·')).map(s=>'<p class="info">'+s.replace(/^Region · /,'')+'</p>').join('')+
   workWarning(h.jobs)+
   livingSummary(h)+
   (h.economy?.shop?'<p><b>'+h.economy.tenant+'</b> · '+monthlyChange(h.economy.shop.profit)+' operating result before incentives · '+cashText(h.economy.visitingSales)+' visitor sales</p>':'')+
@@ -33,9 +35,10 @@ function growthReport(h){
   h.events.filter(e=>e.move).map(logEntry).join('')+
   (h.completed.length?'<p><b>Completed</b> · '+h.completed.map(label).join(', ')+'</p>':'')+
   (h.jobs&&!h.jobs.workers&&h.arrivals.length?'<p>New households start working and paying taxes next month.</p>':h.jobs?'<p><b>Work</b> · '+h.jobs.local+' local · '+h.jobs.outside+' outside · '+h.jobs.unemployed+' unemployed</p>':'')+
-  '<div class="ledger">'+line('Taxes collected',monthlyChange(h.property+h.tax+h.sales))+line('Operating costs',cashText(-h.operations))+
-  line('Monthly net',monthlyChange(h.net))+'</div>'+
-  line('Orders and contracts',monthlyChange(h.other-h.projects))+bankLine(h)+line('Cash change',monthlyChange(cashChange(h)))+
+  '<div class="ledger">'+line('Taxes collected',monthlyChange(taxTotal(h)))+(h.rentIncome?line('Shop rent',cashText(h.rentIncome)):'')+line('Operating costs',cashText(-h.operations))+
+  (h.boroughIncome?line('Borough tax share',monthlyChange(h.boroughIncome)):'')+
+  line('Income minus bills',monthlyChange(h.net))+(h.installments?line('Loan and road payments',cashText(-h.installments))+line('After payments',monthlyChange(h.net-h.installments)):'')+'</div>'+
+  line('Other orders and contracts',monthlyChange(h.other-h.projects+(h.installments??0)))+bankLine(h)+line('Cash change',monthlyChange(cashChange(h)))+
   line('Cash on hand',cashText(h.cash))+
   '<details><summary>Full report and events</summary>'+report(h,false)+'</details>'
 }

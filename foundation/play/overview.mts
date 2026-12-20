@@ -1,3 +1,4 @@
+import { conditionLabels,conditionNotes } from './competition.mts'
 import { streetExposure } from './streets.mts'
 import { develop } from '../core/neighborhood.mts'
 import { retailJobSales } from './economy.mts'
@@ -82,7 +83,10 @@ export function residentOverview(g:Game){
   const rates=factors.flatMap(([,v])=>typeof v==='number'?[v]:[])
   const baseQuality=!count||!stats?.count||!jobs?.workers?null:Math.min(services!==null&&services<.25?.5:1,rates.reduce((n,v)=>n+v,0)/rates.length)
   const quality=baseQuality===null?null:Math.max(0,baseQuality-(last?.blackMarket?.15:0))
-  return {people,count,capacity:built.servicePlaces,park,shops,quiet,stability,employmentRate,quality,factors,
+  const conditions=last?.regional?.conditions
+  return {people,count,capacity:built.servicePlaces,park,shops,quiet,stability,employmentRate,
+    quality:conditions?(last.openingResidents?conditions.quality:null):quality,
+    factors:conditions?conditionLabels.map((name,i)=>[name,last.openingResidents?conditions.values[i]:null,conditionNotes[i]] as const):factors,
     ...demographics(households,g.opening.seed)}
 }
 

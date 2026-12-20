@@ -36,7 +36,7 @@ export function streetOrder(o:Order,token:string,map:Neighborhood,remaining:numb
   const placed=placedOrder(o,route,map.height)
   if(o.id!=='street'||placed.project?.kind!=='streetPlan'||extra.length||String(Number(cell))!==cell||!['pay','split'].includes(method))throw Error('Invalid street project.')
   const quote=streetQuote(map,placed.project.cells,Number(cell),o.price,method==='split')
-  if(quote.phases.length>remaining)throw Error('Trim the route to finish before the game ends.')
+  if(method==='split'&&quote.phases.length>remaining)throw Error('Pay upfront. Monthly installments must end within this match.')
   return {...placed,months:quote.phases.length,price:quote.phases[0].payment,phases:quote.phases}
 }
 export function streetExposure(map:Neighborhood,cells:number[]){

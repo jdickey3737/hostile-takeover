@@ -1,7 +1,7 @@
 // Prices in cents. Only a winning offer pays the grocer.
 export const packages={
   grant:{name:'Opening grant',detail:'Pay $450 when the grocer opens. Stronger when few customers are nearby.',hold:45000},
-  rebate:{name:'One-year tax rebate',detail:'Let the grocer keep half the 8% sales tax for 12 months. Customers pay the same total. More valuable in a busy town.',hold:0},
+  rebate:{name:'One-year tax rebate',detail:'Let the grocer keep half the retail sales tax for 12 months. Customers pay the same total. More valuable in a busy town.',hold:0},
   payroll:{name:'Local hiring subsidy',detail:'Reimburse $50 per filled shop job each month for three months, up to $150 per month. Unused reserves return to you.',hold:45000}
 }
 export type Incentive=keyof typeof packages

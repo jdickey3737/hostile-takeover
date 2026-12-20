@@ -15,6 +15,8 @@ import type { Household, Move } from './housing.mts'
 // The fixture has one of each offer. Later rules can issue distinct IDs per site.
 export type Offer = { id: string; actions: number; price: number; liability: number; recipient: string; project?: Project; challenge?: Terms }
 export type Opening = {
+  horizon?:number
+  departed?:string[]
   match: string; turn: number; rules: string; seed: number
   seats: { id: string; account: string; actions: number; offers: Offer[]; neighborhood?: Neighborhood }[]
   balances: Balances
@@ -157,6 +159,8 @@ export function nextOpening(state: Round, seats: Opening['seats'], digest: Diges
   return structuredClone({
     ...(continuing?.length ? {challenges:continuing} : {}),
     ...(state.opening.region ? {region:state.opening.region} : {}),
+    ...(state.opening.departed?{departed:state.opening.departed}:{}),
+    ...(state.opening.horizon?{horizon:state.opening.horizon}:{}),
     match, turn: turn + 1, rules, seed, previousClose: digest(state),
     ...(state.result.households ? {households:state.result.households} : {}),
     seats:seats.map(s => {

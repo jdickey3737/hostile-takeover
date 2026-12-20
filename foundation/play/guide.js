@@ -11,13 +11,14 @@ function goalPair(population,target,net,month,estimate,reserve=0){
   status(profit,reserve?'After reserve':'Above $0',monthlyChange(net),'M'+month+(estimate?' estimate':' actual')+(profit?' · Surplus':' · Need '+cashText(1-net)))+'</div>'
 }
 function routeText(){
- return localRules(game.opening)?'Duplexes need street access and service room, plus either a ramp or an open shop and connected service center.':'Duplexes need street access, service room and a highway ramp.'
+ return localRules(game.opening)?'Duplexes need street access and service room, plus either an open ramp or a shop and connected service center or branch. A parcel depot does not count as a shop.':'Duplexes need street access, service room and a highway ramp.'
 }
 function housingAdvice(outlook,site){
  const list=outlook.waiting.filter(b=>!site||b.building===site)
  const reason=list.find(b=>b.reason==='access')??list.find(b=>b.reason==='recruitment')??
    list.filter(b=>b.reason==='services').sort((a,b)=>a.size-b.size)[0]??list[0]
  if(!reason)return ''
+ if(reason.reason==='recruitment'&&newDeals(game))return recruitmentHint(game,outlook.layout,reason.building)
  if(reason.reason==='recruitment')return growthType(reason.building)==='flats'?'Apartments need an open shop or a ramp.':routeText()
  if(reason.reason==='access')return label(reason.building)+' needs a connected street along one side.'
  if(reason.reason==='size')return 'A household of '+reason.size+' needs a larger home.'
@@ -33,14 +34,15 @@ function nextStep(p,m,target,forecast){
  const outlook=housingOutlook(game,p)
  const missing=housingAdvice(outlook)
  const center=p.reserved.sites.find(s=>s.id==='services')
- const serviceHint=center&&!center.connected?'Connect the service center.':!center?m<3?'Service centers unlock in M3.':m<finalMonth(game)?'Start a service center by M'+(finalMonth(game)-1)+'.':'A new service center cannot finish in time.':''
+ const serviceHint=center&&!center.connected?'Connect the service center.':!center?m<finalMonth(game)?'Start a service center by M'+(finalMonth(game)-1)+'.':'A new service center cannot finish in time.':''
  const advice=[]
- if(seasonRules(game.opening)&&m>=5){
+ if(game.campaign&&m>=5)advice.push('Open Goals to see how to grow and win.')
+ else if(seasonRules(game.opening)&&m>=5){
   const path=seasonProgress(game)
   advice.push(path.qualified?'Job path secured. Keep $1,000 after debt and earn more than you spend.':
    'M'+(finalMonth(game)-2)+'–'+finalMonth(game)+' · Local jobs '+path.local+'/2 · '+(earnedGoal(game)?'Earn away, shop here':'Jobs outside town')+' '+path.regional+'/2. See Goals for household and job targets.')
  }
- if(newDeals(game)&&outlook.service&&m>=4)advice.push('Add a service branch or upgrade an existing site in Build.')
+ if(newDeals(game)&&outlook.service)advice.push('Add a service branch or upgrade an existing site in Build.')
  if(missing)advice.push(missing+(outlook.service&&outlook.room>0?' '+serviceHint:''))
  if(outlook.people&&!outlook.service&&outlook.room===1&&outlook.capacity<target&&serviceHint)advice.push(serviceHint)
  if(m>=5&&outlook.people+outlook.incoming<target){
@@ -120,17 +122,19 @@ function debrief(h,target,checkpoint){
   (milestone?'<p>First profitable month · M'+milestone.month+' earned '+cashText(milestone.net)+' after operating costs.</p>':'')
 }
 function reviewMonth(h,target,checkpoint){
+ if(game.campaign&&!checkpoint)return campaignResult(h)
  return goalPair(h.residents,target,h.net,h.month,false,h.supportReserve)+debrief(h,target,checkpoint)+
   '<details><summary>Month '+h.month+' results</summary>'+growthReport(h)+'</details>'
 }
 
 function seasonPanel(){
+ if(game.campaign)return campaignRules()
  if(!seasonRules(game.opening))return ''
  const path=seasonProgress(game)
  const track=(title,n)=>line((n>=2?'✓ ':'○ ')+title,n+' qualifying '+(n===1?'month':'months'))
  const land=commerceRules(game.opening)?landStatus(game):null
  const growth=land?'<h2>Expand south · City Hall</h2>'+(land.owned?'<p>Rows 13–14 are yours. Striped cells stay public.</p>':'<p>M5–'+(finalMonth(game)-1)+' · $400 for 14 new cells. Requires 9 residents, 30 developed cells and two months above $0.</p><div class="ledger">'+line('Residents',land.people+' / 9')+line('Developed cells',land.used+' / 30')+line('Surplus months',land.surplus+' / 2')+'</div>')+
-  '<p>Build a workshop from M3 through M'+(finalMonth(game)-2)+'. Connect a street and sign one employer in Business as construction finishes. A workshop entirely on the south strip offers more jobs.</p>':''
+  '<p>A workshop takes two months. Connect a street and sign one employer in Business as construction finishes. A workshop entirely on the south strip offers more jobs.</p>':''
  return '<h2>Two ways to win · M'+(finalMonth(game)-2)+'–'+finalMonth(game)+'</h2><p>In at least two of the last three months, meet the same job target while half or more of your households cover essentials without drawing on savings.</p>'+
   '<div class="ledger">'+track('Local · 15 residents working in town',path.local)+track(earnedGoal(game)?commuterTarget+' earn more away and shop here':'Regional · 8 residents working outside',path.regional)+
   path.rounds.map(r=>line('M'+r.month+' · '+r.stable+'/'+r.count+' stable',r.local+' local · '+r.outside+' outside'+(earnedGoal(game)?' · '+r.betterPay+' better offers · '+r.spentHere+' count':'')+(r.localMet?' ✓ local':'')+(r.regionalMet?' ✓ regional':''))).join('')+'</div>'+
@@ -195,6 +199,7 @@ function matchGoals(month,residents,estimate,end){
  const score=goalNet(estimate),reserve=reserveCash(game),floor=cashGoal(game)
  const stat=(label,value,met)=>'<div class="goalStat"><span>'+label+'</span><b class="'+(met?'reached':'')+'">'+(met?'✓ ':'')+value+'</b></div>'
  const section=(title,body,current=false)=>'<section class="goalStep'+(current?' currentStep':'')+'"><h3>'+title+'</h3>'+body+'</section>'
+ if(game.campaign)return campaignGoals(section,stat)
  const reached=checkpoint&&checkpoint.residents>=early&&goalNet(checkpoint)>0
  const people=checkpoint?.residents??residents,net=checkpoint?goalNet(checkpoint):score
  const challenge=game.history.some(h=>h.orders.includes('challenge-C'))

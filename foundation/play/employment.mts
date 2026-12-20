@@ -10,7 +10,7 @@ import type { Shift } from '../core/households.mts'
 // Pay is in whole game dollars per month. Transfers and totals use cents.
 // The first worker can take a full-time commute. A second works part time.
 export const publicRates=[50,65,80]
-export const jobNames={utilities:'Town maintenance',repairs:'Home maintenance',exchange:'Rival employer',retention:'Local retention jobs',depot:'Parcel depot',cleanup:'Cleanup crew',contract:'Regional contract',mill:'Furniture mill',studio:'Design studio',packing:'Shipment crew',provider:'Local providers',office:'Office contract',park:'Park crew',services:'Service center',construction:'Construction',shop:'Local shop',regional:'Regional employer',commute:'Regional part-time'}
+export const jobNames={lease:'New employers',utilities:'Town maintenance',repairs:'Home maintenance',exchange:'Rival employer',retention:'Local retention jobs',depot:'Parcel depot',cleanup:'Cleanup crew',contract:'Regional contract',mill:'Furniture mill',studio:'Design studio',packing:'Shipment crew',provider:'Local providers',office:'Office contract',park:'Park crew',services:'Service center',construction:'Construction',shop:'Local shop',regional:'Regional employer',commute:'Regional part-time'}
 type Sector=keyof typeof jobNames
 export function publicPremium(d:Development,pay:number){
   if(!publicRates.includes(pay))throw Error('Invalid public pay rate')
@@ -35,6 +35,10 @@ export function employment(families:Household[],d:Development,work:Work[],rate:n
     if(market.utilities)offer('utilities','maintenance',localJobPay,market.utilities)
     if(market.repairs)offer('repairs','housing',localJobPay,market.repairs)
     if(connected('services')||d.map.buildings.some(b=>b.type==='clinic'&&connected(b.id)))offer('provider',market.provider.account,market.provider.pay??100,market.provider.jobs)
+  }
+  for(const f of market?.employers??[]){
+    if(f.site==='ramp'?d.regionalAccess:connected(f.site))
+      offer('lease','employers',f.pay,Math.max(0,f.jobs-(f.site==='ramp'?(market?.lost??0):0)))
   }
   if(market?.depot&&connected('market'))offer('depot','employers',300,Math.max(0,market.depot-(market.lost??0)))
   if(market?.crew)offer('cleanup','employers',200,3)

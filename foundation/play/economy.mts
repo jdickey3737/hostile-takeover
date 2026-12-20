@@ -36,7 +36,7 @@ export function shopCosts(opening:number,sales:number,market:Market,extraJobs=0)
   const remaining=opening-rent-supplies
   return {rent,supplies,remaining,jobs:Math.max(0,Math.min(10+extraJobs,Math.floor(sales/retailJobSales),Math.floor(remaining/15000)))}
 }
-export type LaborMarket={recruit?:{name:string;limit:number;pay:number};defend?:boolean;depot?:number;crew?:boolean;trained?:string[];boom?:boolean;contract?:number;lost?:number;firm?:{id:import('./commerce.mts').Firm;seed:number};packing?:boolean;crewPay?:number;utilities?:number;repairs?:number;provider?:{account:string;jobs:number;pay?:number};account:string;shopJobs:number;outside:Set<string>}
+export type LaborMarket={employers?:{jobs:number;pay:number;site:string}[];recruit?:{name:string;limit:number;pay:number};defend?:boolean;depot?:number;crew?:boolean;trained?:string[];boom?:boolean;contract?:number;lost?:number;firm?:{id:import('./commerce.mts').Firm;seed:number};packing?:boolean;crewPay?:number;utilities?:number;repairs?:number;provider?:{account:string;jobs:number;pay?:number};account:string;shopJobs:number;outside:Set<string>}
 export function shopStatement(opening:number,sales:number,market:Market,payroll:number,rebate:number,aid:number,closing:number){
   const {rent,supplies}=shopCosts(opening,sales,market)
   const profit=sales-rent-supplies-payroll
@@ -45,7 +45,7 @@ export function shopStatement(opening:number,sales:number,market:Market,payroll:
   return {opening,sales,rent,supplies,payroll,profit,rebate,aid,change,closing}
 }
 export function householdStatements(families:Household[],before:Opening,after:Opening,shifts:Shift[],purchases:Purchase[],
-  property:(building:string)=>number,payments:Record<string,number>,expenses?:Record<string,{bills:number;unmet:number}>,benefits=new Map<string,number>(),credits:Record<string,number>={}){
+  property:(building:string)=>number,payments:Record<string,number>,expenses?:Record<string,{bills:number;unmet:number;serviceTax?:number}>,benefits=new Map<string,number>(),credits:Record<string,number>={}){
   return families.map(h=>{
     const work=shifts.filter(s=>s.worker===h.account)
     const wages=work.reduce((sum,s)=>sum+s.gross,0)

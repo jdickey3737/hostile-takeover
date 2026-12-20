@@ -23,10 +23,10 @@ function shopOffers(){
  const card=o=>{
   const depot=o.id==='depot',shared=o.id==='shareShop'
   const title=depot?'Parcel depot':shared?'Co-op · share sales tax':'Co-op · pay upfront'
-  const pitch=depot?'We cover setup if you give us the whole shop. No retail sales.':
-    shared?'We cover setup and keep half the sales tax. Your town gets 4% of sales.':'Your town pays for setup and keeps the full 8% sales tax.'
+  const pitch=depot?'We pay for setup. The depot provides jobs but no shopping. Duplexes need a separate shop and services or a highway ramp.':
+    shared?'We cover setup and keep half the sales tax. Your town gets '+salesRate(game)/2+'% of sales.':'Your town pays for setup and keeps the full '+salesRate(game)+'% sales tax.'
   const output=depot?'Up to '+jobs+' jobs at $300 each · '+cashText(Math.round(jobs*30000*taxRate))+' wage tax if filled.':
-    'At $500 in sales · up to 2 jobs at $150 each · '+cashText(shared?2000:4000)+' sales tax + '+cashText(Math.round(30000*taxRate))+' wage tax if filled.'
+    'At $500 in sales · up to 2 jobs at $150 each · '+cashText(retailReceipt(50000,salesRate(game),shared).tax)+' sales tax + '+cashText(Math.round(30000*taxRate))+' wage tax if filled.'
   let error=''
   try{draft(game,changeLease(o.id))}catch(e){error=e.message}
   const selected=current===o.id

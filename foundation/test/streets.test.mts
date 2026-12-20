@@ -43,7 +43,7 @@ test('only first phase opens, remaining land stays reserved, next payment is aut
   assert.deepEqual(closeMonth(a,['market@88:2'],9),b)
   assert.equal(closeMonth(closeMonth(g,[route+'~75~pay'],9),[],9).history[1].projects,0)
 })
-test('start controls access, invalid plans and late starts are rejected, old orders replay',()=>{
+test('start controls access, late work requires upfront payment, old orders replay',()=>{
   let g=startGame(42,eventStart)
   assert.equal(draft(g,[route]).cost,105000)
   assert.throws(()=>draft(g,[route+'~3~pay']),/park/)
@@ -52,7 +52,8 @@ test('start controls access, invalid plans and late starts are rejected, old ord
   assert.ok(draft(g,[route+'~51~pay']).live.access.includes(27))
   assert.ok(!draft(g,[route+'~75~pay']).live.access.includes(27))
   for(let m=1;m<16;m++)g=closeMonth(g,[],9)
-  assert.throws(()=>draft(g,[route+'~75~pay']),/Trim/)
+  assert.throws(()=>draft(g,[route+'~75~split']),/upfront/)
+  assert.ok(closeMonth(g,[route+'~75~pay'],9).finished)
 })
 test('noise affects adjacent home appeal and store disruption changes actual sales tax',()=>{
   let g=startGame(42,eventStart)

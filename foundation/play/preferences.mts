@@ -33,6 +33,7 @@ export function walks(d:Development){
 
 export type Surroundings={
   walk:ReturnType<typeof walks>;tax:number;shop:boolean;work:number;office:boolean
+  conditions?:(building:string,payment:number,property:number)=>number[]
   music:boolean;museum:boolean;blackMarket?:boolean;roadwork?:string[]
 }
 export function homeAppeal(h:Household,seed:number,working:boolean,savings:number,
@@ -41,6 +42,21 @@ export function homeAppeal(h:Household,seed:number,working:boolean,savings:numbe
   const near=(site:string)=>6/(5+town.walk(building,site))
   const park=near('park'),shop=town.shop?near('market'):0,center=near('services')
   const budget=stressed(strain)?2.2:favorite==='saving'||savings<50000?1.6:1
+  const scores=town.conditions?.(building,payment,property)
+  if(scores){
+    const family=h.size>=3,work=favorite==='work'||!working
+    const reasons=['more available housing','more affordable housing','better local job prospects','higher take-home wages',
+      'easier travel','safer streets','better access to care','more school places','better emergency coverage','quieter surroundings',
+      'an easier walk to the park','better basic services','more cultural activities','more trust in local government','more reliable services in a crisis']
+    const weights=[.5,2*budget,work?3:1,work?2:1,1, family?1.6:.7,1.2,family?2:.1,1,quiet?2:.6,
+      favorite==='park'?3:1,1.5,favorite==='museum'||favorite==='music'?2:.5,1.8,1]
+    const values:Record<string,number>=Object.fromEntries(scores.map((v,i)=>[reasons[i],v*weights[i]]))
+    values['nearby shopping']=shop*1.6
+    values['lower wage taxes']=working?(9-town.tax)*.25*budget:0
+    values['lower housing payments']=-(payment+property)/5500*budget
+    values['access to office work']=office&&town.office?center*2:0
+    return values
+  }
   return {
     'more trust in local government':town.blackMarket?(quiet?-3:-2):0,
     'less street construction':town.roadwork?.includes(building)?(quiet?-3:-1.5):0,
@@ -58,8 +74,8 @@ export function homeAppeal(h:Household,seed:number,working:boolean,savings:numbe
   }
 }
 export function compareHomes(current:ReturnType<typeof homeAppeal>,next:ReturnType<typeof homeAppeal>){
-  const changes=Object.entries(next).map(([reason,value])=>({
-    reason,value:value-current[reason as keyof typeof current]
+  const changes=Object.entries(next as Record<string,number>).map(([reason,value])=>({
+    reason,value:value-(current as Record<string,number>)[reason]
   })).sort((a,b)=>b.value-a.value)
   const best=changes[0],worst=changes.at(-1)!
   return {gain:changes.reduce((n,c)=>n+c.value,0),reason:best.value>0?best.reason:'',
@@ -73,19 +89,19 @@ export function movingBudget(payment:number,property:number,remaining:number){
 type Vacancy={seat:string;building:string;places:number;unit:number}
 export function rankMoves(families:Household[],ids:string[],population:number[],capacity:number[],
   vacant:Vacancy[][],route:(a:string,b:string)=>boolean,towns:Surroundings[],seed:number,
-  working:string[],funds:(h:Household)=>number,tax:(home:string)=>number,remaining:number,prices?:{current:Record<string,number>;quote:(i:number,b:string)=>number;strain?:Record<string,number>}){
+  working:string[],funds:(h:Household)=>number,tax:(home:string,town:number)=>number,remaining:number,prices?:{current:Record<string,number>;quote:(i:number,b:string)=>number;strain?:Record<string,number>}){
   return families.flatMap(h=>{
     const i=ids.indexOf(h.home.seat),balance=funds(h)
     const strain=prices?.strain?.[h.id]??0
-    const score=(k:number,building:string)=>homeAppeal(h,seed,working.includes(h.id),balance,towns[k],building,tax(building),
+    const score=(k:number,building:string)=>homeAppeal(h,seed,working.includes(h.id),balance,towns[k],building,tax(building,k),
       prices&&(k===i&&building===h.home.building?prices.current[h.id]:prices.quote(k,building)),strain)
     const current=score(i,h.home.building)
     return vacant.flatMap((units,k)=>{
       const local=i===k
       if(local?!stressed(strain):(!route(ids[i],ids[k])||population[k]+h.size>capacity[k]))return []
       return units.filter((a,index)=>a.places>=h.size&&
-        (!local||a.building!==h.home.building&&prices!.quote(k,a.building)+tax(a.building)<prices!.current[h.id]+tax(h.home.building))&&
-        balance>=(prices?movingBudget(prices.quote(k,a.building),tax(a.building),remaining):remaining*tax(a.building))&&
+        (!local||a.building!==h.home.building&&prices!.quote(k,a.building)+tax(a.building,k)<prices!.current[h.id]+tax(h.home.building,i))&&
+        balance>=(prices?movingBudget(prices.quote(k,a.building),tax(a.building,k),remaining):remaining*tax(a.building,k))&&
         units.findIndex(b=>b.building===a.building)===index).map(a=>{
         const {gain,reason,drawback}=compareHomes(current,score(k,a.building))
         return {i,k,h,gain:gain-1.5,building:a.building,reason,drawback}
