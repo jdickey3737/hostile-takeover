@@ -129,8 +129,10 @@ function placeSite(id){
 }
 
 function pickLayout(){
- dialog('Start at Central Park?','<p>Start with a 3×3 park, $9,000 and no buildings or residents. This replaces your current town and orders.</p>','Start new game',()=>{
-  save={tuning:save.tuning,returnTo:save.returnTo,start:defaultStart,pay:50,seed:Math.floor(Math.random()*999999),plays:[],orders:[],tax:9,extended:false}
+ dialog('Start at Central Park?','<p>Start with a 3×3 park, $9,000 and no buildings or residents. This replaces your current town and orders.</p><p><label for="restartSeed">Game seed (optional)</label><input id="restartSeed" type="number" min="0" max="999999" step="1" placeholder="Random if blank" style="width:100%"></p>','Start new game',()=>{
+  const raw=$('restartSeed').value.trim(),seed=raw===''?Math.floor(Math.random()*1000000):Number(raw)
+  if(!Number.isSafeInteger(seed)||seed<0||seed>999999){notice('Enter a whole-number seed between 0 and 999999. Your current town was kept.');return}
+  save={tuning:save.tuning,returnTo:save.returnTo,start:defaultStart,pay:50,seed,plays:[],orders:[],tax:9,extended:false}
   readError=false;group='All';view='grid';turn=0;dusk=false;zoom=false;recover();render();window.scrollTo(0,0)
  },'Keep town')
 }

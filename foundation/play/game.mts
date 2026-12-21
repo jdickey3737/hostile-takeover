@@ -21,7 +21,9 @@ import type { TownEvent } from './log.mts'
 import { validateTuning,tuneProject } from './settings.mts'
 import type { Tuning } from './settings.mts'
 import { workPlan } from './construction.mts'
-import { measuresHeld,measuresRequired,closesRequired } from '../core/takeover.mts'
+import { measuresRequired,closesRequired } from '../core/takeover.mts'
+import { pressureMonth,regionalPressure,residentSnapshot } from './pressure.mts'
+import type { Pressure,PressureMonth } from './pressure.mts'
 import type { Order,Work } from './construction.mts'
 
 export const names=['Elm Heights','Millbrook','Northgate','Fairview']
@@ -48,9 +50,8 @@ function roll(seed:number,...keys:unknown[]){
   return (n>>>0)/4294967296
 }
 type Trip={id:string;from:string;to:string}
-type TownState={gone?:number[];took?:number[];pressed?:number;pressing?:number;expanded?:boolean;cut?:boolean;debt?:number;jobless?:number;strain?:number;lease?:number;work:Work[];tenant:string;tax:number;guarantee:boolean;trips:Trip[]}
-export type Game={publicPay?:number;tuning?:Tuning;legacyCapacity?:boolean;opening:Opening;towns:TownState[];history:Summary[];finished:boolean;shortfall?:number;lastMove:Record<string,number>}
-export type Pressure={origin:string;rival:string;people:number|null;spending:number|null;held:number;closes:number}
+type TownState={expanded?:boolean;cut?:boolean;debt?:number;jobless?:number;strain?:number;lease?:number;work:Work[];tenant:string;tax:number;guarantee:boolean;trips:Trip[]}
+export type Game={pressureWindow?:PressureMonth[];publicPay?:number;tuning?:Tuning;legacyCapacity?:boolean;opening:Opening;towns:TownState[];history:Summary[];finished:boolean;shortfall?:number;lastMove:Record<string,number>}
 type Summary={pressure?:Pressure[];supportReserve:number;support:number;blocked:Barrier[];openingResidents:number;arrivals:{building:string;size:number}[];departures:number
   developed:number;added:number;completed:string[];jobs?:ReturnType<typeof employment>['summary'];services:number;maintenance:{id:string;cost:number}[];events:TownEvent[];month:number;residents:number;cash:number;net:number;property:number;tax:number;sales:number;operations:number;projects:number;other:number;news:string[];visits:number;orders:string[];delivered:number}
 export function startGame(seed:number,start=0,tuning?:Tuning,employmentEnabled=false):Game{
@@ -544,37 +545,19 @@ export function closeMonth(input:Game,orders:string[],tax:number):Game{
     g.towns[winner].tenant='Grocer'
     news.unshift(names[winner]+' secured the grocer for month '+(bid+1)+'. '+(scores.filter(s=>s===scores[winner]).length>1?'A draw settled equal offers.':'The supply guarantee tipped the bid.'))
   }
-  // Revised rules report the takeover dependence test each month, in both directions.
-  // It is a readout only. No bid can be made and nothing changes hands in this rehearsal.
-  const pressure:Pressure[]=[]
-  if(revised(o))for(let i=1;i<ids.length;i++){
-    const t=g.towns[i]
-    const movedTo=(a:number,b:number)=>moves.filter(v=>v.to.seat===ids[b]&&locals[a].some(h=>h.id===v.household))
-      .reduce((n,v)=>n+people.find(h=>h.id===v.household)!.size,0)
-    t.gone=[...(t.gone??[]),movedTo(i,0)].slice(-closesRequired)
-    t.took=[...(t.took??[]),movedTo(0,i)].slice(-closesRequired)
-    const measure=(from:number,to:number,left:number[])=>{
-      const spent=purchases.filter(q=>locals[from].some(h=>h.account===q.buyer))
-      const total=spent.reduce((n,q)=>n+q.price,0),there=spent.filter(q=>q.destination===treasury(to)).reduce((n,q)=>n+q.price,0)
-      const lost=left.reduce((n,v)=>n+v,0),base=population[from]+lost-left.at(-1)!
-      const row={origin:ids[from],rival:ids[to],people:{numerator:lost,denominator:base,share:base?lost/base:null},
-        spending:{numerator:there,denominator:total,share:total?there/total:null},work:null}
-      return {row,held:measuresHeld(row).length}
-    }
-    const on=measure(i,0,t.gone),from=measure(0,i,t.took)
-    t.pressed=on.held>=measuresRequired?(t.pressed??0)+1:0
-    t.pressing=from.held>=measuresRequired?(t.pressing??0)+1:0
-    for(const [m2,a,b,closes] of [[on,i,0,t.pressed],[from,0,i,t.pressing]] as const){
-      if(!m2.held)continue
-      pressure.push({origin:names[a],rival:names[b],people:m2.row.people.share,spending:m2.row.spending.share,held:m2.held,closes})
-      const pct=(v:number|null)=>v===null?'no data':Math.round(v*100)+'%'
-      // Tell the player about pressure on their own town early, and about their pull on a rival once it qualifies.
-      if(m2.held>=measuresRequired||!a)news.push(names[b]+' draws '+pct(m2.row.spending.share)+' of shop spending by '+names[a]+' households and '+pct(m2.row.people.share)+' of their residents: '+m2.held+' of 3 takeover measures'+(closes?', '+closes+' of '+closesRequired+' months in a row.':'.')+' Takeovers are not enabled in this rehearsal.')
-    }
-  }
   const blocked:Barrier[]=[]
   const arrivals=parkGame(g)?settleApplicants(o,house(state.plans,people,moves),projects[0],news,active(0),blocked):[]
   state=apply(state,{kind:'settle',activity:{shifts,purchases},transfers,due,moves,arrivals},hash)
+  const following=nextOpening(state,o.seats,hash)
+  // Only settled moves and pre-tax recorded purchases enter the pressure report.
+  const pressure:Pressure[]=revised(o)?regionalPressure(
+    g.pressureWindow=[...(g.pressureWindow??[]),pressureMonth(m,people,purchases,o.seats)].slice(-closesRequired),
+    residentSnapshot(following.households!),Object.fromEntries(ids.map((id,i)=>[id,names[i]])),
+    g.history.at(-1)?.pressure??[]):[]
+  for(const p of pressure)if(p.held>=measuresRequired||p.origin===names[0]&&p.held){
+    news.push(p.rival+' holds '+p.held+' of 3 takeover measures over '+p.origin+
+      (p.closes?' for '+p.closes+' consecutive closes.':'.')+' See Regional pressure. Takeovers are not enabled.')
+  }
   const r=treasuryReport(state,'A')
   const operations=plans[0].bills
   const net=property+r.taxes.wages+r.taxes.sales-operations
@@ -586,7 +569,7 @@ export function closeMonth(input:Game,orders:string[],tax:number):Game{
   g.history.push({...(revised(o)?{pressure}:{}),supportReserve:supportReserve(input,labor),support:jobSupport(input),blocked,openingResidents,arrivals:[],departures:0,developed,added:prior.vacantLots-plans[0].live.vacantLots,
     completed:plans[0].finished.map(w=>w.id),jobs:labor,...monthlyCosts(plans[0]),events:[],month:m,residents:r.housing!.residents,cash:r.closing.cash,net,property,tax:r.taxes.wages,
     sales:r.taxes.sales,operations,projects:r.payments.orders,other,news,visits,delivered,orders:[...orders]})
-  g.opening=nextOpening(state,o.seats,hash)
+  g.opening=following
   for(const q of plans[0].chosen)if(q.id.startsWith('clear-')){
     const town=g.opening.seats[0].neighborhood!
     town.buildings=town.buildings.filter(b=>b.id!==q.id.slice(6))

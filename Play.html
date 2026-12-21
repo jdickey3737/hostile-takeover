@@ -440,6 +440,14 @@ footer{position:relative;margin:0;max-width:none;width:100%;background:#fff;padd
 }
 @media(pointer:coarse){header button,#movePark,#departments button,#budget,#reports{min-height:44px}}
 details.rules{margin:8px 0;font-size:13px}details.rules summary{cursor:pointer;color:#12534a;min-height:32px}
+#regionalPressure{width:100%;min-height:44px;margin:8px 0;color:#12534a}
+.pressureRival{border:1px solid #b9c8c4;border-radius:8px;padding:10px;margin:10px 0}
+.pressureRival h3,.pressureDirection h4{margin:4px 0 8px}
+.pressureDirection{border-top:1px solid #cbd6d3;padding:10px 0}
+.pressureStatus{font-weight:650;color:#12534a;margin-bottom:10px}
+.pressureMetric{display:flex;justify-content:space-between;gap:8px}
+.pressureDirection progress{display:block;width:100%;height:12px;accent-color:#12534a}
+.pressureDirection small{display:block;margin:4px 0 10px}
 </style>
 <header><strong>HOSTILE TAKEOVER</strong>
 <div id="departments" role="group" aria-label="Town management">
@@ -456,6 +464,7 @@ details.rules{margin:8px 0;font-size:13px}details.rules summary{cursor:pointer;c
 <div id="art"><canvas role="img" id="scene"></canvas><svg hidden viewBox="0 0 600 600" id="map" role="img"></svg></div>
 <div class="controls" id="tools"><button id="rotate">↻ Rotate</button><button id="tilt">Tilt</button><button id="light">Dusk</button><button id="zoom">Zoom in</button><button id="resetView" hidden>Reset view</button></div>
 </figure>
+<button id="regionalPressure" hidden>Regional pressure</button>
 <button id="pulse" aria-haspopup="dialog" hidden></button>
 <div id="updates">
 <small id="hint"></small>
@@ -1154,7 +1163,8 @@ function mayBid(history            ){
 // Closes of qualifying pressure so far, for the warning shown to the target.
 function pressureStreak(history            ){
   let n=0
-  for(const f of [...history].reverse()){if(measuresHeld(f).length<measuresRequired)break;n++}
+  const latest=history.at(-1)
+  for(const f of [...history].reverse()){if(f.origin!==latest?.origin||f.rival!==latest?.rival||measuresHeld(f).length<measuresRequired)break;n++}
   return n
 }
 // Price in cents. Approval is 0 to 100. A contented, independent town costs 2.5 times
@@ -1170,7 +1180,7 @@ function takeoverPrice(assessed       ,approval       ,held       ){
 // The defender's only lever in that window is approval, which raises the price.
 function settleBid(bid    ,close       ,approval       ,history            ,bidderCash       ){
   if(close<bid.announced+noticeCloses)return {outcome:'pending'         }
-  if(!mayBid(history))return {outcome:'lapsed'         ,owed:0}          // the defender broke the dependence
+  if(!mayBid(history)||history.at(-1)?.origin!==bid.target||history.at(-1)?.rival!==bid.bidder)return {outcome:'lapsed'         ,owed:0}          // the defender broke the dependence
   const due=takeoverPrice(bid.assessed,approval,measuresHeld(history.at(-1) ).length)
   if(bidderCash<due)return {outcome:'withdrawn'         ,owed:Math.round(due*cancelFee/100)}
   return {outcome:'borough'         ,paid:due,terms:{owner:bid.bidder,manager:bid.target,share:boroughShare}}
@@ -1185,7 +1195,7 @@ function boroughReceipts(receipts       ){
 function wonIndependence(sinceTakeover            ,paid       ,buyback=0){
   if(buyback>=paid)return true
   const recent=sinceTakeover.slice(-independenceCloses)
-  return recent.length===independenceCloses&&recent.every(f=>measuresHeld(f).length<measuresRequired)
+  return recent.length===independenceCloses&&recent.every(f=>f.origin===recent[0].origin&&f.rival===recent[0].rival&&measuresHeld(f).length<measuresRequired)
 }
 
 
@@ -2083,6 +2093,59 @@ function townEvents(before     ,after     ,plan                         ,
   return events
 }
 
+// Observation-only regional influence. Use distinct residents at the opening of
+// the rolling window and their actual location at its close, not gross moves.
+
+
+
+
+
+
+
+
+
+
+
+function residentSnapshot(households            )                   {
+  return households.map(h=>({id:h.id,seat:h.home.seat,size:h.size}))
+}
+function pressureMonth(month       ,households            ,purchases           ,seats                             )              {
+  const homes=new Map(households.map(h=>[h.account,h.home.seat]))
+  const destinations=new Map(seats.map(s=>[s.account,s.id]))
+  const spending                   =[]
+  for(const p of purchases){
+    const origin=homes.get(p.buyer),rival=destinations.get(p.destination)
+    if(origin&&rival)spending.push({origin,rival,cents:p.price})
+  }
+  return {month,opening:residentSnapshot(households),spending}
+}
+const share=(n       ,d       )=>d?n/d:null
+function regionalPressure(window                ,closing                   ,townNames                      ,previous           )           {
+  const recent=window.slice(-closesRequired)
+  if(!recent.length)return []
+  const opening=recent[0].opening,now=new Map(closing.map(h=>[h.id,h.seat]))
+  const spending=recent.flatMap(h=>h.spending)
+  const rows           =[]
+  for(const origin of Object.keys(townNames))for(const rival of Object.keys(townNames)){
+    if(origin===rival||(origin!=='A'&&rival!=='A'))continue
+    const base=opening.filter(h=>h.seat===origin)
+    const peopleTotal=base.reduce((n,h)=>n+h.size,0)
+    const peopleCount=base.filter(h=>now.get(h.id)===rival).reduce((n,h)=>n+h.size,0)
+    const purchases=spending.filter(p=>p.origin===origin)
+    const spendingTotal=purchases.reduce((n,p)=>n+p.cents,0)
+    const spendingCents=purchases.filter(p=>p.rival===rival).reduce((n,p)=>n+p.cents,0)
+    const row={origin,rival,people:{numerator:peopleCount,denominator:peopleTotal,share:share(peopleCount,peopleTotal)},
+      spending:{numerator:spendingCents,denominator:spendingTotal,share:share(spendingCents,spendingTotal)},work:null}
+    const held=measuresHeld(row).length
+    const prior=previous.find(p=>p.origin===townNames[origin]&&p.rival===townNames[rival])
+    rows.push({origin:townNames[origin],rival:townNames[rival],people:row.people.share,spending:row.spending.share,
+      held,closes:held>=measuresRequired?(prior?.closes??0)+1:0,peopleCount,peopleTotal,spendingCents,spendingTotal,window:recent.length})
+  }
+  return rows
+}
+
+
+
 
 
 
@@ -2132,7 +2195,6 @@ function roll(seed       ,...keys          ){
   n=Math.imul(n^(n>>>16),0x45d9f3b)
   return (n>>>0)/4294967296
 }
-
 
 
 
@@ -2629,37 +2691,19 @@ function closeMonth(input     ,orders         ,tax       )     {
     g.towns[winner].tenant='Grocer'
     news.unshift(names[winner]+' secured the grocer for month '+(bid+1)+'. '+(scores.filter(s=>s===scores[winner]).length>1?'A draw settled equal offers.':'The supply guarantee tipped the bid.'))
   }
-  // Revised rules report the takeover dependence test each month, in both directions.
-  // It is a readout only. No bid can be made and nothing changes hands in this rehearsal.
-  const pressure           =[]
-  if(revised(o))for(let i=1;i<ids.length;i++){
-    const t=g.towns[i]
-    const movedTo=(a       ,b       )=>moves.filter(v=>v.to.seat===ids[b]&&locals[a].some(h=>h.id===v.household))
-      .reduce((n,v)=>n+people.find(h=>h.id===v.household) .size,0)
-    t.gone=[...(t.gone??[]),movedTo(i,0)].slice(-closesRequired)
-    t.took=[...(t.took??[]),movedTo(0,i)].slice(-closesRequired)
-    const measure=(from       ,to       ,left         )=>{
-      const spent=purchases.filter(q=>locals[from].some(h=>h.account===q.buyer))
-      const total=spent.reduce((n,q)=>n+q.price,0),there=spent.filter(q=>q.destination===treasury(to)).reduce((n,q)=>n+q.price,0)
-      const lost=left.reduce((n,v)=>n+v,0),base=population[from]+lost-left.at(-1)
-      const row={origin:ids[from],rival:ids[to],people:{numerator:lost,denominator:base,share:base?lost/base:null},
-        spending:{numerator:there,denominator:total,share:total?there/total:null},work:null}
-      return {row,held:measuresHeld(row).length}
-    }
-    const on=measure(i,0,t.gone),from=measure(0,i,t.took)
-    t.pressed=on.held>=measuresRequired?(t.pressed??0)+1:0
-    t.pressing=from.held>=measuresRequired?(t.pressing??0)+1:0
-    for(const [m2,a,b,closes] of [[on,i,0,t.pressed],[from,0,i,t.pressing]]         ){
-      if(!m2.held)continue
-      pressure.push({origin:names[a],rival:names[b],people:m2.row.people.share,spending:m2.row.spending.share,held:m2.held,closes})
-      const pct=(v            )=>v===null?'no data':Math.round(v*100)+'%'
-      // Tell the player about pressure on their own town early, and about their pull on a rival once it qualifies.
-      if(m2.held>=measuresRequired||!a)news.push(names[b]+' draws '+pct(m2.row.spending.share)+' of shop spending by '+names[a]+' households and '+pct(m2.row.people.share)+' of their residents: '+m2.held+' of 3 takeover measures'+(closes?', '+closes+' of '+closesRequired+' months in a row.':'.')+' Takeovers are not enabled in this rehearsal.')
-    }
-  }
   const blocked          =[]
   const arrivals=parkGame(g)?settleApplicants(o,house(state.plans,people,moves),projects[0],news,active(0),blocked):[]
   state=apply(state,{kind:'settle',activity:{shifts,purchases},transfers,due,moves,arrivals},hash)
+  const following=nextOpening(state,o.seats,hash)
+  // Only settled moves and pre-tax recorded purchases enter the pressure report.
+  const pressure           =revised(o)?regionalPressure(
+    g.pressureWindow=[...(g.pressureWindow??[]),pressureMonth(m,people,purchases,o.seats)].slice(-closesRequired),
+    residentSnapshot(following.households ),Object.fromEntries(ids.map((id,i)=>[id,names[i]])),
+    g.history.at(-1)?.pressure??[]):[]
+  for(const p of pressure)if(p.held>=measuresRequired||p.origin===names[0]&&p.held){
+    news.push(p.rival+' holds '+p.held+' of 3 takeover measures over '+p.origin+
+      (p.closes?' for '+p.closes+' consecutive closes.':'.')+' See Regional pressure. Takeovers are not enabled.')
+  }
   const r=treasuryReport(state,'A')
   const operations=plans[0].bills
   const net=property+r.taxes.wages+r.taxes.sales-operations
@@ -2671,7 +2715,7 @@ function closeMonth(input     ,orders         ,tax       )     {
   g.history.push({...(revised(o)?{pressure}:{}),supportReserve:supportReserve(input,labor),support:jobSupport(input),blocked,openingResidents,arrivals:[],departures:0,developed,added:prior.vacantLots-plans[0].live.vacantLots,
     completed:plans[0].finished.map(w=>w.id),jobs:labor,...monthlyCosts(plans[0]),events:[],month:m,residents:r.housing .residents,cash:r.closing.cash,net,property,tax:r.taxes.wages,
     sales:r.taxes.sales,operations,projects:r.payments.orders,other,news,visits,delivered,orders:[...orders]})
-  g.opening=nextOpening(state,o.seats,hash)
+  g.opening=following
   for(const q of plans[0].chosen)if(q.id.startsWith('clear-')){
     const town=g.opening.seats[0].neighborhood
     town.buildings=town.buildings.filter(b=>b.id!==q.id.slice(6))
@@ -3421,8 +3465,10 @@ function placeSite(id){
 }
 
 function pickLayout(){
- dialog('Start at Central Park?','<p>Start with a 3×3 park, $9,000 and no buildings or residents. This replaces your current town and orders.</p>','Start new game',()=>{
-  save={tuning:save.tuning,returnTo:save.returnTo,start:defaultStart,pay:50,seed:Math.floor(Math.random()*999999),plays:[],orders:[],tax:9,extended:false}
+ dialog('Start at Central Park?','<p>Start with a 3×3 park, $9,000 and no buildings or residents. This replaces your current town and orders.</p><p><label for="restartSeed">Game seed (optional)</label><input id="restartSeed" type="number" min="0" max="999999" step="1" placeholder="Random if blank" style="width:100%"></p>','Start new game',()=>{
+  const raw=$('restartSeed').value.trim(),seed=raw===''?Math.floor(Math.random()*1000000):Number(raw)
+  if(!Number.isSafeInteger(seed)||seed<0||seed>999999){notice('Enter a whole-number seed between 0 and 999999. Your current town was kept.');return}
+  save={tuning:save.tuning,returnTo:save.returnTo,start:defaultStart,pay:50,seed,plays:[],orders:[],tax:9,extended:false}
   readError=false;group='All';view='grid';turn=0;dusk=false;zoom=false;recover();render();window.scrollTo(0,0)
  },'Keep town')
 }
@@ -4385,6 +4431,7 @@ function towns(){
  return rect(0,0,600,600,'#cadaC6')+cards.join('')+rect(0,275,600,44,'#3b4b53')+tag(300,297,'Regional highway')
 }
 function draw(d,p){
+ $('regionalPressure').hidden=view!=='rivals'||!revised(game.opening)
  $('scene').hidden=view!=='town'
  $('tools').hidden=view!=='town'&&!freeCamera
  for(const id of ['rotate','tilt','light'])$(id).hidden=view!=='town'||id==='tilt'&&!freeCamera
@@ -4655,7 +4702,48 @@ function openBudget(showNet){
  display(showNet||!plan)
 }
 $('budget').onclick=()=>openBudget(false)
-$('reports').onclick=()=>dialog('Monthly reports',[...game.history].reverse().map(h=>'<h2>Month '+h.month+'</h2>'+report(h)).join(''),'Done')
+function pressureReport(){
+ const h=game.history.at(-1)
+ const metric=(value,count,total,target,format)=>'<div class="pressureMetric"><span>'+format(count)+' / '+format(total)+'</span><strong>'+ (value===null?'No data':(value*100).toFixed(1)+'%')+'</strong></div>'+
+  '<progress max="100" value="'+(value===null?0:value*100)+'" aria-label="Observed share"></progress><small>Threshold '+target+'%'+(value!==null&&value*100>=target?' · Met':'')+'</small>'
+ dialog('Regional pressure','<p>Economic dependence is measured in each direction. Work is not tracked by town yet. This report cannot transfer ownership.</p>'+
+  (!h?.pressure?.length?'<p>Submit the first month to collect evidence.</p>':
+   '<p>Only recorded pre-tax purchases count; residents are counted once from the start to the end of the window.</p><div class="line"><label for="pressureMonthSelect">Review month</label><select id="pressureMonthSelect">'+game.history.map(m=>'<option value="'+m.month+'">Month '+m.month+'</option>').join('')+'</select></div><p id="pressurePeriod"></p><div id="pressureRows"></div>')+
+  '<p><button id="pressureReports">Monthly reports</button></p>','Done')
+ $('pressureReports').onclick=()=>{ $('modal').close();openReports() }
+ if(!h?.pressure?.length)return
+ const selector=$('pressureMonthSelect')
+ selector.value=String(h.month)
+ function show(){
+  const rows=game.history.find(m=>m.month===Number(selector.value))?.pressure??[]
+  $('pressurePeriod').textContent='Last '+(rows[0]?.window??0)+' settled month(s)'
+  $('pressureRows').innerHTML=names.slice(1).map(name=>'<section class="pressureRival"><h3>'+name+'</h3>'+rows.filter(p=>p.origin===name||p.rival===name).map(p=>
+   '<div class="pressureDirection"><h4>'+p.rival+' draws from '+p.origin+'</h4><div class="pressureStatus">'+p.held+' of 3 measures · '+Math.min(p.closes,closesRequired)+' / '+closesRequired+' qualifying closes'+(p.closes>=closesRequired?' · Threshold reached (trial only)':'')+'</div>'+
+   '<b>Residents</b>'+metric(p.people,p.peopleCount,p.peopleTotal,takeoverThresholds.people*100,String)+
+   '<b>Shop spending</b>'+metric(p.spending,p.spendingCents,p.spendingTotal,takeoverThresholds.spending*100,cashText)+
+   '<small>Work · Not tracked (threshold 35%)</small></div>').join('')+'</section>').join('')
+ }
+ selector.onchange=show;show()
+}
+$('regionalPressure').onclick=pressureReport
+function exportPlaytest(){
+ // Only this town's inputs and results, not the saved town behind a test session.
+ const {seed,start,tuning,parkCell,plays,orders,tax,pay,extended}=save
+ const payload={schema:1,rules:game.opening.rules,seed,start,tuning,parkCell,plays,orders,tax,pay,extended,
+  finished:game.finished,shortfall:game.shortfall??null,cash:game.opening.balances['town-A'],
+  debt:game.towns[0].debt??0,standing:revised(game.opening)?standing(game):null,history:game.history}
+ const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}))
+ const a=document.createElement('a');a.href=url;a.download='elm-'+game.opening.rules+'-'+seed+'-M'+game.history.length+'.json'
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)
+}
+function openReports(){
+ dialog('Monthly reports','<p>Game seed '+save.seed+' · '+game.opening.rules+'</p><div class="line">'+
+  '<button id="exportPlaytest">Export playtest (JSON)</button>'+(revised(game.opening)?'<button id="reportPressure">Regional pressure</button>':'')+'</div>'+
+  (game.history.length?[...game.history].reverse().map(h=>'<h2>Month '+h.month+'</h2>'+report(h)).join(''):'<p>No settled months yet.</p>'),'Done')
+ $('exportPlaytest').onclick=exportPlaytest
+ if($('reportPressure'))$('reportPressure').onclick=()=>{$('modal').close();pressureReport()}
+}
+$('reports').onclick=openReports
 $('settings').onclick=openSettings
 $('help').onclick=()=>parkGame(game)?dialog('From park to neighborhood','<p>Month 1 · Move the park for free until this month ends. Use two actions to place homes and a street in either order. Run a street between the park and homes. Any shared edge works. Each house takes one action. The three-home block builds all three together. Taxes begin the following month.</p><p>Month 2 · Use up to two actions to extend streets, finish housing or build Vacant Business Space. Add D8 for future highway access. Utilities are automatic.</p><p>Month 3 · Three actions and wage tax controls unlock. Bid for the grocer with a connected storefront or lease to a co-op in M4 or M5. A lease opens next month.</p><p>Individual homes need roads and services. '+routeText()+' Start duplexes by M4 and two-month projects by M5.'+(localRules(game.opening)?'</p><p>Two consecutive months with more than half the workforce unemployed trigger $10 per unemployed worker in job support the following month.':'')+'</p><p>Reach '+practiceTarget(game,false)+' residents and a surplus at month 4. Continue to month 6 to aim for '+practiceTarget(game,true)+'. Keep enough cash for the next month’s bills before new tax receipts.</p>','Play'):dialog('Play the neighborhood','<p>Attract 36 residents and collect more recurring taxes than you spend on services and upkeep. This untimed rehearsal has four months and two optional months.</p><p>Choose up to three orders a month. Select a site on the grid. Rotate with the button or R. Use arrow keys or drag to move. Edit site changes a planned order. Review and end the month to pay once. Competitors act at the same time.</p><p>A one-month street opens at this close. A two-month project begun in month one opens at the end of month two. Buildings pay upkeep from completion, even without a street. Occupied homes start paying next month.</p><p>Build an access road and ramp for migration. Families compare taxes, shops, parks and housing. They can choose to stay. Shops compete for spending and jobs depend on sales.</p><p>One grocer picks a town after month one. The supply bid helps but a tied offer goes to a draw. A co-op is available later. The last two months are optional. Projects scheduled after month four need that extension.</p>','Play')
 function resetGame(){pickLayout()}

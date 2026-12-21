@@ -440,6 +440,14 @@ footer{position:relative;margin:0;max-width:none;width:100%;background:#fff;padd
 }
 @media(pointer:coarse){header button,#movePark,#departments button,#budget,#reports{min-height:44px}}
 details.rules{margin:8px 0;font-size:13px}details.rules summary{cursor:pointer;color:#12534a;min-height:32px}
+#regionalPressure{width:100%;min-height:44px;margin:8px 0;color:#12534a}
+.pressureRival{border:1px solid #b9c8c4;border-radius:8px;padding:10px;margin:10px 0}
+.pressureRival h3,.pressureDirection h4{margin:4px 0 8px}
+.pressureDirection{border-top:1px solid #cbd6d3;padding:10px 0}
+.pressureStatus{font-weight:650;color:#12534a;margin-bottom:10px}
+.pressureMetric{display:flex;justify-content:space-between;gap:8px}
+.pressureDirection progress{display:block;width:100%;height:12px;accent-color:#12534a}
+.pressureDirection small{display:block;margin:4px 0 10px}
 </style>
 <header><strong>HOSTILE TAKEOVER</strong>
 <div id="departments" role="group" aria-label="Town management">
@@ -456,6 +464,7 @@ details.rules{margin:8px 0;font-size:13px}details.rules summary{cursor:pointer;c
 <div id="art"><canvas role="img" id="scene"></canvas><svg hidden viewBox="0 0 600 600" id="map" role="img"></svg></div>
 <div class="controls" id="tools"><button id="rotate">↻ Rotate</button><button id="tilt">Tilt</button><button id="light">Dusk</button><button id="zoom">Zoom in</button><button id="resetView" hidden>Reset view</button></div>
 </figure>
+<button id="regionalPressure" hidden>Regional pressure</button>
 <button id="pulse" aria-haspopup="dialog" hidden></button>
 <div id="updates">
 <small id="hint"></small>

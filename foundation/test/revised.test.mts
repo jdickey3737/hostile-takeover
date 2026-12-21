@@ -208,16 +208,18 @@ test('takeover readout: dependence is measured both ways each month and changes 
   for(let seed=1;seed<=20;seed++){
     const g=run(townStart,regional,seed,12)
     for(const h of g.history)for(const p of h.pressure??[]){
-      assert.ok(p.held>=1&&p.held<=3)
+      assert.ok(p.held>=0&&p.held<=2)
+      assert.ok(p.people===null||p.people>=0&&p.people<=1)
+      assert.equal(h.pressure!.length,6)
       assert.ok(p.spending===null||p.spending>=0&&p.spending<=1)
-      if(p.rival==='Elm Heights')on++;else from++
+      if(p.held){if(p.rival==='Elm Heights')on++;else from++}
     }
     // The readout never moves a town or its money: every rival still has its own seat and account.
     assert.deepEqual(g.opening.seats.map(s=>s.id),['A','B','C','D'])
   }
   assert.ok(on+from>0)
   // A town with no ramp exerts and feels no pressure, and the local rules carry no readout at all.
-  assert.ok(run(townStart,shop).history.every(h=>!h.pressure!.length))
+  assert.ok(run(townStart,shop).history.every(h=>h.pressure!.every(p=>p.held===0)))
   assert.ok(run(localStart,regional).history.every(h=>h.pressure===undefined))
 })
 
