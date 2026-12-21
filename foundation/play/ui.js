@@ -246,6 +246,7 @@ function towns(){
  return rect(0,0,600,600,'#cadaC6')+cards.join('')+rect(0,275,600,44,'#3b4b53')+tag(300,297,'Regional highway')
 }
 function draw(d,p){
+ $('regionalPressure').hidden=view!=='rivals'||!revised(game.opening)
  $('scene').hidden=view!=='town'
  $('tools').hidden=view!=='town'&&!freeCamera
  for(const id of ['rotate','tilt','light'])$(id).hidden=view!=='town'||id==='tilt'&&!freeCamera
@@ -516,7 +517,48 @@ function openBudget(showNet){
  display(showNet||!plan)
 }
 $('budget').onclick=()=>openBudget(false)
-$('reports').onclick=()=>dialog('Monthly reports',[...game.history].reverse().map(h=>'<h2>Month '+h.month+'</h2>'+report(h)).join(''),'Done')
+function pressureReport(){
+ const h=game.history.at(-1)
+ const metric=(value,count,total,target,format)=>'<div class="pressureMetric"><span>'+format(count)+' / '+format(total)+'</span><strong>'+ (value===null?'No data':(value*100).toFixed(1)+'%')+'</strong></div>'+
+  '<progress max="100" value="'+(value===null?0:value*100)+'" aria-label="Observed share"></progress><small>Threshold '+target+'%'+(value!==null&&value*100>=target?' · Met':'')+'</small>'
+ dialog('Regional pressure','<p>Economic dependence is measured in each direction. Work is not tracked by town yet. This report cannot transfer ownership.</p>'+
+  (!h?.pressure?.length?'<p>Submit the first month to collect evidence.</p>':
+   '<p>Only recorded pre-tax purchases count; residents are counted once from the start to the end of the window.</p><div class="line"><label for="pressureMonthSelect">Review month</label><select id="pressureMonthSelect">'+game.history.map(m=>'<option value="'+m.month+'">Month '+m.month+'</option>').join('')+'</select></div><p id="pressurePeriod"></p><div id="pressureRows"></div>')+
+  '<p><button id="pressureReports">Monthly reports</button></p>','Done')
+ $('pressureReports').onclick=()=>{ $('modal').close();openReports() }
+ if(!h?.pressure?.length)return
+ const selector=$('pressureMonthSelect')
+ selector.value=String(h.month)
+ function show(){
+  const rows=game.history.find(m=>m.month===Number(selector.value))?.pressure??[]
+  $('pressurePeriod').textContent='Last '+(rows[0]?.window??0)+' settled month(s)'
+  $('pressureRows').innerHTML=names.slice(1).map(name=>'<section class="pressureRival"><h3>'+name+'</h3>'+rows.filter(p=>p.origin===name||p.rival===name).map(p=>
+   '<div class="pressureDirection"><h4>'+p.rival+' draws from '+p.origin+'</h4><div class="pressureStatus">'+p.held+' of 3 measures · '+Math.min(p.closes,closesRequired)+' / '+closesRequired+' qualifying closes'+(p.closes>=closesRequired?' · Threshold reached (trial only)':'')+'</div>'+
+   '<b>Residents</b>'+metric(p.people,p.peopleCount,p.peopleTotal,takeoverThresholds.people*100,String)+
+   '<b>Shop spending</b>'+metric(p.spending,p.spendingCents,p.spendingTotal,takeoverThresholds.spending*100,cashText)+
+   '<small>Work · Not tracked (threshold 35%)</small></div>').join('')+'</section>').join('')
+ }
+ selector.onchange=show;show()
+}
+$('regionalPressure').onclick=pressureReport
+function exportPlaytest(){
+ // Only this town's inputs and results, not the saved town behind a test session.
+ const {seed,start,tuning,parkCell,plays,orders,tax,pay,extended}=save
+ const payload={schema:1,rules:game.opening.rules,seed,start,tuning,parkCell,plays,orders,tax,pay,extended,
+  finished:game.finished,shortfall:game.shortfall??null,cash:game.opening.balances['town-A'],
+  debt:game.towns[0].debt??0,standing:revised(game.opening)?standing(game):null,history:game.history}
+ const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}))
+ const a=document.createElement('a');a.href=url;a.download='elm-'+game.opening.rules+'-'+seed+'-M'+game.history.length+'.json'
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)
+}
+function openReports(){
+ dialog('Monthly reports','<p>Game seed '+save.seed+' · '+game.opening.rules+'</p><div class="line">'+
+  '<button id="exportPlaytest">Export playtest (JSON)</button>'+(revised(game.opening)?'<button id="reportPressure">Regional pressure</button>':'')+'</div>'+
+  (game.history.length?[...game.history].reverse().map(h=>'<h2>Month '+h.month+'</h2>'+report(h)).join(''):'<p>No settled months yet.</p>'),'Done')
+ $('exportPlaytest').onclick=exportPlaytest
+ if($('reportPressure'))$('reportPressure').onclick=()=>{$('modal').close();pressureReport()}
+}
+$('reports').onclick=openReports
 $('settings').onclick=openSettings
 $('help').onclick=()=>parkGame(game)?dialog('From park to neighborhood','<p>Month 1 · Move the park for free until this month ends. Use two actions to place homes and a street in either order. Run a street between the park and homes. Any shared edge works. Each house takes one action. The three-home block builds all three together. Taxes begin the following month.</p><p>Month 2 · Use up to two actions to extend streets, finish housing or build Vacant Business Space. Add D8 for future highway access. Utilities are automatic.</p><p>Month 3 · Three actions and wage tax controls unlock. Bid for the grocer with a connected storefront or lease to a co-op in M4 or M5. A lease opens next month.</p><p>Individual homes need roads and services. '+routeText()+' Start duplexes by M4 and two-month projects by M5.'+(localRules(game.opening)?'</p><p>Two consecutive months with more than half the workforce unemployed trigger $10 per unemployed worker in job support the following month.':'')+'</p><p>Reach '+practiceTarget(game,false)+' residents and a surplus at month 4. Continue to month 6 to aim for '+practiceTarget(game,true)+'. Keep enough cash for the next month’s bills before new tax receipts.</p>','Play'):dialog('Play the neighborhood','<p>Attract 36 residents and collect more recurring taxes than you spend on services and upkeep. This untimed rehearsal has four months and two optional months.</p><p>Choose up to three orders a month. Select a site on the grid. Rotate with the button or R. Use arrow keys or drag to move. Edit site changes a planned order. Review and end the month to pay once. Competitors act at the same time.</p><p>A one-month street opens at this close. A two-month project begun in month one opens at the end of month two. Buildings pay upkeep from completion, even without a street. Occupied homes start paying next month.</p><p>Build an access road and ramp for migration. Families compare taxes, shops, parks and housing. They can choose to stay. Shops compete for spending and jobs depend on sales.</p><p>One grocer picks a town after month one. The supply bid helps but a tied offer goes to a draw. A co-op is available later. The last two months are optional. Projects scheduled after month four need that extension.</p>','Play')
 function resetGame(){pickLayout()}

@@ -28,7 +28,8 @@ export function mayBid(history:Influence[]){
 // Closes of qualifying pressure so far, for the warning shown to the target.
 export function pressureStreak(history:Influence[]){
   let n=0
-  for(const f of [...history].reverse()){if(measuresHeld(f).length<measuresRequired)break;n++}
+  const latest=history.at(-1)
+  for(const f of [...history].reverse()){if(f.origin!==latest?.origin||f.rival!==latest?.rival||measuresHeld(f).length<measuresRequired)break;n++}
   return n
 }
 // Price in cents. Approval is 0 to 100. A contented, independent town costs 2.5 times
@@ -44,7 +45,7 @@ export type Bid={bidder:string;target:string;assessed:number;announced:number}
 // The defender's only lever in that window is approval, which raises the price.
 export function settleBid(bid:Bid,close:number,approval:number,history:Influence[],bidderCash:number){
   if(close<bid.announced+noticeCloses)return {outcome:'pending' as const}
-  if(!mayBid(history))return {outcome:'lapsed' as const,owed:0}          // the defender broke the dependence
+  if(!mayBid(history)||history.at(-1)?.origin!==bid.target||history.at(-1)?.rival!==bid.bidder)return {outcome:'lapsed' as const,owed:0}          // the defender broke the dependence
   const due=takeoverPrice(bid.assessed,approval,measuresHeld(history.at(-1)!).length)
   if(bidderCash<due)return {outcome:'withdrawn' as const,owed:Math.round(due*cancelFee/100)}
   return {outcome:'borough' as const,paid:due,terms:{owner:bid.bidder,manager:bid.target,share:boroughShare}}
@@ -59,5 +60,5 @@ export function boroughReceipts(receipts:number){
 export function wonIndependence(sinceTakeover:Influence[],paid:number,buyback=0){
   if(buyback>=paid)return true
   const recent=sinceTakeover.slice(-independenceCloses)
-  return recent.length===independenceCloses&&recent.every(f=>measuresHeld(f).length<measuresRequired)
+  return recent.length===independenceCloses&&recent.every(f=>f.origin===recent[0].origin&&f.rival===recent[0].rival&&measuresHeld(f).length<measuresRequired)
 }

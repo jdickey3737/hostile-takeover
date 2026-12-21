@@ -50,3 +50,13 @@ test('the loser keeps the town as a borough and can win it back',()=>{
   assert.equal(wonIndependence([strong,weak,weak,weak],1_150_000),true)
   assert.equal(wonIndependence([strong,strong,strong],1_150_000,1_150_000),true)   // buy-back at the price paid
 })
+
+test('pressure cannot be borrowed from a different rival or reversed direction',()=>{
+  const other={...strong,rival:'Fairview'}
+  const reverse={...strong,origin:'Elm Heights',rival:'Millbrook'}
+  assert.equal(pressureStreak([strong,strong,other]),1)
+  const bid={bidder:'Elm Heights',target:'Millbrook',assessed:1_000_000,announced:8}
+  assert.equal(settleBid(bid,9,40,[other,other,other],9e9).outcome,'lapsed')
+  assert.equal(settleBid(bid,9,40,[reverse,reverse,reverse],9e9).outcome,'lapsed')
+  assert.equal(wonIndependence([weak,weak,{...weak,rival:'Fairview'}],1_000_000),false)
+})

@@ -4,7 +4,7 @@ import { stripTypeScriptTypes } from 'node:module'
 const read=(path:string)=>readFileSync(new URL(path,import.meta.url),'utf8')
 const modules=['../core/ledger','../core/roads','../core/scale','../core/neighborhood',
   '../core/region','../core/activity','../core/housing','../core/households','../core/challenge','../core/takeover',
-  '../core/round','../core/report','../test/opening','../test/neighborhood','construction','employment','placement','settings','founding','log','game','advice']
+  '../core/round','../core/report','../test/opening','../test/neighborhood','construction','employment','placement','settings','founding','log','pressure','game','advice']
 const game=modules.map(file=>stripTypeScriptTypes(read(file+'.mts'),{mode:'strip'})
   .replace(/^import .*$/gm,'').replace(/^export /gm,'').replace(/ +$/gm,'')).join('\n')
 const study=read('../../Roads.html')
